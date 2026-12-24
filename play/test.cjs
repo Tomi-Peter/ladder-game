@@ -75,7 +75,7 @@ assert.equal(run('isChristmas(new Date(2026,11,23))'),false);assert.equal(run('i
  assert.ok(tb.includes('id="combatScroll"')||html.indexOf('id="combatScroll"')>html.indexOf('id="combatToolbar"'));
  assert.ok(/\.combat-toolbar\[data-mode=ready\][^{]*\{[^}]*display:none/.test(html)||/\[data-mode=ready\][^{]*\.skill\{display:none/.test(html),'ready state must hide speed/skill buttons');
  assert.ok(/\[data-mode=combat\][^{]*\.wave\{display:none/.test(html),'combat state must hide the wave button');
- assert.ok(html.includes('game.js?v=29'),'cache version must be v=29');
+ assert.ok(html.includes('game.js?v=30'),'cache version must be v=30');
  // HUD: compact group (성채·골드·공격) + larger score box + menu right
  assert.ok(/<div class="hud-group"[^>]*>[\s\S]*?id="castleSelect"[\s\S]*?id="gold"[\s\S]*?id="wave"[\s\S]*?<\/div>\s*<div class="hud-cell score-cell"/.test(html),'HUD must group 성채·골드·공격 and separate score box');
  assert.ok(html.indexOf('id="scoreBox"')<html.indexOf('id="menuToggle"'));
@@ -962,7 +962,7 @@ console.log('PASS: collapsed HUD menu opens/closes and holds sound, music and he
 // --- v25: 3D tower aim flip, big luminous arrow, tamed walk cycles, Rudolph glide, breath.png burst VFX, cache v=25 ---
 {
  const html=fs.readFileSync('index.html','utf8'),js=fs.readFileSync('game.js','utf8');
- assert.ok(html.includes('game.js?v=29'),'index.html loads game.js?v=29');
+ assert.ok(html.includes('game.js?v=30'),'index.html loads game.js?v=30');
  assert.equal(run('SPRITE_VERSION'),28);assert.equal(run('SPRITE_QUERY'),'?v=28');
  assert.equal(run('SPRITE_PATHS.breath'),'./sprites/breath.png');assert.equal(Object.keys(run('SPRITE_PATHS')).length,50,'50 sprites incl. breath.png + 7 frame-B + 24 frame-F walk sprites + slash');
  assert.ok(fs.existsSync('sprites/breath.png')&&fs.statSync('sprites/breath.png').size>20000,'breath.png present');
@@ -1062,7 +1062,7 @@ console.log('PASS: collapsed HUD menu opens/closes and holds sound, music and he
 // --- v26: 7 frame-B walk sprites, boss-kill slow-mo zoom finisher, on-screen 3rd dragon burst (version bumped to v27 in v27) ---
 {
  const html=fs.readFileSync('index.html','utf8'),js=fs.readFileSync('game.js','utf8');
- assert.ok(html.includes('game.js?v=29'),'index.html loads game.js?v=29');
+ assert.ok(html.includes('game.js?v=30'),'index.html loads game.js?v=30');
  assert.equal(run('SPRITE_VERSION'),28);assert.equal(run('SPRITE_QUERY'),'?v=28');
  const table=run('SPRITE_PATHS');
  assert.equal(Object.keys(table).length,50,'50 sprites in SPRITE_PATHS (18 + 7 frame-B + 24 frame-F + slash)');
@@ -1191,7 +1191,7 @@ console.log('PASS: collapsed HUD menu opens/closes and holds sound, music and he
 // --- v27: 6 walkers × 4-frame full walk cycles (f0→f1→f2→f3), JAEYEONG84 boss stays 2-frame, cache v=27 ---
 {
  const html=fs.readFileSync('index.html','utf8'),js=fs.readFileSync('game.js','utf8');
- assert.ok(html.includes('game.js?v=29'),'index.html loads game.js?v=29');
+ assert.ok(html.includes('game.js?v=30'),'index.html loads game.js?v=30');
  assert.equal(run('SPRITE_VERSION'),28);assert.equal(run('SPRITE_QUERY'),'?v=28');
  const table=run('SPRITE_PATHS');
  assert.equal(Object.keys(table).length,50,'50 sprites in SPRITE_PATHS (18 base + 7 frame-B + 24 frame-F + slash)');
@@ -1290,7 +1290,7 @@ console.log('PASS: collapsed HUD menu opens/closes and holds sound, music and he
 // --- v28: Rudolph slash.png X-slash VFX + 쌍단검 난무! flurry, facing fix, comic boss KO, cache v=28 ---
 {
  const html=fs.readFileSync('index.html','utf8'),js=fs.readFileSync('game.js','utf8');
- assert.ok(html.includes('game.js?v=29'),'index.html loads game.js?v=29');
+ assert.ok(html.includes('game.js?v=30'),'index.html loads game.js?v=30');
  assert.equal(run('SPRITE_VERSION'),28);assert.equal(run('SPRITE_QUERY'),'?v=28');
  const table=run('SPRITE_PATHS');
  assert.equal(Object.keys(table).length,50,'50 sprites in SPRITE_PATHS (incl. slash.png)');
@@ -1394,7 +1394,7 @@ console.log('PASS: collapsed HUD menu opens/closes and holds sound, music and he
 // Rudolph's 3 rotating signature skills, readable top-layer skill/combo text, nearest-hex tile picking, cache v=29 ---
 {
  const html=fs.readFileSync('index.html','utf8'),js=fs.readFileSync('game.js','utf8');
- assert.ok(html.includes('game.js?v=29'),'index.html loads game.js?v=29');
+ assert.ok(html.includes('game.js?v=30'),'index.html loads game.js?v=30');
 
  // 1) hero cooldown table, first use ready, cooldown start, gauge/seconds badge, pause, auto recharge, cap 1
  assert.deepEqual(JSON.parse(run('JSON.stringify(HERO_COOLDOWN)')),{rudolph:30,santa:45,dragon:60},'rudolph 30s / santa 45s / dragon 60s');
@@ -1665,4 +1665,192 @@ console.log('PASS: collapsed HUD menu opens/closes and holds sound, music and he
  console.log('PASS v29-4: Rudolph 3 signature skills every 3rd hit — 0 쌍단검 난무! / 1 붉은 코 돌진! (crimson flash+trail, up to 5 along line ×2.0 crit, 1.0s stun, micro shake) / 2 회오리 참격! (spin, 3 swirl rings r120 gold/cyan/crimson, 2 crossed slash.png, ×1.8 AoE + knockback)');
  console.log('PASS v29-5: top-layer skill/combo text — dark pill + skill-colour border + lineWidth 5 black outline, 17~19px 900 bold, drawn once after slash/fx/particles/rings');
  console.log('PASS v29-6: nearest-hex tile picking — castle only answers inside its own tile; empty/road tiles above and beside the castle (portrait + landscape) are always selected instead of opening the castle panel');
+}
+
+// --- v30: hex-tile range (hexDist), per-tile range highlight, map best + 5-stage total best, cache v=30 ---
+{
+ const html=fs.readFileSync('index.html','utf8'),js=fs.readFileSync('game.js','utf8');
+ assert.ok(html.includes('game.js?v=30'),'index.html loads game.js?v=30');
+
+ // 1) hexDist — axial hex distance on the odd-q offset grid (tile objects or [c,r] pairs)
+ run('reset(0)');
+ const distCheck=run(`(()=>{const all=tiles.map(t=>[t.c,t.r]);let bad=0,adjBad=0,pairs=0,adj=0;
+  for(const a of all){if(hexDist(a,a)!==0)bad++;for(const b of all){const d=hexDist(a,b);pairs++;if(d!==hexDist(b,a)||!Number.isInteger(d)||d<0)bad++;if(hexAdjacent(a,b)!==(d===1))adjBad++;if(d===1)adj++;}}
+  const nbOk=all.every(([c,r])=>hexNeighbors(c,r).every(n=>hexDist([c,r],n)===1));
+  return {bad,adjBad,pairs,adj,nbOk,diagUp:hexDist([2,3],[3,2]),diagDown:hexDist([2,3],[3,3]),vert2:hexDist([2,3],[2,5]),far:hexDist([0,0],[5,8])}})()`);
+ assert.equal(distCheck.bad,0,'hexDist: 0 for same tile, symmetric, non-negative integers');
+ assert.equal(distCheck.adjBad,0,'hexDist===1 exactly matches hexAdjacent across the whole board');
+ assert.ok(distCheck.adj>0&&distCheck.nbOk,'every hexNeighbors pair has hexDist 1');
+ assert.equal(distCheck.diagUp,1);assert.equal(distCheck.diagDown,1);assert.equal(distCheck.vert2,2);assert.equal(distCheck.far,11);
+ assert.equal(run('hexDist([0,0],[2,0])'),2);assert.equal(run('hexDist([0,0],[1,0])'),1);
+ assert.equal(run('hexDist([1,0],[2,0])'),1);assert.equal(run('hexDist([1,0],[2,1])'),1);
+ assert.equal(run('hexDist(tiles[0],tiles[0])'),0);
+ assert.equal(run('hexDist(tiles[0],[tiles[0].c,tiles[0].r])'),0);
+ assert.equal(run('hexDist.toString().includes("dq+dr")'),true,'cube-distance formula (|dq|+|dr|+|dq+dr|)/2');
+
+ // 2) tile-count range per tower & level: arrow/cannon/frost 2→3→4, sniper 3→4→5
+ assert.deepEqual(JSON.parse(run('JSON.stringify({arrow:TYPES.arrow.range,cannon:TYPES.cannon.range,frost:TYPES.frost.range,sniper:TYPES.sniper.range})')),{arrow:2,cannon:2,frost:2,sniper:3});
+ const ranges=JSON.parse(run(`JSON.stringify(Object.fromEntries(['arrow','cannon','frost','sniper'].map(type=>[type,[1,2,3].map(level=>towerRange({type,level}))])))`));
+ assert.deepEqual(ranges.arrow,[2,3,4]);assert.deepEqual(ranges.cannon,[2,3,4]);assert.deepEqual(ranges.frost,[2,3,4]);assert.deepEqual(ranges.sniper,[3,4,5]);
+ assert.ok(!/range:(109|114|106|192)/.test(js),'old pixel ranges removed from TYPES');
+ assert.ok(js.includes('function towerRange(t){return TYPES[t.type].range+(t.level-1)}'),'towerRange = base tiles + (level-1)');
+
+ // 3) upgrade panel shows tile counts: 사거리 2칸 → 3칸 / 3칸 → 4칸 / 최대 4칸 / sniper 5칸 (no pixel numbers)
+ run('reset(0);gold=10000;build(tiles.find(t=>!t.road&&!t.deco),"arrow");selectTile(towers[0].tile)');
+ let detail=run('$("towerDetail").innerHTML');
+ assert.ok(detail.includes('사거리 2칸 → 3칸'),'Lv.1 arrow: '+detail);
+ assert.ok(!detail.includes('→ 122')&&!detail.includes('사거리 109'));
+ run('towers[0].level=2;sync()');detail=run('$("towerDetail").innerHTML');
+ assert.ok(detail.includes('사거리 3칸 → 4칸'),'Lv.2 arrow: '+detail);
+ run('towers[0].level=3;sync()');detail=run('$("towerDetail").innerHTML');
+ assert.ok(detail.includes('사거리 4칸')&&!detail.includes('사거리 4칸 →'),'Lv.3 arrow max: '+detail);
+ run('reset(0);gold=10000;build(tiles.find(t=>!t.road&&!t.deco),"sniper");selectTile(towers[0].tile)');
+ detail=run('$("towerDetail").innerHTML');assert.ok(detail.includes('사거리 3칸 → 4칸'));
+ run('towers[0].level=2;sync()');detail=run('$("towerDetail").innerHTML');assert.ok(detail.includes('사거리 4칸 → 5칸'));
+ run('towers[0].level=3;sync()');detail=run('$("towerDetail").innerHTML');assert.ok(detail.includes('사거리 5칸')&&!detail.includes('사거리 5칸 →'));
+ for(const [type,lv,want] of [['cannon',1,'사거리 2칸 → 3칸'],['frost',1,'사거리 2칸 → 3칸'],['cannon',3,'사거리 4칸'],['frost',3,'사거리 4칸']]){
+  run(`reset(0);gold=10000;build(tiles.find(t=>!t.road&&!t.deco),'${type}');selectTile(towers[0].tile);towers[0].level=${lv};sync()`);
+  assert.ok(run('$("towerDetail").innerHTML').includes(want),`${type} Lv.${lv} shows ${want}`);
+ }
+
+ // 4) targeting uses the same hexDist rule (nearest tile to the enemy position)
+ run(`reset(0);gold=10000;var __a=tiles.find(t=>!t.road&&!t.deco);build(__a,'arrow');var __t=towers[0];makeEnemy('tank');var __e=enemies[0];__e.hp=500;__e.maxHP=500;__e.segment=1;__e.progress=.5;
+  var __b=tiles.find(t=>t!==__a&&hexDist(t,__a)===2);var __c=tiles.find(t=>t!==__a&&hexDist(t,__a)===3);var __d=tiles.find(t=>t!==__a&&hexDist(t,__a)===4);
+  __e.x=__b.x;__e.y=__b.y;`);
+ assert.equal(run('hexDist(__t.tile,nearestTileToPoint(__e.x,__e.y))'),2);
+ assert.equal(run('findTarget(__t)===__e'),true,'Lv.1 arrow reaches exactly 2 tiles away (beyond old 109px? no — tile-based)');
+ run('__e.x=__c.x;__e.y=__c.y;');assert.equal(run('findTarget(__t)'),null,'Lv.1 arrow does not reach 3 tiles away');
+ run('__t.level=2;');assert.equal(run('findTarget(__t)===__e'),true,'Lv.2 arrow reaches 3 tiles');
+ run('__t.level=3;');assert.equal(run('findTarget(__t)===__e'),true,'Lv.3 arrow reaches 3 tiles');
+ assert.equal(run('towerRange(__t)'),4);
+ run('__e.x=__d.x;__e.y=__d.y;');assert.equal(run('findTarget(__t)===__e'),true,'Lv.3 arrow (range 4) reaches 4 tiles');
+ // Lv.3 range is 4 tiles → distance 5 is out of range
+ run('var __e5=tiles.find(t=>hexDist(t,__a)===5);__e.x=__e5.x;__e.y=__e5.y;');
+ assert.equal(run('findTarget(__t)'),null,'4-tile range excludes distance 5');
+ run('__t.level=2;__e.x=__d.x;__e.y=__d.y;');assert.equal(run('findTarget(__t)'),null,'Lv.2 (range 3) excludes distance 4');
+ // sniper 3→4→5
+ run(`reset(0);gold=10000;var __sa=tiles.find(t=>!t.road&&!t.deco);build(__sa,'sniper');var __st=towers[0];makeEnemy('tank');var __se=enemies[0];__se.hp=500;__se.maxHP=500;__se.segment=1;__se.progress=.5;
+  var __s3=tiles.find(t=>hexDist(t,__sa)===3);var __s4=tiles.find(t=>hexDist(t,__sa)===4);var __s5=tiles.find(t=>hexDist(t,__sa)===5);var __s6=tiles.find(t=>hexDist(t,__sa)===6);
+  __se.x=__s3.x;__se.y=__s3.y;`);
+ assert.equal(run('findTarget(__st)===__se'),true,'Lv.1 sniper reaches 3 tiles');
+ run('__se.x=__s4.x;__se.y=__s4.y;');assert.equal(run('findTarget(__st)'),null,'Lv.1 sniper excludes distance 4');
+ run('__st.level=2;');assert.equal(run('findTarget(__st)===__se'),true,'Lv.2 sniper reaches 4 tiles');
+ run('__st.level=3;__se.x=__s5.x;__se.y=__s5.y;');assert.equal(run('findTarget(__st)===__se'),true,'Lv.3 sniper reaches 5 tiles');
+ run('__se.x=__s6.x;__se.y=__s6.y;');assert.equal(run('findTarget(__st)'),null,'Lv.3 sniper excludes distance 6');
+ // nearest-tile rule: 40% of the way from the distance-2 tile to the distance-3 tile is still nearest to d2
+ run('reset(0);gold=10000;var __na=tiles.find(t=>!t.road&&!t.deco);build(__na,"arrow");var __nt=towers[0];makeEnemy("tank");var __ne=enemies[0];__ne.hp=500;__ne.maxHP=500;__ne.segment=1;__ne.progress=.5;var __n2=tiles.find(t=>hexDist(t,__na)===2);var __n3=tiles.find(t=>t!==__n2&&hexDist(t,__na)===3);__ne.x=__n2.x+(__n3.x-__n2.x)*.4;__ne.y=__n2.y+(__n3.y-__n2.y)*.4;');
+ assert.equal(run('nearestTileToPoint(__ne.x,__ne.y)===__n2'),true);
+ assert.equal(run('findTarget(__nt)===__ne'),true,'enemy nearest to the 2-tile tile is in range');
+ run('__ne.x=__n2.x+(__n3.x-__n2.x)*.6;__ne.y=__n2.y+(__n3.y-__n2.y)*.6;');
+ assert.equal(run('nearestTileToPoint(__ne.x,__ne.y)===__n3'),true);
+ assert.equal(run('findTarget(__nt)'),null,'enemy nearest to the 3-tile tile is out of Lv.1 range');
+ // tick() fires through findTarget: enemy on a path tile 2 hexes away shoots; farther along the path holds fire
+ run(`reset(0);gold=10000;var __pi=path.findIndex((p,i)=>i<path.length-1&&tiles.some(t=>!t.road&&!t.deco&&hexDist(t,p)===2));var __pt=path[__pi];var __na=tiles.find(t=>!t.road&&!t.deco&&hexDist(t,__pt)===2);build(__na,'arrow');var __nt=towers[0];makeEnemy('tank');var __ne=enemies[0];__ne.hp=500;__ne.maxHP=500;__ne.segment=__pi;__ne.progress=0;__ne.x=__pt.x;__ne.y=__pt.y;`);
+ assert.ok(run('__pi>=0'),'found a path tile 2 hexes from a buildable tile');
+ assert.equal(run('hexDist(__nt.tile,nearestTileToPoint(__ne.x,__ne.y))'),2);
+ run('shots.length=0;__nt.cooldown=0;tick(.05)');
+ assert.equal(run('shots.length'),1,'tower fires at an enemy within hex range');
+ assert.ok(run('enemies[0].hp<500'),'shot deals damage');
+ run(`__ne.segment=path.findIndex((p,i)=>i<path.length-1&&hexDist(p,__na)>3);__ne.progress=0;__ne.x=path[__ne.segment].x;__ne.y=path[__ne.segment].y;shots.length=0;__nt.cooldown=0;var __hp0=__ne.hp;tick(.05)`);
+ assert.ok(run('hexDist(__nt.tile,nearestTileToPoint(__ne.x,__ne.y))>2'));
+ assert.equal(run('shots.length'),0,'tower holds fire when the nearest tile is out of range');
+ assert.equal(run('__ne.hp'),run('__hp0'));
+ // tie-break: furthest along the path wins among in-range enemies
+ run('reset(0);gold=10000;var __ta=tiles.find(t=>!t.road&&!t.deco);build(__ta,"arrow");var __tt=towers[0];makeEnemy("grunt");makeEnemy("grunt");var __e1=enemies[0],__e2=enemies[1];var __tb=tiles.find(t=>hexDist(t,__ta)===1);__e1.x=__tb.x;__e1.y=__tb.y;__e2.x=__tb.x;__e2.y=__tb.y;__e1.segment=1;__e1.progress=.2;__e2.segment=1;__e2.progress=.8;');
+ assert.equal(run('findTarget(__tt)===__e2'),true,'furthest-along enemy selected among in-range targets');
+ assert.ok(js.includes('const target=findTarget(t);if(target){shoot(t,target);t.cooldown=towerReloadMax(t);}'),'tick() targets through findTarget');
+ assert.ok(!js.includes('Math.hypot(e.x-t.tile.x,e.y-t.tile.y)<=towerRange(t)'),'old pixel-distance targeting removed');
+
+ // 5) tile range highlight: every in-range hex gets a glow fill + tower-colour outline (portrait & landscape)
+ assert.ok(js.includes('function drawRangeTiles(t)')&&js.includes('if(selectedTower)drawRangeTiles(selectedTower);'),'draw() calls drawRangeTiles for the selected tower');
+ assert.ok(!js.includes("ctx.ellipse(p.x,p.y,r,ry,0,0,Math.PI*2)")&&!js.includes("ellipse(p.x,p.y,r,ry,'#e7f5bb1d')"),'old circular dashed range indicator removed');
+ const rc=[];const rctx=new Proxy({},{get(t,k){if(typeof k!=='string')return undefined;if(k in t)return t[k];return(...a)=>{if(k==='stroke'||k==='fill')rc.push([k,t.strokeStyle,t.fillStyle,t.globalAlpha]);else if(['moveTo','lineTo','closePath','beginPath','ellipse','arc'].includes(k))rc.push([k,...a])}},set(t,k,v){t[k]=v;return true}});
+ sandbox.__v30ctx=rctx;
+ run('ctx=__v30ctx;reset(0);gold=10000;build(tiles.find(t=>!t.road&&!t.deco),"arrow");var __ht=towers[0];__ht.level=3;drawRangeTiles(__ht)');
+ let exp=JSON.parse(run('JSON.stringify(tiles.filter(t=>hexDist(t,__ht.tile)<=towerRange(__ht)).map(t=>[Math.round((t.x-43*.94)*1000)/1000,t.y]))'));
+ let moves=rc.filter(c=>c[0]==='moveTo').map(c=>[Math.round(c[1]*1000)/1000,Math.round(c[2]*1000)/1000]);
+ let strokes=rc.filter(c=>c[0]==='stroke'),fills=rc.filter(c=>c[0]==='fill');
+ assert.equal(strokes.length,exp.length,'one outline per in-range tile (Lv.3 arrow)');
+ assert.equal(moves.length,exp.length,'one hex path per in-range tile');
+ const keyOf=p=>p[0].toFixed(3)+'|'+p[1];
+ assert.deepEqual(moves.map(keyOf).sort(),exp.map(keyOf).sort(),'highlighted hexes are exactly the tiles within hexDist <= range');
+ assert.ok(strokes.every(s=>s[1]==='#f8d481'),'outline uses the tower colour ('+strokes[0][1]+')');
+ assert.ok(fills.length>=exp.length*2&&fills.every(f=>f[2]==='#f8d481'),'subtle tower-colour glow fill');
+ assert.ok(strokes.every(s=>s[3]<1),'fill/stroke are translucent (은은한 발광)');
+ rc.length=0;run('__ht.level=1;drawRangeTiles(__ht)');
+ const exp2=JSON.parse(run('JSON.stringify(tiles.filter(t=>hexDist(t,__ht.tile)<=towerRange(__ht)).map(t=>[Math.round((t.x-43*.94)*1000)/1000,t.y]))'));
+ assert.equal(rc.filter(c=>c[0]==='stroke').length,exp2.length,'Lv.1 arrow highlights 2-tile range');
+ assert.ok(exp2.length<exp.length,'range grows with level (2칸 → 4칸)');
+ rc.length=0;run('setLandscape(true);drawRangeTiles(__ht);setLandscape(false)');
+ assert.equal(rc.filter(c=>c[0]==='stroke').length,exp2.length,'landscape highlights the same number of tiles');
+ assert.equal(rc.filter(c=>c[0]==='moveTo').length,exp2.length,'landscape hexes drawn via viewPoint + hexPts');
+ // draw() smoke with a selected tower in both orientations through the recording context
+ rc.length=0;run('reset(0);gold=10000;build(tiles.find(t=>!t.road&&!t.deco),"frost");selectedTower=towers[0];draw()');
+ assert.ok(rc.filter(c=>c[0]==='stroke').some(s=>s[1]==='#81d9fd'),'draw() highlights frost tower range in its own colour');
+ run("ctx=canvas.getContext('2d')");
+
+ // 6) per-map best + 5-stage total best (localStorage rune-bastion-best-map)
+ delete store['rune-bastion-best-map'];delete store['rune-bastion-best'];
+ run('best=0;bestByMap=loadBestByMap(0);reset(0)');
+ assert.equal(run('totalBestScore()'),0);
+ run('score=12000;finish(true)'); // win bonus hp20/20 → +6000 → 18,000
+ const s0=18000;
+ assert.equal(run('score'),s0);
+ assert.equal(run('bestByMap[0]'),s0);
+ assert.deepEqual(JSON.parse(store['rune-bastion-best-map']),[s0,0,0,0,0],'map 0 best saved as JSON array');
+ assert.equal(store['rune-bastion-best'],String(s0),'legacy rune-bastion-best kept in sync');
+ assert.equal(run('totalBestScore()'),s0);
+ assert.equal(run('$("finalScore").textContent'),'18,000','result shows current map score');
+ assert.equal(run('$("resultMapBest").textContent'),'맵 최고점 18,000점');
+ assert.equal(run('$("resultTotalBest").textContent'),'🏆 5단계 합산 총점 18,000점');
+ assert.equal(run('$("record").textContent'),'✦ 새로운 최고 기록!');
+ // map 2 (index 1) gets its own best
+ run('reset(1)');assert.equal(run('totalBestScore()'),s0,'total best persists across map change');
+ run('score=5000;finish(false)');
+ assert.equal(run('bestByMap[1]'),5000);assert.deepEqual(JSON.parse(store['rune-bastion-best-map']),[s0,5000,0,0,0]);
+ assert.equal(run('totalBestScore()'),s0+5000);
+ assert.equal(run('$("resultMapBest").textContent'),'맵 최고점 5,000점');
+ assert.equal(run('$("resultTotalBest").textContent'),'🏆 5단계 합산 총점 23,000점');
+ assert.equal(run('$("record").textContent'),'✦ 새로운 최고 기록!');
+ // lower score on map 0 does not overwrite its best or the total
+ run('reset(0);score=1000;finish(false)');
+ assert.equal(run('bestByMap[0]'),s0);assert.equal(run('score'),1000);
+ assert.equal(run('$("record").textContent'),'최고 기록 18,000점');
+ assert.equal(run('$("resultMapBest").textContent'),'맵 최고점 18,000점');
+ assert.equal(run('$("resultTotalBest").textContent'),'🏆 5단계 합산 총점 23,000점');
+ // higher score on map 0 updates its map best, total and legacy best
+ run('reset(0);score=20000;finish(false)');
+ assert.equal(run('bestByMap[0]'),20000);assert.equal(run('totalBestScore()'),25000);
+ assert.deepEqual(JSON.parse(store['rune-bastion-best-map']),[20000,5000,0,0,0]);
+ assert.equal(store['rune-bastion-best'],'20000');
+ assert.equal(run('$("record").textContent'),'✦ 새로운 최고 기록!');
+ assert.equal(run('$("resultTotalBest").textContent'),'🏆 5단계 합산 총점 25,000점');
+ // persisted across reload (fresh load from localStorage)
+ assert.deepEqual(JSON.parse(run('JSON.stringify(loadBestByMap(0))')),[20000,5000,0,0,0],'loadBestByMap reads the saved per-map array');
+ assert.deepEqual(JSON.parse(run('JSON.stringify(parseBestMaps("broken"))')),[0,0,0,0,0],'broken JSON falls back to zeros');
+ assert.deepEqual(JSON.parse(run('JSON.stringify(parseBestMaps(JSON.stringify([-5,300,0,0,"x"])))')),[0,300,0,0,0],'invalid entries clamped to 0');
+ // legacy compatibility: old rune-bastion-best only → becomes map 0's best
+ delete store['rune-bastion-best-map'];
+ assert.deepEqual(JSON.parse(run('JSON.stringify(loadBestByMap(7777))')),[7777,0,0,0,0],'legacy single best is migrated to map 0 when no per-map data exists');
+ store['rune-bastion-best-map']='[20000,5000,0,0,0]';
+ assert.deepEqual(JSON.parse(run('JSON.stringify(loadBestByMap(7777))')),[20000,5000,0,0,0],'saved per-map data takes precedence over legacy fallback');
+ // stage picker badges
+ run('bestByMap=[20000,5000,0,0,1234];openStagePicker();sync()');
+ assert.equal(run('$("stageTotalBest").textContent'),'🏆 5단계 합산 총점 26,234점');
+ assert.equal(run('$("stageBest0").textContent'),'최고 20,000점');assert.equal(run('$("stageBest0").dataset.empty'),'0');
+ assert.equal(run('$("stageBest1").textContent'),'최고 5,000점');
+ assert.equal(run('$("stageBest2").textContent'),'기록 없음');assert.equal(run('$("stageBest2").dataset.empty'),'1');
+ assert.equal(run('$("stageBest4").textContent'),'최고 1,234점');
+ // markup & styles present; share copy keeps ?s=&m= fairness
+ for(let i=0;i<5;i++)assert.ok(html.includes(`id="stageBest${i}"`),`stage ${i} best badge in HTML`);
+ assert.ok(html.includes('id="stageTotalBest"')&&html.includes('id="resultMapBest"')&&html.includes('id="resultTotalBest"'));
+ assert.ok(/\.best-summary\{[^}]*display:flex/.test(html)&&/\.best-pill\{[^}]*border-radius:99px/.test(html)&&/\.stage-total\{[^}]*border-radius:99px/.test(html),'best badge styles added (overlay only, map layout untouched)');
+ run('score=12345;mapIndex=2;challengeScore=0;completed=9;endless=false');
+ const share=run('buildShareText()');
+ assert.ok(share.includes('12,345점')&&share.includes('?s=12345&m=2'),'share text still carries ?s=&m=');
+
+ console.log('PASS v30-1: hexDist axial tile distance (0 same, 1 neighbours exactly matching hexAdjacent/hexNeighbors, symmetric); tower range in tiles — arrow/cannon/frost 2→3→4, sniper 3→4→5; upgrade panel "사거리 N칸 → M칸" / max "N칸"');
+ console.log('PASS v30-2: targeting findTarget uses the same hexDist rule via the nearest tile to the enemy (Lv ranges verified for arrow & sniper, nearest-tile boundary, furthest-along tie-break, tick fires only in range); old pixel distance removed');
+ console.log('PASS v30-3: selected tower draws every in-range hex with subtle tower-colour glow fill + tower-colour outline (exact tile set matches hexDist<=range, grows with level, portrait+landscape); old dashed circle removed');
+ console.log('PASS v30-4: per-map best scores saved in localStorage rune-bastion-best-map (legacy rune-bastion-best kept in sync/migrated to map 0), totalBestScore()=sum of 5 maps, result screen shows current score + 맵 최고점 + 🏆 5단계 합산 총점, stage picker shows per-map best + total badge, share ?s=&m= unchanged, cache v=30');
 }

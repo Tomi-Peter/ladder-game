@@ -17,7 +17,8 @@ function setLandscape(on){
 function refreshOrientation(){if(typeof window!=='undefined')setLandscape(window.matchMedia('(orientation: landscape) and (max-height: 600px)').matches)}
 function drawUpright(x,y,fn){const a=artScale();if(a===1){fn();return}ctx.save();ctx.translate(x,y);ctx.scale(a,a);ctx.translate(-x,-y);fn();ctx.restore()}
 setLandscape(false);
-const TYPES={arrow:{name:'수정 궁수',role:'빠른 단일 공격',cost:45,damage:16,range:109,rate:.55,color:'#f8d481',base:'#246a68'},cannon:{name:'화염 포탑',role:'범위 폭발 피해',cost:75,damage:43,range:114,rate:1.35,color:'#ff9a65',base:'#a05741'},frost:{name:'서리 첨탑',role:'이동속도 51% 감소',cost:65,damage:10,range:106,rate:.82,color:'#81d9fd',base:'#4c8396'},sniper:{name:'룬 저격탑',role:'장거리 고위력 단일 공격',cost:100,damage:75,range:192,rate:1.95,color:'#d7a8ff',base:'#76589b'}};
+// v30: range is measured in hex tiles (see hexDist / towerRange) — Lv.1 2칸 → Lv.2 3칸 → Lv.3 4칸 (sniper 3→4→5).
+const TYPES={arrow:{name:'수정 궁수',role:'빠른 단일 공격',cost:45,damage:16,range:2,rate:.55,color:'#f8d481',base:'#246a68'},cannon:{name:'화염 포탑',role:'범위 폭발 피해',cost:75,damage:43,range:2,rate:1.35,color:'#ff9a65',base:'#a05741'},frost:{name:'서리 첨탑',role:'이동속도 51% 감소',cost:65,damage:10,range:2,rate:.82,color:'#81d9fd',base:'#4c8396'},sniper:{name:'룬 저격탑',role:'장거리 고위력 단일 공격',cost:100,damage:75,range:3,rate:1.95,color:'#d7a8ff',base:'#76589b'}};
 const MAPS=[
 {name:'녹빛 협곡',biome:'valley',land:['#73ae7e','#84ba85','#90c791','#69a378'],side:'#416f5b',edge:'#355b59',path:'#dfbd83',pathSide:'#a28758',water:'#2c6770',holes:[]},
 {name:'서리 고원',biome:'ice',land:['#adcfdc','#c7dede','#bad9e1','#9fb8c9'],side:'#577a8d',edge:'#3d657c',path:'#d6b78a',pathSide:'#8c847d',water:'#35556e',holes:[[0,0],[5,0],[0,8],[5,8]]},
@@ -50,7 +51,14 @@ function parseChallenge(search){const out={score:0,map:null};if(!search)return o
 function shareUrl(){const web=typeof location!=='undefined'&&location.origin&&location.pathname&&(!location.protocol||/^https?:$/.test(location.protocol));const base=web?location.origin+location.pathname:'https://tomi-peter.github.io/ladder-game/play/';return `${base}?s=${Math.round(score)}&m=${mapIndex}`}
 function buildShareText(){const url=shareUrl();if(challengeScore>0&&score>challengeScore)return `😎 네 기록 ${fmt(challengeScore)}점 깨버렸다! 내 점수 ${fmt(score)}점 🏆\n기록 다시 세워 볼래? 🔥\n${url}`;if(challengeScore>0)return `😤 ${fmt(challengeScore)}점 깨려다 ${fmt(score)}점에서 막혔다...\n다음엔 꼭 넘을게! 같이 해 볼래? 🔥\n${url}`;return `🏰 룬의 성채에서 ${fmt(score)}점 찍었다! 🏆\n${completed}/${endless?'∞':MAX_WAVES} 웨이브 방어 · 내 기록 넘을 수 있어? 🔥\n${url}`}
 function updateToolbarFade(){const sc=$('combatScroll'),tb=$('combatToolbar');if(!sc||!tb)return;const max=sc.scrollWidth-sc.clientWidth;tb.dataset.fadeLeft=String(sc.scrollLeft>2);tb.dataset.fadeRight=String(max-sc.scrollLeft>2)}
+// v30: per-map best scores (5 maps) + 5-stage total; legacy rune-bastion-best is kept in sync and migrated to map 0.
+const BEST_MAP_KEY='rune-bastion-best-map';
+function parseBestMaps(raw){const out=Array.from({length:MAPS.length},()=>0);try{const arr=JSON.parse(raw);if(Array.isArray(arr))for(let i=0;i<out.length;i++){const v=Math.floor(Number(arr[i])||0);out[i]=v>0?v:0}}catch{}return out}
+function loadBestByMap(legacyBest=0){let raw=null;try{raw=localStorage.getItem(BEST_MAP_KEY)}catch{}const out=parseBestMaps(raw);if(!out.some(v=>v>0)&&legacyBest>0)out[0]=Math.floor(legacyBest);return out}
+function saveBestByMap(){try{localStorage.setItem(BEST_MAP_KEY,JSON.stringify(bestByMap))}catch{}}
+const totalBestScore=()=>bestByMap.reduce((a,b)=>a+(b||0),0);
 let best=0;try{best=Number(localStorage.getItem('rune-bastion-best')||0)||0}catch{}
+let bestByMap=loadBestByMap(best);
 try{speed=Math.min(3,Math.max(1,Number(localStorage.getItem('rune-bastion-speed'))||1))}catch{}
 const fmt=n=>Math.floor(n).toLocaleString('ko-KR');
 // ── v24: 3D sprite atlas (25 sprites: enemies, 3 bosses, castle, dragon, heroes, 4 towers + map props trees/rock/gate).
@@ -126,7 +134,10 @@ function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a
 function pathRand(){return challengeSeed!==null?mulberry32(challengeSeed):Math.random}
 // Pointy-top hex layout with odd columns shifted down half a row: 6 neighbours.
 function hexNeighbors(c,r){const dirs=c%2===0?[[0,-1],[0,1],[-1,-1],[-1,0],[1,-1],[1,0]]:[[0,-1],[0,1],[-1,0],[-1,1],[1,0],[1,1]];const out=[];for(const [dc,dr] of dirs){const nc=c+dc,nr=r+dr;if(nc>=0&&nc<COLS&&nr>=0&&nr<ROWS)out.push([nc,nr])}return out}
-function hexAdjacent(a,b){const d=Math.abs(a[0]-b[0]),dr=Math.abs(a[1]-b[1]);if(a[0]===b[0])return dr===1;if(d!==1)return false;return a[0]%2===0?(b[1]===a[1]||b[1]===a[1]-1):(b[1]===a[1]||b[1]===a[1]+1)}
+// v30: axial hex distance on the odd-q offset grid (accepts tile objects or [c,r] pairs).
+// q = column, r = row - (column - (column&1))/2 → cube distance = (|dq|+|dr|+|dq+dr|)/2.
+function hexDist(a,b){const ac=Array.isArray(a)?a[0]:a.c,ar=Array.isArray(a)?a[1]:a.r,bc=Array.isArray(b)?b[0]:b.c,br=Array.isArray(b)?b[1]:b.r;const aq=ac,aR=ar-((ac-(ac&1))>>1),bq=bc,bR=br-((bc-(bc&1))>>1),dq=bq-aq,dr=bR-aR;return (Math.abs(dq)+Math.abs(dr)+Math.abs(dq+dr))/2}
+function hexAdjacent(a,b){return hexDist(a,b)===1}
 // Randomised DFS for an induced self-avoiding route: no tile repeats and no path tile touches a non-consecutive path tile
 // (so the road never crosses itself or clumps into a 2-cell blob). Bottom row is only entered as the final castle tile.
 function generateRoute(holes,rand,minLen=14,maxLen=21){
@@ -192,7 +203,7 @@ function reset(index=mapIndex){mapIndex=((index%MAPS.length)+MAPS.length)%MAPS.l
 function say(s,sec=2.4,hot=false){notice=s;noticeTimer=sec;const el=$('notice');el.textContent=s;if(el.dataset)el.dataset.hot=hot?'1':''}
 function costToUpgrade(t){return Math.floor(TYPES[t.type].cost*(.75+.35*t.level))}
 function towerDamage(t){return TYPES[t.type].damage*(1+.67*(t.level-1))}
-function towerRange(t){return TYPES[t.type].range+8*(t.level-1)}
+function towerRange(t){return TYPES[t.type].range+(t.level-1)}
 function towerReloadMax(t){return TYPES[t.type].rate/(1+.16*(t.level-1))}
 // Gold gauge for build/upgrade buttons: 0..1 ratio of owned gold to the cost.
 const goldFill=(have,cost)=>cost>0?Math.min(1,Math.max(0,have/cost)):1;
@@ -206,6 +217,14 @@ const waveDisplay=()=>endless?`${wave}/∞`:`${wave}/${MAX_WAVES}`;
 // v24: one shared countdown value so the red badge and the status line never disagree by a second.
 const autoCountdownSec=()=>Math.max(0,Math.ceil(autoTimer));
 const countdownNotice=()=>`다음 공격까지 ${autoCountdownSec()}초 후`;
+// v30: map-best badges on the result screen + stage picker (per-map best + 5-stage total best).
+function renderBestUi(){
+ const total=totalBestScore(),mine=bestByMap[mapIndex]||0;
+ const rm=$('resultMapBest');if(rm)rm.textContent=`맵 최고점 ${fmt(mine)}점`;
+ const rt=$('resultTotalBest');if(rt)rt.textContent=`🏆 5단계 합산 총점 ${fmt(total)}점`;
+ const st=$('stageTotalBest');if(st)st.textContent=`🏆 5단계 합산 총점 ${fmt(total)}점`;
+ for(let i=0;i<MAPS.length;i++){const el=$('stageBest'+i);if(!el)continue;const b=bestByMap[i]||0;el.textContent=b>0?`최고 ${fmt(b)}점`:'기록 없음';el.dataset.empty=b>0?'0':'1'}
+}
 function sync(){
  $('hp').textContent=`${hp}/${castleMaxHP()}`;$('castleLevel').textContent=`Lv.${castleLevel}`;$('castleSelect').setAttribute?.('aria-pressed',String(selectedCastle));
  $('gold').textContent=fmt(gold);$('wave').textContent=waveDisplay();$('score').textContent=fmt(score);$('speedValue').textContent=`${speed}×`;
@@ -228,7 +247,7 @@ function sync(){
   box.style.display='flex';$('towerDetail').innerHTML=`<span style="color:#ffe0a0">룬의 성채</span> Lv.${castleLevel}<small>내구도 ${hp}/${castleMaxHP()}${castleLevel<3?` → 최대 ${castleMaxHP()+8}`:''}</small><small>${castleLevel<3?'내구도 +8 회복 · 성벽 보강':'최대 강화 완료'}</small>`;
   $('upgradeBtn').textContent=castleLevel===3?'최대 레벨':`강화 ${castleUpgradeCost()} G`;$('upgradeBtn').disabled=castleLevel===3||gold<castleUpgradeCost();setUpgradeGauge(castleLevel>=3,castleUpgradeCost());const sbCastle=$('sellTower');sbCastle.style.display='none';sbCastle.classList.toggle?.('confirm',false);sbCastle.setAttribute?.('aria-pressed','false');
  }else if(mode==='upgrade'){
-  const t=selectedTower,v=TYPES[t.type];box.style.display='flex';$('towerDetail').innerHTML=`<span style="color:${v.color}">${v.name}</span> Lv.${t.level}<small>${v.role}</small><small>피해 ${Math.round(towerDamage(t))} · 사거리 ${Math.round(towerRange(t))}${t.level<3?` → ${Math.round(towerRange(t)+8)}`:''}</small>`;
+  const t=selectedTower,v=TYPES[t.type];box.style.display='flex';$('towerDetail').innerHTML=`<span style="color:${v.color}">${v.name}</span> Lv.${t.level}<small>${v.role}</small><small>피해 ${Math.round(towerDamage(t))} · 사거리 ${towerRange(t)}칸${t.level<3?` → ${towerRange(t)+1}칸`:''}</small>`;
   $('upgradeBtn').textContent=t.level===3?'최대 레벨':`강화 ${costToUpgrade(t)} G`;$('upgradeBtn').disabled=t.level===3||gold<costToUpgrade(t);setUpgradeGauge(t.level>=3,costToUpgrade(t));
   const sb=$('sellTower');sb.style.display='';sb.textContent=sellConfirm>0?`판매 확인?\n+${towerSellValue(t)}G`:`판매 +${towerSellValue(t)}G`;sb.classList.toggle?.('confirm',sellConfirm>0);sb.setAttribute?.('aria-pressed',String(sellConfirm>0));sb.disabled=false;
  }else if(mode==='deco'){
@@ -238,6 +257,7 @@ function sync(){
   const sbDeco=$('sellTower');sbDeco.style.display='none';sbDeco.classList.toggle?.('confirm',false);sbDeco.setAttribute?.('aria-pressed','false');
  }else{const sb=$('sellTower');sb.style.display='none';sb.classList.toggle?.('confirm',false);sb.setAttribute?.('aria-pressed','false');box.style.display='none';setUpgradeGauge(false,0)}
  let boss=enemies.find(e=>e.boss);$('bossbar').style.display=boss?'block':'none';if(boss){const vi=bossVariantOf(boss);$('bossFill').style.width=`${Math.max(0,boss.hp/boss.maxHP*100)}%`;const bn=$('bossName');if(bn)bn.textContent=BOSS_TAGS[vi];$('bossbar').dataset.variant=String(vi)}
+ renderBestUi();
 }
 function selectCastle(){if(!canPlay()||paused)return;sellConfirm=0;selectedTile=null;selectedTower=null;selectedDeco=null;selectedCastle=true;say('성채를 강화할 수 있습니다');sync()}
 function sellSelectedTower(){if(!canPlay()||!selectedTower||!towers.includes(selectedTower))return false;sellConfirm=0;const t=selectedTower,refund=towerSellValue(t),x=t.tile.x,y=t.tile.y;towers=towers.filter(v=>v!==t);gold+=refund;selectedTower=null;selectedTile=null;selectedCastle=false;fxSound('reward',.28);fx.push({kind:'pop',x,y:y-26,t:1.15,max:1.15,text:`+${refund}G`,color:'#ffe083'});fx.push({kind:'ring',x,y:y+4,t:.45,max:.45,color:'#ffd97a'});for(let i=0;i<9;i++){const ang=i*2.39996+.3,life=.45+(i%3)*.1;fx.push({kind:'santaSpark',x,y:y-10,ang,dist:20+(i%4)*10,t:life,max:life,sym:i%2?'✦':'✧',color:i%2?'#ffe083':'#ffd27a'})}say(`타워 판매 · 골드 +${refund}`);sync();return true}
@@ -266,6 +286,11 @@ function shoot(t,e){
  const life=t.type==='cannon'?.86:t.type==='frost'?.68:t.type==='sniper'?.52:.49;shots.push({source:{x:t.tile.x,y:t.tile.y},x:cx,y:cy,tx:e.x,ty,gy:e.y,target:e,t:life,max:life,color:v.color,type:t.type,level:t.level,aim:t.aim});
  if(t.type==='cannon'){for(const target of enemies)if(target.alive&&Math.hypot(target.x-e.x,target.y-e.y)<57)damage(target,dmg*(target===e?1:.57))}else damage(e,dmg,t.type==='frost'?1.6:0);
 }
+// v30: targeting uses the same hex-tile range as the highlighted tiles — an enemy counts as inside a tower's
+// range when the tile nearest to its position is within hexDist <= towerRange. Ties keep the furthest-along enemy.
+function nearestTileToPoint(x,y){let bestTile=null,min=Infinity;for(const t of tiles){const dx=x-t.x,dy=y-t.y,d=dx*dx+dy*dy;if(d<min){min=d;bestTile=t}}return bestTile}
+function enemyInRange(t,e){if(!e||!e.alive)return false;const tile=nearestTileToPoint(e.x,e.y);return !!tile&&hexDist(t.tile,tile)<=towerRange(t)}
+function findTarget(t){let target=null;for(const e of enemies){if(!enemyInRange(t,e))continue;if(!target||e.segment>target.segment||(e.segment===target.segment&&e.progress>target.progress))target=e}return target}
 function tick(dt){if(paused||!canPlay())return;
  // v29: hero cooldowns, hero-combo window, kill-combo timer & shatter text throttle run on real game time (paused stops)
  for(const k of HERO_KEYS){if(heroCd[k]>0){heroCd[k]=Math.max(0,heroCd[k]-dt);if(heroCd[k]===0&&(skills[k]||0)<1)skills[k]=Math.min(1,(skills[k]||0)+1)}}
@@ -277,17 +302,18 @@ screenShake.t=Math.max(0,screenShake.t-dt/speed);
 castleHitT=Math.max(0,castleHitT-dt/speed);castleFlashT=Math.max(0,castleFlashT-dt/speed);
 for(let e of enemies){if(!e.alive)continue;e.pt=e.pt>0?Math.max(0,e.pt-dt/speed):e.pt;e.slow=Math.max(0,e.slow-dt);e.slowTimer=Math.max(0,(e.slowTimer||0)-dt);e.stunTimer=Math.max(0,(e.stunTimer||0)-dt);e.hit=Math.max(0,(e.hit||0)-dt/speed);let movement=dt*e.speed*((freezeTimer>0||e.stunTimer>0)?0:e.slow>0?.49:1);while(movement>0&&e.alive){let a=path[e.segment],b=path[e.segment+1];if(!b){const dmg=e.damage,cc=path.at(-1);hp=Math.max(0,hp-dmg);e.alive=false;castleHitT=1.8;castleFlashT=.42;fx.push({kind:'ring',x:e.x,y:e.y,t:.5,max:.5,color:'#ff7968'});fx.push({kind:'castleHit',x:cc.x,y:cc.y-28,t:.55,max:.55});fx.push({kind:'flash',x:cc.x,y:cc.y-32,t:.34,max:.34,r:78,color:'#ff5b48'});fx.push({kind:'castleDmg',x:cc.x,y:cc.y-72,t:.95,max:.95,text:`-${dmg}`,color:'#ff6a5e'});shakeScreen(2.8,.22);fxSound('blast',.26);break}let distance=Math.hypot(b.x-a.x,b.y-a.y);let left=distance-e.progress;let adv=Math.min(movement,left);e.progress+=adv;e.walk=(e.walk||0)+adv;movement-=adv;let ratio=e.progress/distance;e.x=a.x+(b.x-a.x)*ratio;e.y=a.y+(b.y-a.y)*ratio;if(b.x-a.x<-0.5)e.face=-1;else if(b.x-a.x>0.5)e.face=1;else if(e.face===undefined)e.face=1;if(e.progress>=distance-.001){e.segment++;e.progress=0}}}
 if(santaEvent)advanceSanta(dt/speed);if(rudolphEvent)advanceRudolph(dt/speed);if(dragonEvent)advanceDragon(dt/speed);if(sellConfirm>0)sellConfirm=Math.max(0,sellConfirm-dt/Math.max(1,speed));
-for(let t of towers){t.cooldown=Math.max(0,t.cooldown-dt);if(t.cooldown>0)continue;let near=enemies.filter(e=>e.alive&&Math.hypot(e.x-t.tile.x,e.y-t.tile.y)<=towerRange(t)).sort((a,b)=>b.segment-a.segment||b.progress-a.progress);if(near.length){shoot(t,near[0]);t.cooldown=towerReloadMax(t);}}
+for(let t of towers){t.cooldown=Math.max(0,t.cooldown-dt);if(t.cooldown>0)continue;const target=findTarget(t);if(target){shoot(t,target);t.cooldown=towerReloadMax(t);}}
 enemies=enemies.filter(e=>e.alive);for(const s of shots){if((s.type==='frost'||s.type==='arrow')&&s.target.alive&&s.max-s.t<(s.type==='frost'?.24:.19)){s.tx=s.target.x;s.ty=s.target.y-targetHeight(s.target);s.gy=s.target.y}}shots=shots.filter(s=>(s.t-=dt/speed)>0);fx=fx.filter(f=>(f.t-=dt/speed)>0);
 if(hp<=0){finish(false);return}if(active&&spawnQueue.length===0&&enemies.length===0){active=false;completed=wave;gold+=22+wave*5;score+=wave*200+survivingHP()*25;waveBonus=22+wave*5;if(wave===MAX_WAVES&&!endless){finish(true);return}phase='ready';autoTimer=3;say(`웨이브 ${wave} 방어 성공 · 골드 +${waveBonus} · 자동 진행`,9);sync()}}
-function finish(win){if(phase==='over')return;active=false;if(win)score+=survivingHP()*300;let record=score>best;if(record){best=score;try{localStorage.setItem('rune-bastion-best',String(best))}catch{}}showResult(win?'win':'loss',record)}
+function recordBest(){let rec=false;if(score>(bestByMap[mapIndex]||0)){bestByMap[mapIndex]=score;saveBestByMap();rec=true}if(score>best){best=score;try{localStorage.setItem('rune-bastion-best',String(best))}catch{}}return rec}
+function finish(win){if(phase==='over')return;active=false;if(win)score+=survivingHP()*300;const record=recordBest();showResult(win?'win':'loss',record)}
 function showResult(kind,newBest=false){
  resultKind=kind;phase='over';active=false;autoTimer=0;santaEvent=null;rudolphEvent=null;dragonEvent=null;bossKillFx=null;sellConfirm=0;combo=0;comboTimer=0;selectedTile=null;selectedTower=null;selectedCastle=false;selectedDeco=null;paused=false;
  const win=kind==='win',loss=kind==='loss';
  $('resultCard').dataset.kind=kind;$('resultStage').textContent=`${mapIndex+1}단계 · ${MAPS[mapIndex].name}${endless?' · 무한 방어':''}${challengeScore>0?` · 🎯 도전 목표 ${fmt(challengeScore)}점`:''}`;
  $('resultEmblem').textContent=loss?'◆':'★'.repeat(survivingHP()>=15?3:survivingHP()>=7?2:1);
  $('resultTitle').textContent=win?`${mapIndex+1}단계 방어 성공!`:'성채가 함락되었습니다';
- $('finalScore').textContent=fmt(score);$('record').textContent=newBest?'✦ 새로운 최고 기록!':`최고 기록 ${fmt(best)}점`;
+ $('finalScore').textContent=fmt(score);$('record').textContent=newBest?'✦ 새로운 최고 기록!':`최고 기록 ${fmt(bestByMap[mapIndex]||0)}점`;
  $('finalWaves').textContent=endless?`${completed}/∞`:`${completed}/${MAX_WAVES}`; $('finalKills').textContent=kills;$('finalHP').textContent=`${hp}/${castleMaxHP()}`;
  $('rewardRow').style.display=win?'flex':'none';$('rewardAmount').textContent=`${fmt(gold)} G`;
  $('resultPrimary').textContent=win?(mapIndex<MAPS.length-1?`${mapIndex+2}단계로 가기`:'무한 방어 시작'):'다시 도전';
@@ -1735,7 +1761,7 @@ function draw(){
  for(let i=0;i<15;i++){let x=(i*113+elapsed*3)%vw,y=20+(i*101)%(vh-40);ellipse(x,y,12+(i%3)*12,2.5,m.biome==='lava'?'#ff926a25':m.biome==='ice'?'#d5f2ff25':m.biome==='desert'?'#f6dd9e25':'#a1d7d312')}
  const field=tiles.map(viewObject).sort((a,b)=>a.y-b.y);
  for(const t of field)drawTile(t);
- if(selectedTower){const t=selectedTower,p=viewPoint(t.tile.x,t.tile.y),r=towerRange(t),ry=landscapeView?r*LAND_Y:r*.89;ellipse(p.x,p.y,r,ry,'#e7f5bb1d');ctx.strokeStyle='#f8d78a99';ctx.lineWidth=1.7;ctx.setLineDash([6,5]);ctx.beginPath();ctx.ellipse(p.x,p.y,r,ry,0,0,Math.PI*2);ctx.stroke();ctx.setLineDash([])}
+ if(selectedTower)drawRangeTiles(selectedTower);
  let objects=[];
  for(const t of field){if(t.deco||t.castle||t.entry)objects.push({y:t.y,f:()=>drawUpright(t.x,t.y,()=>t.castle?drawCastle(t):t.entry?drawEntry(t):t.deco==='trees'?drawTrees(t):drawRock(t))})}
  for(const tower of towers){const t=projectTower(tower);objects.push({y:t.tile.y,f:()=>drawUpright(t.tile.x,t.tile.y,()=>drawTower(t))})}
@@ -1755,6 +1781,21 @@ function draw(){
  if(castleHpVisible())drawCastleHpBar(c.x,Math.min(viewHeight()-2*a,c.y+29*a+17+2*a+11*a),a);
  ctx.restore();
  if(freezeTimer>0)drawFreezeAmbient(vw,vh);
+}
+// v30: hex-tile range highlight — every tile within hexDist <= towerRange gets a faint tower-colour glow fill
+// and a tower-colour outline (works in both portrait and landscape via viewPoint + hexPts).
+function drawRangeTiles(t){
+ const range=towerRange(t),col=TYPES[t.type].color;
+ ctx.save();ctx.lineJoin='round';
+ for(const tile of tiles){
+  if(hexDist(tile,t.tile)>range)continue;
+  const p=viewPoint(tile.x,tile.y),pts=hexPts(p.x,p.y,.94);
+  ctx.beginPath();for(let i=0;i<pts.length;i++)i?ctx.lineTo(pts[i][0],pts[i][1]):ctx.moveTo(pts[i][0],pts[i][1]);ctx.closePath();
+  ctx.globalAlpha=.11;ctx.fillStyle=col;ctx.fill();
+  ctx.globalAlpha=.16;ctx.shadowColor=col;ctx.shadowBlur=8;ctx.fill();
+  ctx.shadowBlur=0;ctx.globalAlpha=.72;ctx.strokeStyle=col;ctx.lineWidth=1.8;ctx.stroke();
+ }
+ ctx.restore();
 }
 // v29: nearest hex centre decides first — the castle only answers inside its own tile, so the empty tile
 // right above/beside the castle is always selected instead of being stolen by the tall castle hit box.

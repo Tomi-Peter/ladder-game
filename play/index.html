@@ -205,6 +205,13 @@ button:focus-visible{outline:3px solid #ffcf71;outline-offset:2px}
 .stage-choice>span:last-child{font-size:23px;color:#c9e5d7}
 .stage-swatch{height:34px;width:34px;flex:0 0 34px;border-radius:9px;border:1px solid #eaf8ea80;background:#7eaa79}
 .stage-swatch.ice{background:#aad4e3}.stage-swatch.forest{background:#716c8a}.stage-swatch.lava{background:#b9644f}.stage-swatch.desert{background:#d5bb80}
+/* v30: per-map best + 5-stage total best chips (result card + stage picker; map layout untouched) */
+.best-summary{display:flex;justify-content:center;align-items:center;gap:6px;flex-wrap:wrap;margin-top:9px}
+.best-pill{display:inline-block;padding:5px 10px;border-radius:99px;background:#0d2733cc;border:1px solid #7fa9a666;color:#cfe6df;font-size:11.5px;font-weight:800;letter-spacing:-.2px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.best-pill.total{background:#3a2d10cc;border-color:#f1cf82a6;color:#ffe39a}
+.stage-total{display:inline-block;margin:0 0 11px;padding:6px 13px;border-radius:99px;background:#3a2d10cc;border:1px solid #f1cf82a6;color:#ffe39a;font-size:12.5px;font-weight:850;letter-spacing:-.2px;font-variant-numeric:tabular-nums}
+.stage-choice .stage-best{display:block;margin-top:3px;font-style:normal;font-size:10.5px;font-weight:800;color:#ffdf8a;letter-spacing:-.2px;font-variant-numeric:tabular-nums}
+.stage-choice .stage-best[data-empty="1"]{color:#8fb0ae;font-weight:700}
 
 /* ── Tight portrait / short heights ─────────────── */
 @media (max-width:360px){
@@ -373,18 +380,18 @@ button:focus-visible{outline:3px solid #ffcf71;outline-offset:2px}
 </section>
 <div class="overlay" id="result" role="dialog" aria-modal="true" aria-labelledby="resultTitle"><div class="modal result-card" id="resultCard">
 <div class="result-stage" id="resultStage">1단계 · 녹빛 협곡</div>
-<div class="result-emblem" id="resultEmblem" aria-hidden="true">★★★</div><h1 id="resultTitle">단계 방어 성공!</h1><div class="score" id="finalScore">0</div><div class="record" id="record"></div>
+<div class="result-emblem" id="resultEmblem" aria-hidden="true">★★★</div><h1 id="resultTitle">단계 방어 성공!</h1><div class="score" id="finalScore">0</div><div class="record" id="record"></div><div class="best-summary"><span class="best-pill" id="resultMapBest">맵 최고점 0점</span><span class="best-pill total" id="resultTotalBest">🏆 5단계 합산 총점 0점</span></div>
 <div class="modalstats"><div><span>방어한 공격</span><b id="finalWaves">0/12</b></div><div><span>처치한 적</span><b id="finalKills">0</b></div><div><span>남은 내구도</span><b id="finalHP">0/20</b></div></div>
 <div class="reward-row" id="rewardRow"><span>남은 골드</span><b id="rewardAmount">0 G</b></div>
 <button id="resultPrimary" class="modalbtn result-primary">다음 단계</button>
 <div class="result-actions"><button id="retry" class="modalbtn secondary">다시 하기</button><button id="endlessBtn" class="modalbtn secondary">무한 방어</button><button id="stagePickerBtn" class="modalbtn secondary">단계 고르기</button></div>
 <button id="share" class="modalbtn result-share">기록 공유</button><p class="smallnote" id="shareStatus"></p></div></div>
-<div class="overlay" id="stagePicker" role="dialog" aria-modal="true" aria-labelledby="stageTitle"><div class="modal stage-card"><h1 id="stageTitle">단계 선택</h1><p>선택한 전장을 처음부터 시작합니다.</p><div class="stage-list">
-<button class="stage-choice" id="stage0"><span class="stage-swatch valley"></span><span><b>1단계 · 녹빛 협곡</b><small>초록 들판과 굽이치는 길</small></span><span>›</span></button>
-<button class="stage-choice" id="stage1"><span class="stage-swatch ice"></span><span><b>2단계 · 서리 고원</b><small>빙하와 눈 덮인 바위</small></span><span>›</span></button>
-<button class="stage-choice" id="stage2"><span class="stage-swatch forest"></span><span><b>3단계 · 황혼 숲</b><small>어두운 숲길과 돌출 지형</small></span><span>›</span></button>
-<button class="stage-choice" id="stage3"><span class="stage-swatch lava"></span><span><b>4단계 · 불꽃 균열</b><small>용암과 검붉은 암석</small></span><span>›</span></button>
-<button class="stage-choice" id="stage4"><span class="stage-swatch desert"></span><span><b>5단계 · 태양의 유적</b><small>사막과 고대 석조 유적</small></span><span>›</span></button></div><button id="closeStagePicker" class="modalbtn secondary">돌아가기</button></div></div>
-<div class="overlay" id="helpOverlay"><div class="modal"><h1>성채를 지켜라</h1><p>5개의 전장에서 각 12웨이브를 막아 성채를 지키세요.</p><ol class="help-list"><li>길이 아닌 빈 육각 타일을 누르고 하단 타워 바에서 건설할 타워를 선택하세요. 바위(35G)와 숲(25G) 타일은 누르면 열리는 하단 창에서 골드를 내고 제거하면 바로 건설할 수 있습니다.</li><li>건설된 타워나 성채를 누르면 강화 창이 열립니다. 성채 강화는 최대 내구도를 늘리고 내구도를 일부 회복합니다. 타워는 제거할 수 없습니다.</li><li>첫 전투만 시작하면 이후 웨이브는 3초 준비 시간 뒤 자동 진행됩니다. 적을 처치하면 골드를 얻습니다.</li><li>맵 아래 전투 바에서 배속을 바꾸고, 위험할 때 충격파·시간 정지·얼음 드래곤을 한 번씩 사용하세요. 얼음 드래곤은 계절과 관계없이 언제나 출격하며, 지나가며 얼음 브레스로 적을 광역 냉기 공격하고 51% 둔화시킵니다. 건설·강화 중에도 사용할 수 있습니다. 성채를 강화하면 내구도도 회복됩니다. 크리스마스 기간에는 산타 폭격과 루돌프 쌍검기를 추가로 각각 한 번씩 쓸 수 있습니다.</li><li>4·8·12웨이브에는 강력한 보스가 나타납니다. 룬 저격탑은 일반 타워보다 먼 적까지 공격합니다.</li></ol><button id="closeHelp" class="modalbtn">전투로 돌아가기</button><button id="restart" class="modalbtn secondary">현재 전장 다시 시작</button></div></div>
+<div class="overlay" id="stagePicker" role="dialog" aria-modal="true" aria-labelledby="stageTitle"><div class="modal stage-card"><h1 id="stageTitle">단계 선택</h1><p>선택한 전장을 처음부터 시작합니다.</p><div class="stage-total" id="stageTotalBest">🏆 5단계 합산 총점 0점</div><div class="stage-list">
+<button class="stage-choice" id="stage0"><span class="stage-swatch valley"></span><span><b>1단계 · 녹빛 협곡</b><small>초록 들판과 굽이치는 길</small><em class="stage-best" id="stageBest0">기록 없음</em></span><span>›</span></button>
+<button class="stage-choice" id="stage1"><span class="stage-swatch ice"></span><span><b>2단계 · 서리 고원</b><small>빙하와 눈 덮인 바위</small><em class="stage-best" id="stageBest1">기록 없음</em></span><span>›</span></button>
+<button class="stage-choice" id="stage2"><span class="stage-swatch forest"></span><span><b>3단계 · 황혼 숲</b><small>어두운 숲길과 돌출 지형</small><em class="stage-best" id="stageBest2">기록 없음</em></span><span>›</span></button>
+<button class="stage-choice" id="stage3"><span class="stage-swatch lava"></span><span><b>4단계 · 불꽃 균열</b><small>용암과 검붉은 암석</small><em class="stage-best" id="stageBest3">기록 없음</em></span><span>›</span></button>
+<button class="stage-choice" id="stage4"><span class="stage-swatch desert"></span><span><b>5단계 · 태양의 유적</b><small>사막과 고대 석조 유적</small><em class="stage-best" id="stageBest4">기록 없음</em></span><span>›</span></button></div><button id="closeStagePicker" class="modalbtn secondary">돌아가기</button></div></div>
+<div class="overlay" id="helpOverlay"><div class="modal"><h1>성채를 지켜라</h1><p>5개의 전장에서 각 12웨이브를 막아 성채를 지키세요.</p><ol class="help-list"><li>길이 아닌 빈 육각 타일을 누르고 하단 타워 바에서 건설할 타워를 선택하세요. 바위(35G)와 숲(25G) 타일은 누르면 열리는 하단 창에서 골드를 내고 제거하면 바로 건설할 수 있습니다.</li><li>건설된 타워나 성채를 누르면 강화 창이 열립니다. 성채 강화는 최대 내구도를 늘리고 내구도를 일부 회복합니다. 타워는 제거할 수 없습니다.</li><li>첫 전투만 시작하면 이후 웨이브는 3초 준비 시간 뒤 자동 진행됩니다. 적을 처치하면 골드를 얻습니다.</li><li>맵 아래 전투 바에서 배속을 바꾸고, 위험할 때 충격파·시간 정지·얼음 드래곤을 한 번씩 사용하세요. 얼음 드래곤은 계절과 관계없이 언제나 출격하며, 지나가며 얼음 브레스로 적을 광역 냉기 공격하고 51% 둔화시킵니다. 건설·강화 중에도 사용할 수 있습니다. 성채를 강화하면 내구도도 회복됩니다. 크리스마스 기간에는 산타 폭격과 루돌프 쌍검기를 추가로 각각 한 번씩 쓸 수 있습니다.</li><li>4·8·12웨이브에는 강력한 보스가 나타납니다. 타워 사거리는 육각 타일 칸 수로 표시되며(수정 궁수·화염 포탑·서리 첨탑 2→3→4칸, 룬 저격탑 3→4→5칸) 타워를 누르면 사거리 안의 타일이 모두 빛납니다.</li></ol><button id="closeHelp" class="modalbtn">전투로 돌아가기</button><button id="restart" class="modalbtn secondary">현재 전장 다시 시작</button></div></div>
 </main>
-<audio id="bgmAudio" src="audio/bgm.mp3" preload="none" loop></audio><script src="game.js?v=29"></script></body></html>
+<audio id="bgmAudio" src="audio/bgm.mp3" preload="none" loop></audio><script src="game.js?v=30"></script></body></html>
