@@ -1,6 +1,7 @@
 const vm=require('node:vm'), fs=require('node:fs'), assert=require('node:assert/strict');
 const nodes=new Map();const blank=()=>{};const mockContext=new Proxy({}, {get:(_,k)=>typeof k==='string'?blank:undefined,set:()=>true});
-function node(id){if(!nodes.has(id))nodes.set(id,{style:{},dataset:{},textContent:'',innerHTML:'',disabled:false,classList:{toggle:blank,remove:blank},querySelector(){return node(id+'-span')},getContext(){return mockContext},addEventListener:blank});return nodes.get(id)}
+const mkStyle=()=>({setProperty(k,v){this[k]=String(v)},removeProperty(k){delete this[k]},getPropertyValue(k){return this[k]||''}});
+function node(id){if(!nodes.has(id))nodes.set(id,{style:mkStyle(),dataset:{},textContent:'',innerHTML:'',disabled:false,classList:{toggle:blank,remove:blank},querySelector(){return node(id+'-span')},getContext(){return mockContext},addEventListener:blank});return nodes.get(id)}
 const store={};const localStorageMock={getItem:k=>Object.prototype.hasOwnProperty.call(store,k)?store[k]:null,setItem:(k,v)=>{store[k]=String(v)},removeItem:k=>{delete store[k]}};
 const buttons=['arrow','cannon','frost','sniper'].map(t=>({...node(t),dataset:{tower:t}}));const sandbox={document:{getElementById:node,querySelectorAll:()=>buttons},localStorage:localStorageMock,requestAnimationFrame:blank,console,Math,location:{href:'https://example.com/'},navigator:{}};vm.createContext(sandbox);vm.runInContext(fs.readFileSync('game.js','utf8'),sandbox);const run=s=>vm.runInContext(s,sandbox);
 for(let i=0;i<5;i++){run(`reset(${i})`);assert.equal(run('tiles.length'),run('COLS*ROWS-MAPS[mapIndex].holes.length'));assert.ok(run('tiles.filter(t=>!t.road&&!t.deco).length')>=13);assert.equal(run('path.every(t=>t&&t.road)'),true);assert.equal(run('path.every((t,i)=>i===0||Math.hypot(t.x-path[i-1].x,t.y-path[i-1].y)<79)'),true,`route ${i} has nonadjacent path`);assert.equal(run('hp'),20);assert.equal(run('gold'),180);}
@@ -72,7 +73,7 @@ assert.equal(run('isChristmas(new Date(2026,11,23))'),false);assert.equal(run('i
  assert.ok(/id="santa"[^>]*hidden/.test(tb)&&/id="rudolph"[^>]*hidden/.test(tb));
  assert.ok(/\.combat-toolbar\[data-mode=ready\][^{]*\{[^}]*display:none/.test(html)||/\[data-mode=ready\][^{]*\.skill\{display:none/.test(html),'ready state must hide speed/skill buttons');
  assert.ok(/\[data-mode=combat\][^{]*\.wave\{display:none/.test(html),'combat state must hide the wave button');
- assert.ok(html.includes('game.js?v=17'),'cache version must be v=17');
+ assert.ok(html.includes('game.js?v=18'),'cache version must be v=18');
  // HUD: compact group (성채·골드·공격) + larger score box + menu right
  assert.ok(/<div class="hud-group"[^>]*>[\s\S]*?id="castleSelect"[\s\S]*?id="gold"[\s\S]*?id="wave"[\s\S]*?<\/div>\s*<div class="hud-cell score-cell"/.test(html),'HUD must group 성채·골드·공격 and separate score box');
  assert.ok(html.indexOf('id="scoreBox"')<html.indexOf('id="menuToggle"'));
@@ -155,7 +156,7 @@ run('$("speed").onclick()');assert.equal(run('speed'),2);assert.equal(store['run
 run('startWave();for(let i=0;i<20;i++)tick(.033)');assert.equal(run('speed'),2);
 run('reset(0)');assert.equal(run('speed'),2,'reset must keep selected speed');
 run('$("speed").onclick()');assert.equal(run('speed'),3);run('reset(1)');assert.equal(run('speed'),3,'stage change must keep selected speed');
-{const freshNode=id=>({style:{},dataset:{},textContent:'',innerHTML:'',hidden:false,disabled:false,title:'',classList:{toggle:blank,remove:blank,add:blank},querySelector(){return freshNode(id+'-span')},getContext(){return mockContext},addEventListener:blank,setAttribute:blank});const freshButtons=['arrow','cannon','frost','sniper'].map(t=>({...freshNode(t),dataset:{tower:t}}));const sb2={document:{getElementById:freshNode,querySelectorAll:()=>freshButtons,addEventListener:blank},localStorage:localStorageMock,requestAnimationFrame:blank,console,Math,location:{href:'https://example.com/'},navigator:{}};vm.createContext(sb2);vm.runInContext(fs.readFileSync('game.js','utf8'),sb2);assert.equal(vm.runInContext('speed',sb2),3,'reload must restore saved speed');}
+{const freshNode=id=>({style:{setProperty(k,v){this[k]=String(v)},removeProperty(k){delete this[k]},getPropertyValue(k){return this[k]||''}},dataset:{},textContent:'',innerHTML:'',hidden:false,disabled:false,title:'',classList:{toggle:blank,remove:blank,add:blank},querySelector(){return freshNode(id+'-span')},getContext(){return mockContext},addEventListener:blank,setAttribute:blank});const freshButtons=['arrow','cannon','frost','sniper'].map(t=>({...freshNode(t),dataset:{tower:t}}));const sb2={document:{getElementById:freshNode,querySelectorAll:()=>freshButtons,addEventListener:blank},localStorage:localStorageMock,requestAnimationFrame:blank,console,Math,location:{href:'https://example.com/'},navigator:{}};vm.createContext(sb2);vm.runInContext(fs.readFileSync('game.js','utf8'),sb2);assert.equal(vm.runInContext('speed',sb2),3,'reload must restore saved speed');}
 run('speed=1;try{localStorage.setItem("rune-bastion-speed","1")}catch{}');
 console.log('PASS: speed selection persists across waves, reset, stage change and reload');
 
@@ -259,27 +260,101 @@ console.log('PASS: collapsed HUD menu opens/closes and holds sound, music and he
  console.log('PASS: tower sell needs 2 taps (confirm state, auto-revert, selection resets), refunds 70%, frees tile, closes overlay; sell left of upgrade; castle cannot be sold');
 }
 
-// Tower reload progress (arc ring) follows cooldown and level speed for all 4 towers.
+// Map attack reload ring is removed; gold build/upgrade gauges use --fill and data-affordable.
 {
  const html=fs.readFileSync('index.html','utf8'),js=fs.readFileSync('game.js','utf8');
- assert.ok(js.includes('towerReloadMax(t)')&&js.includes('towerReload(t)'),'reload helpers must drive cooldown');
- assert.ok(js.includes('const prog=towerReload(t)')&&js.includes('ctx.ellipse(cx,cy,rx,ry,0,st0,endA)'),'drawTower must render a radial reload arc');
- for(const type of ['arrow','cannon','frost','sniper']){
-  run(`reset(0);towers=[{tile:tiles.find(t=>!t.road&&!t.deco),type:'${type}',level:1,cooldown:0,aim:0,invested:0}];`);
-  assert.equal(run('towerReload(towers[0])'),1,'ready state must be 100%');
-  assert.ok(Math.abs(run('towerReloadMax(towers[0])')-run(`TYPES['${type}'].rate`))<1e-9);
-  run('towers[0].cooldown=towerReloadMax(towers[0])');assert.equal(run('towerReload(towers[0])'),0,'fresh shot must be 0%');
-  run('towers[0].cooldown=towerReloadMax(towers[0])*.4;draw()');assert.ok(Math.abs(run('towerReload(towers[0])')-.6)<1e-9,'reload progress must fill as cooldown drops');
-  run('towers[0].cooldown=0;draw()');
-  run(`reset(0);towers=[{tile:tiles.find(t=>!t.road&&!t.deco),type:'${type}',level:3,cooldown:0,aim:0,invested:0}];`);
-  assert.ok(run('towerReloadMax(towers[0])<TYPES[towers[0].type].rate'),'upgrades must shorten reload time');
- }
- // tick resets cooldown to exact reloadMax after a shot and fill 0->1
- run("reset(0);speed=1;towers=[{tile:tiles.find(t=>!t.road&&!t.deco&&Math.hypot(t.x-path[0].x,t.y-path[0].y)<150),type:'sniper',level:1,cooldown:0,aim:0,invested:0}];startWave();makeEnemy('tank');enemies[0].hp=100000;");
- run('tick(.016);');assert.ok(Math.abs(run('towers[0].cooldown')-1.95)<.02,'sniper shot must set cooldown to its 1.95s reload');
- run('tick(1.0);');const cdMid=run('towers[0].cooldown');assert.ok(cdMid>0&&cdMid<1.95,'cooldown must tick down');assert.ok(Math.abs(run('towerReload(towers[0])')-(1-cdMid/1.95))<1e-9,'reload progress must track remaining cooldown');
- run('tick(1.95);');assert.ok(Math.abs(run('towers[0].cooldown')-1.95)<.02,'cooldown reaching zero must immediately fire again and reset to reloadMax');
- console.log('PASS: tower reload progress matches cooldown/rate (0→100%, level speed) and draws the radial arc for all 4 towers');
+ assert.ok(!js.includes('function towerReload(')&&!js.includes('towerReload(t)'),'tower reload ring helper must be removed');
+ assert.ok(!js.includes('const prog=')&&!js.includes('ctx.ellipse(cx,cy,rx,ry,0,st0,endA)'),'radial reload arc stroke must be removed');
+ const dt=run('drawTower.toString()');assert.ok(!dt.includes('towerReload')&&!dt.includes('ellipse(cx,cy'),'drawTower must not render attack reload rings');
+ assert.ok(js.includes('towerReloadMax(t)'),'tower cooldown timing helper must remain');
+ assert.ok(/@property --fill\{syntax:'<number>'/.test(html),'@property --fill must be registered so the gauge animates smoothly');
+ assert.ok(/\.towerbtn\{[^}]*background:[^}]*var\(--fill\)[^}]*transition:[^}]*--fill/.test(html),'tower cards must fill left→right with --fill and transition');
+ assert.ok(/\.towerbtn\[data-affordable=true\]\{[^}]*box-shadow/.test(html),'affordable cards must be shown bright/active');
+ assert.ok(/\.towerbtn\[data-affordable=false\]\{[^}]*--shop-top:#163440/.test(html),'unaffordable cards must be darkened');
+ assert.ok(!/\.towerbtn\.selected\{[^}]*background:/.test(html),'selected card must keep gauge layers (no background shorthand override)');
+ assert.ok(/\.up\{[^}]*var\(--fill\)[^}]*transition:[^}]*--fill/.test(html),'upgrade button must use a --fill gauge with transition');
+ const cards=()=>run('document.querySelectorAll("[data-tower]").map(b=>({t:b.dataset.tower,fill:Number(b.dataset.fill),affordable:b.dataset.affordable,css:Number(b.style["--fill"])}))');
+ run('reset(0);gold=180;sync()');
+ let cs=cards();assert.deepEqual(cs.map(c=>c.affordable),['true','true','true','true']);assert.ok(cs.every(c=>c.fill===1&&c.css===1),'180G must fill every tower card to 100%');
+ run('gold=55;sync()');
+ cs=cards();const byT=Object.fromEntries(cs.map(c=>[c.t,c]));
+ assert.equal(byT.arrow.affordable,'true');assert.equal(byT.arrow.fill,1);
+ assert.ok(Math.abs(byT.cannon.fill-55/75)<1e-3&&byT.cannon.affordable==='false','cannon 55/75 ≈ 73%');
+ assert.ok(Math.abs(byT.frost.fill-55/65)<1e-3&&byT.frost.affordable==='false','frost 55/65 ≈ 85%');
+ assert.ok(Math.abs(byT.sniper.fill-55/100)<1e-3&&byT.sniper.affordable==='false','sniper 55/100 = 55%');
+ assert.ok(Math.abs(byT.sniper.css-0.55)<1e-3,'--fill custom property must match data-fill');
+ run('gold=0;sync()');assert.ok(cards().every(c=>c.fill===0&&c.affordable==='false'),'0G must empty every card');
+ run('gold=45;sync()');assert.equal(cards()[0].affordable,'true');assert.equal(cards()[1].affordable,'false');
+ run('gold=100;sync()');assert.equal(cards()[3].affordable,'true');
+ run('reset(0);gold=45;selectCastle();sync()');
+ let u=run('({fill:Number($("upgradeBtn").dataset.fill),affordable:$("upgradeBtn").dataset.affordable,max:$("upgradeBtn").dataset.max,css:Number($("upgradeBtn").style["--fill"]),txt:$("upgradeBtn").textContent,dis:$("upgradeBtn").disabled})');
+ assert.equal(u.affordable,'false');assert.equal(u.dis,true);assert.ok(Math.abs(u.fill-.5)<1e-3&&Math.abs(u.css-.5)<1e-3,'castle upgrade gauge must be 45/90 = 50%');
+ run('gold=90;sync()');u=run('({fill:Number($("upgradeBtn").dataset.fill),affordable:$("upgradeBtn").dataset.affordable,dis:$("upgradeBtn").disabled})');assert.equal(u.fill,1);assert.equal(u.affordable,'true');assert.equal(u.dis,false);
+ run('gold=180;sync();$("upgradeBtn").onclick()');u=run('({fill:Number($("upgradeBtn").dataset.fill),affordable:$("upgradeBtn").dataset.affordable,max:$("upgradeBtn").dataset.max,txt:$("upgradeBtn").textContent})');assert.equal(run('gold'),90);
+ assert.equal(run('castleLevel'),2);assert.ok(Math.abs(u.fill-90/145)<1e-3,'castle Lv2 upgrade gauge must be 90/145');assert.equal(u.affordable,'false');
+ run('gold=145;sync()');assert.equal(Number(run('$("upgradeBtn").dataset.fill')),1);run('$("upgradeBtn").onclick()');u=run('({fill:Number($("upgradeBtn").dataset.fill),max:$("upgradeBtn").dataset.max,txt:$("upgradeBtn").textContent,dis:$("upgradeBtn").disabled})');assert.equal(u.max,'true');assert.equal(u.txt,'최대 레벨');assert.equal(u.dis,true);assert.equal(u.fill,1);
+ run('reset(0);gold=110;var st=tiles.find(t=>!t.road&&!t.deco);build(st,"arrow");selectTile(st);sync()');
+ const cost1=run('costToUpgrade(towers[0])');u=run('({fill:Number($("upgradeBtn").dataset.fill),affordable:$("upgradeBtn").dataset.affordable,txt:$("upgradeBtn").textContent})');
+ assert.equal(u.affordable,'true');assert.equal(u.fill,1);assert.ok(u.txt.includes(cost1+' G'));
+ run(`gold=${cost1-10};sync()`);u=run('({fill:Number($("upgradeBtn").dataset.fill),affordable:$("upgradeBtn").dataset.affordable,dis:$("upgradeBtn").disabled})');
+ assert.equal(u.affordable,'false');assert.equal(u.dis,true);assert.ok(Math.abs(u.fill-(cost1-10)/cost1)<1e-3,'tower upgrade gauge must follow gold/cost');
+ run(`gold=${cost1};$("upgradeBtn").onclick()`);assert.equal(run('towers[0].level'),2);
+ const cost2=run('costToUpgrade(towers[0])');run(`gold=${cost2};sync();$("upgradeBtn").onclick()`);assert.equal(run('towers[0].level'),3);
+ assert.equal(run('$("upgradeBtn").textContent'),'최대 레벨');assert.equal(run('$("upgradeBtn").dataset.max'),'true');
+ console.log('PASS: attack reload ring removed; tower cards + castle/tower upgrade button show gold/cost --fill gauge with data-affordable (55G → arrow 100% / frost 85% / cannon 73% / sniper 55%)');
+}
+
+// Rock / forest tiles: tap opens the shared bottom overlay (gold gauge), removing costs gold and turns the tile into a buildable empty tile.
+{
+ const html=fs.readFileSync('index.html','utf8');
+ assert.ok(/\.controls\[data-mode=deco\] \.towerbar/.test(html),'deco mode must hide the tower bar under the overlay');
+ run('reset(0)');
+ const treeInfo=run('(()=>{const t=tiles.find(t=>t.deco==="trees");return t?{k:t.k}:null})()');
+ const rockInfo=run('(()=>{const t=tiles.find(t=>t.deco==="rock");return t?{k:t.k}:null})()');
+ assert.ok(treeInfo,'map 0 must contain a forest tile');assert.ok(rockInfo,'map 0 must contain a rock tile');
+ run(`reset(0); gold=10; selectTile(tiles.find(t=>t.k==="${treeInfo.k}"))`);
+ assert.equal(run('$("controls").dataset.mode'),'deco');assert.equal(run('$("upgrade").style.display'),'flex');
+ let g=run('({txt:$("upgradeBtn").textContent,dis:$("upgradeBtn").disabled,aff:$("upgradeBtn").dataset.affordable,fill:Number($("upgradeBtn").dataset.fill),detail:$("towerDetail").innerHTML,sell:$("sellTower").style.display})');
+ assert.ok(g.txt.includes('25 G'));assert.ok(g.detail.includes('숲 제거')&&g.detail.includes('나무를 베어'));assert.equal(g.aff,'false');assert.equal(g.dis,true);assert.ok(Math.abs(g.fill-.4)<1e-3);assert.equal(g.sell,'none');
+ run('removeDeco();$("upgradeBtn").onclick()');assert.equal(run('gold'),10);assert.equal(run(`tiles.find(t=>t.k==="${treeInfo.k}").deco`),'trees','insufficient gold must not remove the forest');
+ run('gold=25;sync()');g=run('({aff:$("upgradeBtn").dataset.affordable,fill:Number($("upgradeBtn").dataset.fill),dis:$("upgradeBtn").disabled})');assert.equal(g.aff,'true');assert.equal(g.fill,1);assert.equal(g.dis,false);
+ run('$("upgradeBtn").onclick()');
+ assert.equal(run('gold'),0);assert.equal(run(`tiles.find(t=>t.k==="${treeInfo.k}").deco`),'');assert.equal(run('selectedTile.k'),treeInfo.k);assert.equal(run('selectedDeco'),null);assert.equal(run('$("controls").dataset.mode'),'build');assert.equal(run('$("upgrade").style.display'),'none');
+ assert.ok(run('fx.some(f=>f.kind==="santaSpark")&&fx.some(f=>f.kind==="stepDust")'),'removal must spawn leaf/dust particles');
+ assert.ok(run('fx.some(f=>f.kind==="pop"&&f.text==="-25G")'),'removal must show the spent gold');
+ run('gold=45; build(selectedTile,"arrow")');assert.equal(run('towers.length'),1);assert.equal(run('towers[0].tile.k'),treeInfo.k);assert.equal(run('gold'),0);
+ run(`reset(0); gold=34; selectTile(tiles.find(t=>t.k==="${rockInfo.k}"))`);
+ assert.equal(run('$("controls").dataset.mode'),'deco');g=run('({txt:$("upgradeBtn").textContent,dis:$("upgradeBtn").disabled,aff:$("upgradeBtn").dataset.affordable,fill:Number($("upgradeBtn").dataset.fill),detail:$("towerDetail").innerHTML})');
+ assert.ok(g.txt.includes('35 G'));assert.ok(g.detail.includes('바위 제거')&&g.detail.includes('바위를 깨서'));assert.equal(g.aff,'false');assert.equal(g.dis,true);assert.ok(Math.abs(g.fill-34/35)<1e-3);
+ run('removeDeco()');assert.equal(run('gold'),34);assert.equal(run(`tiles.find(t=>t.k==="${rockInfo.k}").deco`),'rock');
+ run('gold=80;sync();$("upgradeBtn").onclick()');
+ assert.equal(run('gold'),45);assert.equal(run(`tiles.find(t=>t.k==="${rockInfo.k}").deco`),'');assert.equal(run('$("controls").dataset.mode'),'build');assert.ok(run('fx.some(f=>f.kind==="pop"&&f.text==="-35G")'));
+ run('build(selectedTile,"arrow")');assert.equal(run('towers.length'),1);assert.equal(run('towers[0].tile.k'),rockInfo.k);assert.equal(run('gold'),0);
+ run('draw()');
+ run(`reset(0); selectTile(tiles.find(t=>t.k==="${treeInfo.k}")); $("closeUpgrade").onclick()`);assert.equal(run('selectedDeco'),null);assert.equal(run('$("controls").dataset.mode'),'battle');assert.equal(run('$("upgrade").style.display'),'none');
+ run('selectTile(path[0])');assert.equal(run('$("controls").dataset.mode'),'battle');assert.equal(run('selectedDeco'),null);
+ run('reset(0); gold=500; var st2=tiles.find(t=>!t.road&&!t.deco); build(st2,"arrow"); selectTile(st2);');assert.equal(run('$("controls").dataset.mode'),'upgrade');
+ run(`selectTile(tiles.find(t=>t.k==="${rockInfo.k}"))`);assert.equal(run('$("controls").dataset.mode'),'deco');assert.equal(run('selectedTower'),null);
+ console.log('PASS: rock/forest removal via shared bottom overlay (25G/35G, gold gauge, insufficient-gold block, tile.deco="", particles, immediate build on cleared tile, road still blocked)');
+}
+
+// After a wave ends, the 3s auto countdown must keep the combat bar (speed/skills) instead of covering it with the wide ready button; countdown lives in the status line.
+{
+ const html=fs.readFileSync('index.html','utf8');
+ assert.ok(/\.combat-toolbar\[data-mode=combat\] \.wave\{display:none!important\}/.test(html),'combat mode hides the wide wave button');
+ run('reset(0);speed=1;christmasEnabled=true;sync()');
+ assert.equal(run('$("combatToolbar").dataset.mode'),'ready','wave 0 before the first start shows the single wide 전투 시작 button');
+ assert.equal(run('$("nextWave").textContent'),'전투 시작');
+ run('startWave(); tick(.2); sync()');assert.equal(run('$("combatToolbar").dataset.mode'),'combat');
+ run('spawnQueue=[]; enemies.forEach(e=>e.alive=false); tick(.033); sync()');
+ assert.equal(run('active'),false);assert.equal(run('phase'),'ready');assert.equal(run('completed'),1);assert.ok(run('autoTimer')>2);
+ assert.equal(run('$("combatToolbar").dataset.mode'),'combat','waiting for the next wave must keep the combat menu visible');
+ const notice=run('$("notice").textContent');assert.ok(/^다음 공격까지 \d초 후/.test(notice),'countdown must show in the status line: '+notice);
+ run('for(let i=0;i<120;i++){tick(.033);sync()}');
+ assert.equal(run('wave'),2);assert.equal(run('active'),true);assert.equal(run('$("combatToolbar").dataset.mode'),'combat');
+ run('reset(0);sync()');assert.equal(run('$("combatToolbar").dataset.mode'),'ready','reset/stage change returns to the ready button');
+ run('reset(4);wave=12;endless=true;phase="ready";autoTimer=3;active=false;sync()');assert.equal(run('$("combatToolbar").dataset.mode'),'combat');
+ console.log('PASS: 3s next-wave countdown keeps combat bar (배속/충격파/시간 정지/산타/루돌프) uncovered; countdown shown only in status line; ready button only before first wave');
 }
 
 // HUD structure: compact 성채·골드·공격 group + larger score box, single row, menu right.
@@ -290,4 +365,32 @@ console.log('PASS: collapsed HUD menu opens/closes and holds sound, music and he
  assert.ok(/clamp\(21px/.test(sc[1]),'score must be larger than the compact group numbers');
  assert.ok(/<div class="hud-group"/.test(html)&&/<div class="hud-cell score-cell"/.test(html));
  console.log('PASS: HUD groups 성채·골드·공격 in a compact box and shows 점수 larger in its own highlight box');
+}
+
+// Santa sleigh: enlarged and crossing the middle band of the battlefield.
+{
+ run('reset(0);setLandscape(false);christmasEnabled=true;startWave();makeEnemy("tank");enemies[0].hp=10000;enemies[0].maxHP=10000;useSkill("santa")');
+ const mid=run('sleighPosition(1.5)');
+ assert.ok(mid.y>656*.42&&mid.y<656*.62,'santa must cross the middle band: y='+mid.y);
+ assert.ok(Math.abs(mid.x-424/2)<1,'santa must be centered mid-flight');
+ const start=run('sleighPosition(0)'),end=run('sleighPosition(3)');
+ assert.ok(Math.abs(start.y-656*.5)<656*.12&&Math.abs(end.y-656*.5)<656*.12,'whole flight stays in the middle band');
+ assert.ok(run('SANTA_SCALE_PORTRAIT')>=1.3&&run('SANTA_SCALE_PORTRAIT/.9')>=1.45,'portrait sleigh must be enlarged ~1.45–1.7x');
+ const lm=run('setLandscape(true);screenSleigh(1.5)');assert.ok(lm.y>350*.4&&lm.y<350*.64,'landscape sleigh must also cross the middle band');
+ run('setLandscape(false);draw()');
+ console.log('PASS: Santa sleigh enlarged (~1.61x) and flies across the middle band (portrait + landscape)');
+}
+
+// Rudolph dual daggers + flashier slash and crescent wave effects.
+{
+ const blade=run('drawRudolphBlade.toString()'),arm=run('drawRudolphArm.toString()'),hit=run('drawSlashHit.toString()'),wave=run('drawSwordWave.toString()'),biped=run('drawRudolphBiped.toString()');
+ assert.ok(blade.includes('18.5,0')&&!blade.includes('41,0')&&!blade.includes('32,-3.6'),'Rudolph must wield short dual daggers instead of long swords');
+ assert.ok(/crescentPath/.test(arm)&&/ffcf6e/.test(arm)&&/c8f1ff/.test(arm),'arm swing must draw two-tone gold/cyan translucent blade arcs');
+ assert.ok(hit.includes("'#ffcf6e'")&&hit.includes("'#c8f1ff'")&&hit.includes('-13*s,-11')&&hit.includes('ellipse(0,0'),'slash hit must show X cross flash, spark burst and impact ring');
+ assert.ok(wave.includes('crescentPath(32)')&&wave.includes('crescentPath(15)')&&wave.includes('k=8'),'crescent wave must have glow core and longer trail');
+ assert.ok(biped.includes('*26')&&!biped.includes('*44'),'tip sparkle must track the shorter dagger reach');
+ run('reset(0);christmasEnabled=true;startWave();makeEnemy("tank");enemies[0].hp=100000;enemies[0].maxHP=100000;enemies[0].x=path.at(-2).x;enemies[0].y=path.at(-2).y;useSkill("rudolph")');
+ for(let i=0;i<140;i++){run('advanceRudolph(.03);draw()');}
+ assert.ok(run('enemies[0].hp<100000'),'dual-dagger waves still deal damage');
+ console.log('PASS: Rudolph dual daggers (short blades, swept guard, wrapped grip) with gold/cyan arc ghosts, X cross slash flash, spark burst, ring and glowing crescent waves');
 }

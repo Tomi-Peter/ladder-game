@@ -4,6 +4,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover"><meta name="theme-color" content="#102e38"><title>룬의 성채 | Rune Bastion</title>
 <style>
 *{box-sizing:border-box}
+@property --fill{syntax:'<number>';inherits:true;initial-value:0}
 html,body{margin:0;height:100%;background:#0e222d;color:#f7f8ed;font-family:system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;overscroll-behavior:none;overflow:hidden}
 button{font:inherit;cursor:pointer;border:0;touch-action:manipulation;color:inherit;padding:0;background:none}
 button:disabled{opacity:.47;cursor:not-allowed}
@@ -57,8 +58,14 @@ button:focus-visible{outline:3px solid #ffcf71;outline-offset:2px}
 .upgrade .sell{background:#5b4a33;color:#ffe09b;border:1px solid #dbbd7c85;padding:4px;width:74px;flex:0 0 74px;height:38px;min-height:38px;display:flex;align-items:center;justify-content:center;text-align:center;white-space:pre-line;line-height:1.12;font-size:11px;letter-spacing:-.2px;overflow:hidden}
 .upgrade .sell.confirm{background:#7d3630;color:#fff1d0;border-color:#ffb279;box-shadow:0 0 0 1px #ffb27999,inset 0 0 14px #ff9c6a66;font-size:10px}
 .upgrade .mini:disabled{opacity:.45}
-.up{background:#e8c179;color:#27312e}
+.up{--fill:1;--up-top:#e8c179;--up-bottom:#d6aa5c;position:relative;overflow:hidden;background:linear-gradient(90deg,#fff6d4 0,#fff6d4 100%) left bottom/calc(var(--fill)*100%) 3px no-repeat,linear-gradient(90deg,#fff0bc 0,#fff0bc 100%) left bottom/calc(var(--fill)*100%) 100% no-repeat,linear-gradient(var(--up-top),var(--up-bottom));color:#27312e;transition:--fill .3s cubic-bezier(.22,.8,.3,1),box-shadow .2s ease,filter .2s ease}
+.up[data-affordable=false]{--up-top:#244752;--up-bottom:#173541;color:#dcebe4;box-shadow:inset 0 0 0 1px #86a9a266,inset 0 0 0 2px #0b232d}
+.up[data-affordable=true]{box-shadow:0 0 0 1px #fff0bd,0 2px 0 #8a5d2c;filter:brightness(1.04)}
+.upgrade .mini.up:disabled{opacity:1}
+.upgrade .mini.up[data-max=true]:disabled{opacity:.55}
+.up[data-max=true]:disabled{background:linear-gradient(#43646b,#33525a);color:#dcebe6;box-shadow:none}
 .controls[data-mode=castle] .upgrade{border-color:#efd08da5;background:#213e46}
+.controls[data-mode=deco] .upgrade{border-color:#b7e2a8a5;background:#1d3e3c}
 
 /* ── Combat / skill bar (always outside the map) ── */
 .combat-toolbar{display:grid;grid-template-columns:minmax(0,.78fr) repeat(2,minmax(0,1fr));gap:4px;flex:0 0 auto;margin:0 0 4px;padding:3px;background:#102e39;border:1px solid #83a8aa59;border-radius:10px;overflow:hidden}
@@ -89,7 +96,7 @@ button:focus-visible{outline:3px solid #ffcf71;outline-offset:2px}
 
 /* ── Permanent bottom tower bar ─────────────────── */
 .controls{position:relative;flex:0 0 auto;padding:0 0 3px}
-.controls[data-mode=castle] .towerbar,.controls[data-mode=upgrade] .towerbar{visibility:hidden}
+.controls[data-mode=castle] .towerbar,.controls[data-mode=upgrade] .towerbar,.controls[data-mode=deco] .towerbar{visibility:hidden}
 .towerbar{background:#103541;border:1px solid #739c9766;border-radius:12px;padding:4px 5px 5px}
 .towerbar-head{display:flex;align-items:center;gap:6px;height:17px;padding:0 2px 2px}
 .towerbar-head #buildHeading{font-size:11px;font-weight:850;color:#f5df9f;letter-spacing:-.2px;white-space:nowrap}
@@ -98,16 +105,19 @@ button:focus-visible{outline:3px solid #ffcf71;outline-offset:2px}
 .controls[data-mode=build] .towerbar{border-color:#f4d285;box-shadow:0 0 0 1px #f4d28533}
 .controls[data-mode=build] .towerbar-head #buildHeading{color:#fff0bd}
 .shop{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
-.towerbtn{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;min-width:0;height:68px;padding:2px 1px;border:1px solid #90a8a880;border-top:3px solid var(--weapon-color);border-radius:8px;background:linear-gradient(#284f5a,#1b3c47);box-shadow:0 2px 0 #0a2835;text-align:center;position:relative;color:#fff}
-.towerbtn[data-tower=arrow]{--weapon-color:#f3ce73}.towerbtn[data-tower=cannon]{--weapon-color:#ffa56a}.towerbtn[data-tower=frost]{--weapon-color:#83d8fb}.towerbtn[data-tower=sniper]{--weapon-color:#c99cff}
+.towerbtn{--fill:0;--shop-top:#284f5a;--shop-bottom:#1b3c47;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;min-width:0;height:68px;padding:2px 1px;border:1px solid #90a8a880;border-top:3px solid var(--weapon-color);border-radius:8px;background:linear-gradient(90deg,var(--weapon-bar,#fff0c0) 0,var(--weapon-bar,#fff0c0) 100%) left bottom/calc(var(--fill)*100%) 3px no-repeat,linear-gradient(90deg,var(--weapon-fill,#ffffff40) 0,var(--weapon-fill,#ffffff40) 100%) left bottom/calc(var(--fill)*100%) 100% no-repeat,linear-gradient(var(--shop-top),var(--shop-bottom));box-shadow:0 2px 0 #0a2835;text-align:center;position:relative;color:#fff;overflow:hidden;transition:--fill .3s cubic-bezier(.22,.8,.3,1),box-shadow .2s ease,border-color .2s ease}
+.towerbtn[data-tower=arrow]{--weapon-color:#f3ce73;--weapon-fill:#f3ce7354;--weapon-bar:#ffedb4}.towerbtn[data-tower=cannon]{--weapon-color:#ffa56a;--weapon-fill:#ffa56a54;--weapon-bar:#ffd6b4}.towerbtn[data-tower=frost]{--weapon-color:#83d8fb;--weapon-fill:#83d8fb54;--weapon-bar:#c6f0ff}.towerbtn[data-tower=sniper]{--weapon-color:#c99cff;--weapon-fill:#c99cff54;--weapon-bar:#ead4ff}
 .towerbtn .glyph{flex:0 0 21px;width:32px;height:21px;display:grid;place-items:center;overflow:visible;background:transparent}
 .weapon-preview{display:block;width:21px;height:21px;object-fit:contain;pointer-events:none}
 .towerbtn b{display:block;font-size:clamp(9.5px,2.75vw,11.5px);line-height:1.1;letter-spacing:-.45px;white-space:nowrap}
 .towerbtn small{display:block;font-size:10px;line-height:1.1;font-weight:900;color:#ffdf83;font-variant-numeric:tabular-nums}
 .towerbtn em{display:block;max-width:100%;margin-top:1px;padding:1px 4px;border:1px solid #7fa9a659;border-radius:99px;background:#123542d9;font-style:normal;font-size:clamp(8px,2.25vw,9.5px);line-height:1.15;font-weight:800;letter-spacing:-.35px;color:#c9ece5;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.towerbtn[data-affordable=false]{--shop-top:#163440;--shop-bottom:#0f2732;border-color:#5f7f8180}
 .towerbtn[data-affordable=false] small{color:#ffac9f}
 .towerbtn[data-affordable=false] .weapon-preview{opacity:.5}
-.towerbtn.selected{border-color:#f9d386;box-shadow:0 0 0 2px #eec77855,0 2px 0 #0a2835;background:linear-gradient(#35606a,#244a56)}
+.towerbtn[data-affordable=true]{box-shadow:0 0 0 1px var(--weapon-color),0 2px 0 #0a2835,inset 0 0 13px var(--weapon-fill)}
+.towerbtn[data-affordable=true] small{color:#ffe06f}
+.towerbtn.selected{--shop-top:#35606a;--shop-bottom:#244a56;border-color:#f9d386;box-shadow:0 0 0 2px #eec77855,0 2px 0 #0a2835}
 .controls[data-mode=build] .towerbtn{border-color:#f4d285a8}
 .controls[data-mode=build] .towerbtn[data-affordable=false]{border-color:#7b929567}
 .towerbtn:not(:disabled):active{transform:translateY(1px);filter:brightness(1.1)}
@@ -325,6 +335,6 @@ button:focus-visible{outline:3px solid #ffcf71;outline-offset:2px}
 <button class="stage-choice" id="stage2"><span class="stage-swatch forest"></span><span><b>3단계 · 황혼 숲</b><small>어두운 숲길과 돌출 지형</small></span><span>›</span></button>
 <button class="stage-choice" id="stage3"><span class="stage-swatch lava"></span><span><b>4단계 · 불꽃 균열</b><small>용암과 검붉은 암석</small></span><span>›</span></button>
 <button class="stage-choice" id="stage4"><span class="stage-swatch desert"></span><span><b>5단계 · 태양의 유적</b><small>사막과 고대 석조 유적</small></span><span>›</span></button></div><button id="closeStagePicker" class="modalbtn secondary">돌아가기</button></div></div>
-<div class="overlay" id="helpOverlay"><div class="modal"><h1>성채를 지켜라</h1><p>5개의 전장에서 각 12웨이브를 막아 성채를 지키세요.</p><ol class="help-list"><li>길이 아닌 빈 육각 타일을 누르고 하단 타워 바에서 건설할 타워를 선택하세요.</li><li>건설된 타워나 성채를 누르면 강화 창이 열립니다. 성채 강화는 최대 내구도를 늘리고 내구도를 일부 회복합니다. 타워는 제거할 수 없습니다.</li><li>첫 전투만 시작하면 이후 웨이브는 3초 준비 시간 뒤 자동 진행됩니다. 적을 처치하면 골드를 얻습니다.</li><li>맵 아래 전투 바에서 배속을 바꾸고, 위험할 때 충격파·시간 정지를 한 번씩 사용하세요. 건설·강화 중에도 사용할 수 있습니다. 성채를 강화하면 내구도도 회복됩니다. 크리스마스 기간에는 산타 폭격과 루돌프 쌍검기를 각각 한 번씩 쓸 수 있습니다.</li><li>4·8·12웨이브에는 강력한 보스가 나타납니다. 룬 저격탑은 일반 타워보다 먼 적까지 공격합니다.</li></ol><button id="closeHelp" class="modalbtn">전투로 돌아가기</button><button id="restart" class="modalbtn secondary">현재 전장 다시 시작</button></div></div>
+<div class="overlay" id="helpOverlay"><div class="modal"><h1>성채를 지켜라</h1><p>5개의 전장에서 각 12웨이브를 막아 성채를 지키세요.</p><ol class="help-list"><li>길이 아닌 빈 육각 타일을 누르고 하단 타워 바에서 건설할 타워를 선택하세요. 바위(35G)와 숲(25G) 타일은 누르면 열리는 하단 창에서 골드를 내고 제거하면 바로 건설할 수 있습니다.</li><li>건설된 타워나 성채를 누르면 강화 창이 열립니다. 성채 강화는 최대 내구도를 늘리고 내구도를 일부 회복합니다. 타워는 제거할 수 없습니다.</li><li>첫 전투만 시작하면 이후 웨이브는 3초 준비 시간 뒤 자동 진행됩니다. 적을 처치하면 골드를 얻습니다.</li><li>맵 아래 전투 바에서 배속을 바꾸고, 위험할 때 충격파·시간 정지를 한 번씩 사용하세요. 건설·강화 중에도 사용할 수 있습니다. 성채를 강화하면 내구도도 회복됩니다. 크리스마스 기간에는 산타 폭격과 루돌프 쌍검기를 각각 한 번씩 쓸 수 있습니다.</li><li>4·8·12웨이브에는 강력한 보스가 나타납니다. 룬 저격탑은 일반 타워보다 먼 적까지 공격합니다.</li></ol><button id="closeHelp" class="modalbtn">전투로 돌아가기</button><button id="restart" class="modalbtn secondary">현재 전장 다시 시작</button></div></div>
 </main>
-<audio id="bgmAudio" src="audio/bgm.mp3" preload="none" loop></audio><script src="game.js?v=17"></script></body></html>
+<audio id="bgmAudio" src="audio/bgm.mp3" preload="none" loop></audio><script src="game.js?v=18"></script></body></html>

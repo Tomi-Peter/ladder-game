@@ -27,7 +27,7 @@ const MAPS=[
 ];
 const key=(c,r)=>`${c},${r}`, find=(c,r)=>tilesByKey.get(key(c,r));
 let mapIndex=0, tiles=[],tilesByKey=new Map(),path=[],towers=[],enemies=[],shots=[],fx=[],hp,gold,wave,completed,kills,score,speed=1,active=false,phase='ready',selectedType='arrow',selectedTower=null,selectedTile=null,spawnQueue=[],spawnDelay=0,skills,lastFrame=0,elapsed=0,paused=false,freezeTimer=0,noticeTimer=0,notice='';
-let resultKind=null,endless=false,waveBonus=0,autoTimer=0,castleLevel=1,selectedCastle=false;
+let resultKind=null,endless=false,waveBonus=0,autoTimer=0,castleLevel=1,selectedCastle=false,selectedDeco=null;
 let screenShake={t:0,max:.3,amp:0};
 function shakeScreen(amp,dur=.3){if(screenShake.t<=0){screenShake.amp=amp;screenShake.max=dur;screenShake.t=dur}else{screenShake.amp=Math.max(screenShake.amp,amp);screenShake.max=Math.max(screenShake.max,dur);screenShake.t=Math.max(screenShake.t,dur)}}
 function recoilEnemy(e,fx0,fy0,strength){const dx=e.x-fx0,dy=e.y-fy0,d=Math.hypot(dx,dy)||1;e.px=dx/d*strength;e.py=dy/d*strength*.6;e.pt=.22;e.pmax=.22}
@@ -58,45 +58,59 @@ const center=(c,r)=>({x:52+c*DX,y:54+r*DY+(c%2)*DY/2});
 function seeded(c,r){return ((c*17389+r*11939+127)%973)/973}
 function setupMap(){let m=MAPS[mapIndex],route=new Set(m.route.map(p=>key(...p))),holes=new Set(m.holes.map(p=>key(...p)));$('app').dataset.biome=m.biome;tiles=[];tilesByKey.clear();for(let r=0;r<ROWS;r++)for(let c=0;c<COLS;c++){
 if(holes.has(key(c,r)))continue;const {x,y}=center(c,r),k=key(c,r),road=route.has(k),castle=k===key(...m.route.at(-1)),entry=k===key(...m.route[0]);let deco='';if(!road){if((c===0||c===COLS-1)&&seeded(c,r)>.52)deco='trees';else if((r===0||r===ROWS-1)&&seeded(c,r)>.73)deco='trees';else if((c===0||c===COLS-1)&&seeded(c,r)>.43)deco='rock';else if((r===0||r===ROWS-1)&&seeded(c,r)>.65)deco='rock'}const t={c,r,x,y,k,road,castle,entry,deco,variant:(c*3+r*7)%4};tiles.push(t);tilesByKey.set(k,t)}tiles.sort((a,b)=>a.y-b.y);path=m.route.map(p=>find(...p));$('region').textContent=`0${mapIndex+1} · ${m.name}`;}
-function reset(index=mapIndex){mapIndex=((index%MAPS.length)+MAPS.length)%MAPS.length;setupMap();resultKind=null;endless=false;waveBonus=0;autoTimer=0;towers=[];enemies=[];shots=[];fx=[];castleLevel=1;selectedCastle=false;santaEvent=null;rudolphEvent=null;sellConfirm=0;hp=MAX_HP;gold=180;wave=0;completed=0;kills=0;score=0;phase='ready';active=false;selectedType='arrow';selectedTower=null;selectedTile=null;spawnQueue=[];spawnDelay=0;skills={burst:1,freeze:1,santa:christmasEnabled?1:0,rudolph:christmasEnabled?1:0};elapsed=0;paused=false;freezeTimer=0;noticeTimer=0;notice='빈 타일을 눌러 타워를 건설하세요';screenShake.t=0;screenShake.amp=0;$('result').style.display='none';$('stagePicker').style.display='none';$('helpOverlay').style.display='none';sync();}
+function reset(index=mapIndex){mapIndex=((index%MAPS.length)+MAPS.length)%MAPS.length;setupMap();resultKind=null;endless=false;waveBonus=0;autoTimer=0;towers=[];enemies=[];shots=[];fx=[];castleLevel=1;selectedCastle=false;selectedDeco=null;santaEvent=null;rudolphEvent=null;sellConfirm=0;hp=MAX_HP;gold=180;wave=0;completed=0;kills=0;score=0;phase='ready';active=false;selectedType='arrow';selectedTower=null;selectedTile=null;spawnQueue=[];spawnDelay=0;skills={burst:1,freeze:1,santa:christmasEnabled?1:0,rudolph:christmasEnabled?1:0};elapsed=0;paused=false;freezeTimer=0;noticeTimer=0;notice='빈 타일을 눌러 타워를 건설하세요';screenShake.t=0;screenShake.amp=0;$('result').style.display='none';$('stagePicker').style.display='none';$('helpOverlay').style.display='none';sync();}
 function say(s,sec=2.4){notice=s;noticeTimer=sec;$('notice').textContent=s}
 function costToUpgrade(t){return Math.floor(TYPES[t.type].cost*(.75+.35*t.level))}
 function towerDamage(t){return TYPES[t.type].damage*(1+.67*(t.level-1))}
 function towerRange(t){return TYPES[t.type].range+8*(t.level-1)}
 function towerReloadMax(t){return TYPES[t.type].rate/(1+.16*(t.level-1))}
-function towerReload(t){return Math.max(0,Math.min(1,1-(t.cooldown||0)/towerReloadMax(t)))}
+// Gold gauge for build/upgrade buttons: 0..1 ratio of owned gold to the cost.
+const goldFill=(have,cost)=>cost>0?Math.min(1,Math.max(0,have/cost)):1;
+function setUpgradeGauge(maxed,cost){const b=$('upgradeBtn');if(!b)return;const fill=maxed?1:goldFill(gold,cost),ok=maxed||gold>=cost;b.dataset.affordable=String(ok);b.dataset.max=String(maxed);b.dataset.fill=fill.toFixed(3);b.style.setProperty?.('--fill',fill.toFixed(3));}
+const DECO_COST={trees:25,rock:35};
+const decoCost=t=>DECO_COST[t?.deco]||30;
 function towerInvested(t){if(t.invested>0)return t.invested;let total=TYPES[t.type].cost;for(let l=1;l<t.level;l++)total+=Math.floor(TYPES[t.type].cost*(.75+.35*l));return total}
 function towerSellValue(t){return Math.floor(towerInvested(t)*.7)}
 const canPlay=()=>phase==='ready'||phase==='combat';
 const waveDisplay=()=>endless?`${wave}/∞`:`${wave}/${MAX_WAVES}`;
 function sync(){
  $('hp').textContent=`${hp}/${castleMaxHP()}`;$('castleLevel').textContent=`Lv.${castleLevel}`;$('castleSelect').setAttribute?.('aria-pressed',String(selectedCastle));
- $('gold').textContent=fmt(gold);$('wave').textContent=waveDisplay();$('score').textContent=fmt(score);$('speedValue').textContent=`${speed}×`;$('notice').textContent=notice;
+ $('gold').textContent=fmt(gold);$('wave').textContent=waveDisplay();$('score').textContent=fmt(score);$('speedValue').textContent=`${speed}×`;
+ const countdown=!active&&phase==='ready'&&autoTimer>0?`다음 공격까지 ${Math.ceil(autoTimer)}초 후 · 타워를 정비하세요`:null;
+ $('notice').textContent=countdown||notice;
  $('nextWave').disabled=active||phase!=='ready'||autoTimer>0;$('nextWave').textContent=active?'전투 중':autoTimer>0?`${Math.ceil(autoTimer)}초 후`:wave===0?'전투 시작':'공격 시작';$('nextWave').title=autoTimer>0?`다음 공격까지 ${Math.ceil(autoTimer)}초`:'다음 웨이브 시작';
- const mode=!canPlay()?'battle':selectedCastle?'castle':selectedTower&&towers.includes(selectedTower)?'upgrade':selectedTile?'build':'battle';
+ const mode=!canPlay()?'battle':selectedCastle?'castle':selectedTower&&towers.includes(selectedTower)?'upgrade':selectedDeco&&selectedDeco.deco?'deco':selectedTile?'build':'battle';
  $('controls').dataset.mode=mode;
  $('towerCount').textContent=`${towers.length}기`;
  $('buildHeading').textContent=mode==='build'?'타워 건설':'타워';
- document.querySelectorAll('[data-tower]').forEach(b=>{const type=b.dataset.tower;b.classList.toggle?.('selected',mode==='upgrade'&&!!selectedTower&&selectedTower.type===type);b.dataset.affordable=String(gold>=TYPES[type].cost);b.disabled=false});
- $('combatToolbar').dataset.mode=active?'combat':'ready';$('combatToolbar').dataset.christmas=String(christmasEnabled);for(const id of ['santa','rudolph']){const b=$(id);if(b)b.hidden=!christmasEnabled}
+ document.querySelectorAll('[data-tower]').forEach(b=>{const type=b.dataset.tower,cost=TYPES[type].cost,fill=goldFill(gold,cost);b.classList.toggle?.('selected',mode==='upgrade'&&!!selectedTower&&selectedTower.type===type);b.dataset.affordable=String(gold>=cost);b.dataset.fill=fill.toFixed(3);b.style.setProperty?.('--fill',fill.toFixed(3));b.disabled=false});
+ $('combatToolbar').dataset.mode=(active||(wave>0&&phase!=='over'))?'combat':'ready';$('combatToolbar').dataset.christmas=String(christmasEnabled);for(const id of ['santa','rudolph']){const b=$(id);if(b)b.hidden=!christmasEnabled}
  for(const k of Object.keys(skills)){const b=$(k);if(!b)continue;const badge=b.querySelector('.skill-count');if(badge)badge.textContent=skills[k];b.disabled=!skills[k]||!active||phase==='over'||((k==='santa'||k==='rudolph')&&(!christmasEnabled||!enemies.some(e=>e.alive)))}
  const box=$('upgrade');
  if(mode==='castle'){
   box.style.display='flex';$('towerDetail').innerHTML=`<span style="color:#ffe0a0">룬의 성채</span> Lv.${castleLevel}<small>내구도 ${hp}/${castleMaxHP()}${castleLevel<3?` → 최대 ${castleMaxHP()+8}`:''}</small><small>${castleLevel<3?'내구도 +8 회복 · 성벽 보강':'최대 강화 완료'}</small>`;
-  $('upgradeBtn').textContent=castleLevel===3?'최대 레벨':`강화 ${castleUpgradeCost()} G`;$('upgradeBtn').disabled=castleLevel===3||gold<castleUpgradeCost();const sbCastle=$('sellTower');sbCastle.style.display='none';sbCastle.classList.toggle?.('confirm',false);sbCastle.setAttribute?.('aria-pressed','false');
+  $('upgradeBtn').textContent=castleLevel===3?'최대 레벨':`강화 ${castleUpgradeCost()} G`;$('upgradeBtn').disabled=castleLevel===3||gold<castleUpgradeCost();setUpgradeGauge(castleLevel>=3,castleUpgradeCost());const sbCastle=$('sellTower');sbCastle.style.display='none';sbCastle.classList.toggle?.('confirm',false);sbCastle.setAttribute?.('aria-pressed','false');
  }else if(mode==='upgrade'){
   const t=selectedTower,v=TYPES[t.type];box.style.display='flex';$('towerDetail').innerHTML=`<span style="color:${v.color}">${v.name}</span> Lv.${t.level}<small>${v.role}</small><small>피해 ${Math.round(towerDamage(t))} · 사거리 ${Math.round(towerRange(t))}${t.level<3?` → ${Math.round(towerRange(t)+8)}`:''}</small>`;
-  $('upgradeBtn').textContent=t.level===3?'최대 레벨':`강화 ${costToUpgrade(t)} G`;$('upgradeBtn').disabled=t.level===3||gold<costToUpgrade(t);
+  $('upgradeBtn').textContent=t.level===3?'최대 레벨':`강화 ${costToUpgrade(t)} G`;$('upgradeBtn').disabled=t.level===3||gold<costToUpgrade(t);setUpgradeGauge(t.level>=3,costToUpgrade(t));
   const sb=$('sellTower');sb.style.display='';sb.textContent=sellConfirm>0?`판매 확인?\n+${towerSellValue(t)}G`:`판매 +${towerSellValue(t)}G`;sb.classList.toggle?.('confirm',sellConfirm>0);sb.setAttribute?.('aria-pressed',String(sellConfirm>0));sb.disabled=false;
- }else{const sb=$('sellTower');sb.style.display='none';sb.classList.toggle?.('confirm',false);sb.setAttribute?.('aria-pressed','false');box.style.display='none'}
+ }else if(mode==='deco'){
+  const tile=selectedDeco,isTree=tile.deco==='trees',cost=decoCost(tile);box.style.display='flex';
+  $('towerDetail').innerHTML=`<span style="color:${isTree?'#b7e2a8':'#e6dfc5'}">${isTree?'숲 제거':'바위 제거'}</span><small>${isTree?'나무를 베어 빈 건설 타일로 만듭니다':'바위를 깨서 빈 건설 타일로 만듭니다'}</small><small>제거하면 바로 타워를 지을 수 있습니다</small>`;
+  $('upgradeBtn').textContent=`제거 ${cost} G`;$('upgradeBtn').disabled=gold<cost;setUpgradeGauge(false,cost);
+  const sbDeco=$('sellTower');sbDeco.style.display='none';sbDeco.classList.toggle?.('confirm',false);sbDeco.setAttribute?.('aria-pressed','false');
+ }else{const sb=$('sellTower');sb.style.display='none';sb.classList.toggle?.('confirm',false);sb.setAttribute?.('aria-pressed','false');box.style.display='none';setUpgradeGauge(false,0)}
  let boss=enemies.find(e=>e.boss);$('bossbar').style.display=boss?'block':'none';if(boss)$('bossFill').style.width=`${Math.max(0,boss.hp/boss.maxHP*100)}%`;
 }
-function selectCastle(){if(!canPlay()||paused)return;sellConfirm=0;selectedTile=null;selectedTower=null;selectedCastle=true;say('성채를 강화할 수 있습니다');sync()}
+function selectCastle(){if(!canPlay()||paused)return;sellConfirm=0;selectedTile=null;selectedTower=null;selectedDeco=null;selectedCastle=true;say('성채를 강화할 수 있습니다');sync()}
 function sellSelectedTower(){if(!canPlay()||!selectedTower||!towers.includes(selectedTower))return false;sellConfirm=0;const t=selectedTower,refund=towerSellValue(t),x=t.tile.x,y=t.tile.y;towers=towers.filter(v=>v!==t);gold+=refund;selectedTower=null;selectedTile=null;selectedCastle=false;fxSound('reward',.28);fx.push({kind:'pop',x,y:y-26,t:1.15,max:1.15,text:`+${refund}G`,color:'#ffe083'});fx.push({kind:'ring',x,y:y+4,t:.45,max:.45,color:'#ffd97a'});for(let i=0;i<9;i++){const ang=i*2.39996+.3,life=.45+(i%3)*.1;fx.push({kind:'santaSpark',x,y:y-10,ang,dist:20+(i%4)*10,t:life,max:life,sym:i%2?'✦':'✧',color:i%2?'#ffe083':'#ffd27a'})}say(`타워 판매 · 골드 +${refund}`);sync();return true}
 function requestSellTower(){if(!canPlay()||!selectedTower||!towers.includes(selectedTower))return false;if(sellConfirm>0)return sellSelectedTower();sellConfirm=3.5;sync();return 'confirm'}
 function upgradeCastle(){if(!selectedCastle||!canPlay()||castleLevel>=3||gold<castleUpgradeCost())return false;gold-=castleUpgradeCost();castleLevel++;hp=Math.min(castleMaxHP(),hp+8);const t=path.at(-1);fx.push({kind:'ring',x:t.x,y:t.y,t:.7,max:.7,color:'#ffe19b'});fxSound('build',.32);say(`성채 Lv.${castleLevel} · 내구도 +8`);sync();return true}
-function selectTile(tile){if(!tile||!canPlay())return;sellConfirm=0;if(tile.castle){selectCastle();return}selectedCastle=false;const t=towers.find(v=>v.tile===tile);if(t){selectedTile=null;selectedTower=t;say('타워를 강화할 수 있습니다');sync();return}selectedTower=null;if(tile.road||tile.deco){selectedTile=null;say(tile.road?'적의 길에는 건설할 수 없습니다':'바위와 나무가 있는 타일입니다');sync();return}selectedTile=tile;say('건설할 타워를 선택하세요');sync()}
-function build(tile,type=selectedType){if(!tile||!canPlay()||!TYPES[type])return false;sellConfirm=0;let t=towers.find(v=>v.tile===tile);if(t){selectTile(tile);return false}if(tile.road||tile.deco){say(tile.road?'적의 길에는 건설할 수 없습니다':'바위와 나무가 있는 타일입니다');sync();return false}let cost=TYPES[type].cost;if(gold<cost){say(`골드가 ${cost-gold} 더 필요합니다`);sync();return false}gold-=cost;t={tile,type,level:1,cooldown:0,aim:0,invested:cost};towers.push(t);selectedTile=null;selectedTower=null;selectedCastle=false;fx.push({kind:'ring',x:tile.x,y:tile.y,t:.52,max:.52,color:TYPES[type].color});fxSound('build',.32);say(`${TYPES[type].name} 건설 완료`);sync();return true;}
+function selectTile(tile){if(!tile||!canPlay())return;sellConfirm=0;if(tile.castle){selectCastle();return}selectedCastle=false;const t=towers.find(v=>v.tile===tile);if(t){selectedTile=null;selectedDeco=null;selectedTower=t;say('타워를 강화할 수 있습니다');sync();return}selectedTower=null;if(tile.road){selectedTile=null;selectedDeco=null;say('적의 길에는 건설할 수 없습니다');sync();return}if(tile.deco){selectedTile=null;selectedDeco=tile;say(tile.deco==='trees'?'나무를 제거할 수 있습니다':'바위를 제거할 수 있습니다');sync();return}selectedDeco=null;selectedTile=tile;say('건설할 타워를 선택하세요');sync()}
+function removeDeco(tile=selectedDeco){if(!tile||!canPlay()||!tile.deco)return false;sellConfirm=0;const cost=decoCost(tile),kind=tile.deco,x=tile.x,y=tile.y;if(gold<cost){say(`골드가 ${cost-gold} 더 필요합니다`);sync();return false}gold-=cost;tile.deco='';selectedDeco=null;selectedTower=null;selectedCastle=false;selectedTile=tile;fxSound(kind==='trees'?'build':'blast',.32);fx.push({kind:'ring',x,y:y+2,t:.5,max:.5,color:kind==='trees'?'#b9e6a0':'#e8e1cc'});fx.push({kind:'flash',x,y:y-8,t:.28,max:.28,r:kind==='trees'?32:38,color:kind==='trees'?'#d8f3c2':'#f0e9d2'});fx.push({kind:'pop',x,y:y-26,t:.95,max:.95,text:`-${cost}G`,color:'#ffe083'});fx.push({kind:'stepDust',x:x-10,y:y+2,t:.46,max:.46,seed:1,dir:-1});fx.push({kind:'stepDust',x:x+10,y:y+2,t:.5,max:.5,seed:2,dir:1});
+ for(let i=0;i<11;i++){const ang=i*2.39996+.35,life=.46+(i%3)*.12;fx.push({kind:'santaSpark',x,y:y-8,ang,dist:20+(i%4)*11,t:life,max:life,sym:kind==='trees'?(i%2?'✦':'✧'):(i%2?'◆':'✦'),color:kind==='trees'?(i%2?'#9fdc8a':'#d9f2a8'):(i%2?'#cfc9b6':'#f1ead6')})}
+ say(`${kind==='trees'?'나무':'바위'} 제거 완료 · 골드 -${cost} · 빈 타일이 되었습니다`);sync();return true}
+function build(tile,type=selectedType){if(!tile||!canPlay()||!TYPES[type])return false;sellConfirm=0;let t=towers.find(v=>v.tile===tile);if(t){selectTile(tile);return false}if(tile.road||tile.deco){say(tile.road?'적의 길에는 건설할 수 없습니다':'바위와 나무를 먼저 제거하세요');sync();return false}let cost=TYPES[type].cost;if(gold<cost){say(`골드가 ${cost-gold} 더 필요합니다`);sync();return false}gold-=cost;t={tile,type,level:1,cooldown:0,aim:0,invested:cost};towers.push(t);selectedTile=null;selectedTower=null;selectedCastle=false;selectedDeco=null;fx.push({kind:'ring',x:tile.x,y:tile.y,t:.52,max:.52,color:TYPES[type].color});fxSound('build',.32);say(`${TYPES[type].name} 건설 완료`);sync();return true;}
 function startWave(){if(active||phase!=='ready'||(!endless&&wave>=MAX_WAVES))return;autoTimer=0;waveBonus=0;wave++;active=true;phase='combat';spawnQueue=[];let count=Math.min(60,8+wave*2);for(let i=0;i<count;i++){let kind=i%7===5&&wave>2?'tank':i%4===3&&wave>1?'runner':'grunt';spawnQueue.push(kind)}if(wave%4===0)spawnQueue.push('boss');spawnDelay=.1;fxSound('blast',.15);say(wave%4===0?`웨이브 ${wave} · 보스 출현!`:`웨이브 ${wave} · 적이 몰려옵니다`);sync()}
 function makeEnemy(kind){let factor=Math.pow(1.225,wave-1)*(1+mapIndex*.1),base={grunt:[43,48,5,1],runner:[28,85,6,1],tank:[96,31,10,2],boss:[430,28,36,4]}[kind];let maxHP=Math.round(base[0]*factor);let e={kind,boss:kind==='boss',hp:maxHP,maxHP,speed:base[1]+wave*.55,gold:base[2]+Math.floor(wave*.5),damage:base[3],segment:0,progress:0,x:path[0].x,y:path[0].y,slow:0,hit:0,alive:true};enemies.push(e);}
 function damage(e,amt,slow=0){if(!e.alive)return;e.hp-=amt;e.hit=.12;e.slow=Math.max(e.slow,slow);if(e.hp<=0){e.alive=false;kills++;fxSound('reward',.19);gold+=e.gold;score+=Math.round(e.maxHP*2+e.gold*25);fx.push({kind:'pop',x:e.x,y:e.y-25,t:.7,max:.7,color:'#ffe5a1',text:`+${e.gold}`});}}
@@ -112,7 +126,7 @@ function shoot(t,e){
  const life=t.type==='cannon'?.86:t.type==='frost'?.68:t.type==='sniper'?.52:.49;shots.push({source:{x:t.tile.x,y:t.tile.y},x:cx,y:cy,tx:e.x,ty,gy:e.y,target:e,t:life,max:life,color:v.color,type:t.type,level:t.level,aim:t.aim});
  if(t.type==='cannon'){for(const target of enemies)if(target.alive&&Math.hypot(target.x-e.x,target.y-e.y)<57)damage(target,dmg*(target===e?1:.57))}else damage(e,dmg,t.type==='frost'?1.6:0);
 }
-function tick(dt){if(paused||!canPlay())return;if(!active&&phase==='ready'&&autoTimer>0){autoTimer=Math.max(0,autoTimer-dt/speed);if(autoTimer===0){startWave();return}}elapsed+=dt;noticeTimer-=dt;if(noticeTimer<=0)notice=selectedCastle?'성채 강화 또는 선택 해제':selectedTile?'건설할 타워를 선택하세요':selectedTower?'타워 강화 또는 선택 해제':active?'전투 중 · 빈 타일을 눌러 타워 추가':wave===0?'빈 타일을 눌러 타워를 건설하세요':'전투 준비 · 타워를 정비하세요';freezeTimer=Math.max(0,freezeTimer-dt);if(active&&spawnQueue.length){spawnDelay-=dt;if(spawnDelay<=0){makeEnemy(spawnQueue.shift());spawnDelay=Math.max(.34,.75-wave*.025)}}
+function tick(dt){if(paused||!canPlay())return;if(!active&&phase==='ready'&&autoTimer>0){autoTimer=Math.max(0,autoTimer-dt/speed);if(autoTimer===0){startWave();return}}elapsed+=dt;noticeTimer-=dt;if(noticeTimer<=0)notice=selectedCastle?'성채 강화 또는 선택 해제':selectedDeco?'바위·나무 제거 또는 선택 해제':selectedTile?'건설할 타워를 선택하세요':selectedTower?'타워 강화 또는 선택 해제':active?'전투 중 · 빈 타일을 눌러 타워 추가':wave===0?'빈 타일을 눌러 타워를 건설하세요':'전투 준비 · 타워를 정비하세요';freezeTimer=Math.max(0,freezeTimer-dt);if(active&&spawnQueue.length){spawnDelay-=dt;if(spawnDelay<=0){makeEnemy(spawnQueue.shift());spawnDelay=Math.max(.34,.75-wave*.025)}}
 screenShake.t=Math.max(0,screenShake.t-dt/speed);
 for(let e of enemies){if(!e.alive)continue;e.pt=e.pt>0?Math.max(0,e.pt-dt/speed):e.pt;e.slow=Math.max(0,e.slow-dt);e.hit=Math.max(0,(e.hit||0)-dt/speed);let movement=dt*e.speed*(freezeTimer>0?0:e.slow>0?.49:1);while(movement>0&&e.alive){let a=path[e.segment],b=path[e.segment+1];if(!b){hp=Math.max(0,hp-e.damage);e.alive=false;fx.push({kind:'ring',x:e.x,y:e.y,t:.5,max:.5,color:'#ff7968'});break}let distance=Math.hypot(b.x-a.x,b.y-a.y);let left=distance-e.progress;let adv=Math.min(movement,left);e.progress+=adv;movement-=adv;let ratio=e.progress/distance;e.x=a.x+(b.x-a.x)*ratio;e.y=a.y+(b.y-a.y)*ratio;if(e.progress>=distance-.001){e.segment++;e.progress=0}}}
 if(santaEvent)advanceSanta(dt/speed);if(rudolphEvent)advanceRudolph(dt/speed);if(sellConfirm>0)sellConfirm=Math.max(0,sellConfirm-dt/Math.max(1,speed));
@@ -121,7 +135,7 @@ enemies=enemies.filter(e=>e.alive);for(const s of shots){if((s.type==='frost'||s
 if(hp<=0){finish(false);return}if(active&&spawnQueue.length===0&&enemies.length===0){active=false;completed=wave;gold+=22+wave*5;score+=wave*200+survivingHP()*25;waveBonus=22+wave*5;if(wave===MAX_WAVES&&!endless){finish(true);return}phase='ready';autoTimer=3;say(`웨이브 ${wave} 방어 성공 · 골드 +${waveBonus} · 자동 진행`,9);sync()}}
 function finish(win){if(phase==='over')return;active=false;if(win)score+=survivingHP()*300;let record=score>best;if(record){best=score;try{localStorage.setItem('rune-bastion-best',String(best))}catch{}}showResult(win?'win':'loss',record)}
 function showResult(kind,newBest=false){
- resultKind=kind;phase='over';active=false;autoTimer=0;santaEvent=null;rudolphEvent=null;sellConfirm=0;selectedTile=null;selectedTower=null;selectedCastle=false;paused=false;
+ resultKind=kind;phase='over';active=false;autoTimer=0;santaEvent=null;rudolphEvent=null;sellConfirm=0;selectedTile=null;selectedTower=null;selectedCastle=false;selectedDeco=null;paused=false;
  const win=kind==='win',loss=kind==='loss';
  $('resultCard').dataset.kind=kind;$('resultStage').textContent=`${mapIndex+1}단계 · ${MAPS[mapIndex].name}${endless?' · 무한 방어':''}`;
  $('resultEmblem').textContent=loss?'◆':'★'.repeat(survivingHP()>=15?3:survivingHP()>=7?2:1);
@@ -162,7 +176,7 @@ function ellipse(x,y,rx,ry,color){ctx.beginPath();ctx.ellipse(x,y,rx,ry,0,0,Math
 function line(x,y,x2,y2,color,w=1){ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x2,y2);ctx.strokeStyle=color;ctx.lineWidth=w;ctx.lineCap='round';ctx.stroke()}
 function label(s,x,y,size=12,color='#fff',align='center'){ctx.font=`800 ${size}px system-ui,sans-serif`;ctx.fillStyle=color;ctx.textAlign=align;ctx.textBaseline='middle';ctx.fillText(s,x,y)}
 function drawTile(t){let m=MAPS[mapIndex],{x,y}=t,p=hexPts(x,y),depth=landscapeView?9:13,source=t.original||t;let side=t.road?m.pathSide:m.side;poly([p[0],p[5],[p[5][0],p[5][1]+depth],[p[0][0],p[0][1]+depth]],side);poly([p[5],p[4],[p[4][0],p[4][1]+depth],[p[5][0],p[5][1]+depth]],side);poly([p[4],p[3],[p[3][0],p[3][1]+depth],[p[4][0],p[4][1]+depth]],m.edge);let fill=t.road?m.path:m.land[t.variant];poly(p,fill,t.road?'#6954479a':m.edge+'99',1.6);line(p[1][0],p[1][1]+1,p[2][0],p[2][1]+1,t.road?'#fff1b771':'#ffffff55',1.6);poly(hexPts(x,y,.88),null,t.road?'#f0e0b12c':'#deefd226',1.3);if(t.road&&!t.entry&&!t.castle){for(let i=0;i<3;i++){let a=seeded(t.c+i,t.r+1);ellipse(x-15+a*30,y-12+i*9,2.8,1.5,'#7a684b33')}}else if(!t.deco&&!t.castle){let ns=seeded(t.c+1,t.r);line(x-17,y+ns*20-10,x-13,y+ns*20-12,'#52765b48',1.5);line(x+15,y-7,x+18,y-10,'#d7e2ad5c',1.5)}
-if(source===selectedTile){poly(hexPts(x,y,.92),null,'#295a4e',5);poly(hexPts(x,y,.84),'#f8d98275','#fff0ae',3.8);ellipse(x,y,12,12,'#244739');label('+',x,y,20,'#fff0bc')}else if(!t.road&&!t.deco&&!towers.some(a=>a.tile===source)&&phase==='ready'&&towers.length===0&&t.c>0&&t.c<COLS-1&&t.r>=1&&t.r<=ROWS-2&&path.some(p=>Math.hypot(p.x-source.x,p.y-source.y)<90)){poly(hexPts(x,y,.67),null,'#f6e4b2'+(Math.sin(elapsed*3)>0?'b0':'50'),2)}}
+if(source===selectedTile){poly(hexPts(x,y,.92),null,'#295a4e',5);poly(hexPts(x,y,.84),'#f8d98275','#fff0ae',3.8);ellipse(x,y,12,12,'#244739');label('+',x,y,20,'#fff0bc')}else if(source===selectedDeco){poly(hexPts(x,y,.9),null,'#2c574a',5);poly(hexPts(x,y,.82),'#ffcf7a33','#ffe2a0',3.6)}else if(!t.road&&!t.deco&&!towers.some(a=>a.tile===source)&&phase==='ready'&&towers.length===0&&t.c>0&&t.c<COLS-1&&t.r>=1&&t.r<=ROWS-2&&path.some(p=>Math.hypot(p.x-source.x,p.y-source.y)<90)){poly(hexPts(x,y,.67),null,'#f6e4b2'+(Math.sin(elapsed*3)>0?'b0':'50'),2)}}
 function drawPine(x,y,s=1,color='#2c7869'){ellipse(x+5*s,y+2*s,13*s,6*s,'#193d3c47');poly([[x-2*s,y],[x+3*s,y],[x+3*s,y-11*s],[x-2*s,y-11*s]],'#725943');for(let k=0;k<3;k++){let h=(k===0?25:22)*s,r=(13-k*2)*s,base=y-5*s-k*9*s;poly([[x,base-h],[x-r,base],[x,base+3*s]],color);poly([[x,base-h],[x+r,base],[x,base+3*s]],k===0?'#22594f':'#397f70');}}
 function drawRock(t){let x=t.x,y=t.y;const biome=MAPS[mapIndex].biome,colors=biome==='ice'?['#86abc2','#d8edf5','#6b9cb5']:biome==='forest'?['#667a79','#a2a4ab','#536c75']:biome==='lava'?['#5e4c5d','#9a7775','#4c3e4c']:biome==='desert'?['#b49669','#ead3a0','#95754f']:['#6e8990','#a7bdb4','#547b7e'];ellipse(x+5,y+5,27,11,'#29474555');for(let i=0;i<2;i++){let a=1-i*.42,cx=x+i*6,cy=y-i*13;poly([[cx-21*a,cy],[cx-10*a,cy-17*a],[cx+13*a,cy-17*a],[cx+23*a,cy-2*a],[cx+12*a,cy+9*a],[cx-12*a,cy+9*a]],colors[0],MAPS[mapIndex].edge);poly([[cx-10*a,cy-17*a],[cx+13*a,cy-17*a],[cx+23*a,cy-2*a],[cx,cy+3*a],[cx-21*a,cy]],colors[1]);poly([[cx-21*a,cy],[cx,cy+3*a],[cx,cy+9*a],[cx-12*a,cy+9*a]],colors[2]);}if(biome==='lava'){line(x-10,y-2,x+2,y-10,'#ffb057',2);line(x+2,y-10,x+11,y-5,'#e67143',2)}else if(biome==='ice')crystal(x+8,y-10,.36,'#cbf6ff')}
 function drawTrees(t){let x=t.x,y=t.y,b=MAPS[mapIndex].biome;
@@ -276,12 +290,6 @@ function drawTower(t){
   battlements(x,top,15,STONE.dark);ellipse(m.x,m.y+4,12,7,'#726386');barrel(m.x,m.y,t.aim,m.length,true);
   poly([[x-10,top-1],[x-7,top-5],[x-4,top-1],[x-7,top+3]],'#d0a9ff','#6c548e',.8)
  }
- if(t.tile.k!==undefined){const prog=towerReload(t),cx=x,cy=y+5,rx=21.5,ry=11.2,st0=-Math.PI/2;ctx.save();
-  ctx.beginPath();ctx.ellipse(cx,cy,rx,ry,0,0,Math.PI*2);ctx.strokeStyle='#0b2029cc';ctx.lineWidth=5.2;ctx.stroke();
-  if(prog>=.999){const pulse=.58+.22*Math.sin(elapsed*4+t.tile.c);ctx.globalAlpha=pulse;ctx.beginPath();ctx.ellipse(cx,cy,rx,ry,0,0,Math.PI*2);ctx.strokeStyle=v.color;ctx.lineWidth=2.8;ctx.stroke();ctx.globalAlpha=1;label('✦',cx+rx*.72,cy-ry*.86,8+Math.sin(elapsed*5+t.tile.r),'#fff7d8')}
-  else if(prog>0){const endA=st0+prog*Math.PI*2;ctx.beginPath();ctx.ellipse(cx,cy,rx,ry,0,st0,endA);ctx.strokeStyle=v.color;ctx.globalAlpha=.34;ctx.lineWidth=6.4;ctx.stroke();ctx.globalAlpha=1;ctx.lineWidth=3.6;ctx.beginPath();ctx.ellipse(cx,cy,rx,ry,0,st0,endA);ctx.stroke();
-   const hx=cx+Math.cos(endA)*rx,hy=cy+Math.sin(endA)*ry;ctx.globalAlpha=.5;ellipse(hx,hy,4.4,4.4,v.color);ctx.globalAlpha=1;ellipse(hx,hy,2.2,2.2,'#fff8e0')}
-  ctx.restore()}
  for(let i=0;i<t.level;i++)ellipse(x+(i-(t.level-1)/2)*6,y+13,2.5,2.1,'#ffe0a0');
  if((t.original||t)===selectedTower){poly(hexPts(x,y,.73),null,v.color,3)}
 }
@@ -423,14 +431,16 @@ function drawShot(s){
 }
 // Original Christmas support animation. Real-time pacing keeps attacks visible at 3x.
 // Santa raid (independent): sky sleigh, golden/snow trail, gift + shooting-star bombardment only.
-function sleighPosition(t){const q=Math.min(1,t/3);return{x:-100+(W+200)*q,y:50+Math.sin(q*Math.PI)*26}}
+// Santa's sleigh flies large across the middle band of the battlefield, left to right.
+const SANTA_SCALE_PORTRAIT=1.45,SANTA_SCALE_LANDSCAPE=1.25;
+function sleighPosition(t){const q=Math.min(1,t/3);return{x:-150+(W+300)*q,y:H*.46+Math.sin(q*Math.PI)*H*.08}}
 function advanceSanta(dt){
  const h=santaEvent;h.time+=dt;
  while(h.drops<5&&h.time>=.42+h.drops*.43){
   const targets=enemies.filter(e=>e.alive).sort((a,b)=>b.segment-a.segment||b.progress-a.progress);
   const target=targets.length?targets[Math.min(targets.length-1,Math.floor(h.drops*targets.length/5))]:null;
   const from=sleighPosition(h.time),point=target||path[Math.min(path.length-2,Math.floor(path.length*.18+h.drops*(path.length*.66/4)))];
-  h.gifts.push({kind:h.drops%2?'star':'gift',launch:h.time,x:from.x,y:from.y+9,tx:point.x,ty:point.y,target,age:0,life:.72,color:h.drops%2?'#689a68':'#c4564a'});h.drops++;
+  h.gifts.push({kind:h.drops%2?'star':'gift',launch:h.time,x:from.x,y:from.y+14,tx:point.x,ty:point.y,target,age:0,life:.72,color:h.drops%2?'#689a68':'#c4564a'});h.drops++;
  }
  for(const g of h.gifts){
   g.age+=dt;if(g.target?.alive&&g.age<g.life-.14){g.tx=g.target.x;g.ty=g.target.y}
@@ -459,15 +469,21 @@ function drawReindeer(x,y,scale=1,redNose=false){
  for(const dx of [-12,-5,6,12]){line(dx,4,dx+(dx%2?3:-3),16,'#7d503c',3.5);line(dx+(dx%2?3:-3),16,dx+2+(dx%2?3:-3),16,'#493c34',3)}
  poly([[-17,-2],[-25,-8],[-22,1]],'#be9465');line(8,-2,13,-7,'#e44043',3);ctx.restore()
 }
-function screenSleigh(t){const q=Math.min(1,t/3);return landscapeView?{x:-100+(LAND_W+200)*q,y:42+Math.sin(q*Math.PI)*8}:sleighPosition(t)}
+function screenSleigh(t){const q=Math.min(1,t/3);return landscapeView?{x:-150+(LAND_W+300)*q,y:LAND_H*.44+Math.sin(q*Math.PI)*LAND_H*.12}:sleighPosition(t)}
 function drawSleigh(t){
- const p=screenSleigh(t);ctx.save();ctx.translate(p.x,p.y);ctx.scale(.9,.9);
- // Reins, reindeer team and ornate curved runners.
+ const p=screenSleigh(t),s=landscapeView?SANTA_SCALE_LANDSCAPE:SANTA_SCALE_PORTRAIT;ctx.save();ctx.translate(p.x,p.y);ctx.scale(s,s);
+ // Warm golden glow beneath the runners, then reins, reindeer team and ornate curved runners.
+ ctx.globalAlpha=.28;ellipse(8,21,62,6,'#ffe08a');ctx.globalAlpha=1;
  line(-3,-8,48,-15,'#ad7851',1.8);drawReindeer(51,-8,.7,false);drawReindeer(88,-13,.7,false);
  poly([[-45,-8],[-31,11],[11,11],[31,-1],[26,-16],[18,-3],[-18,-4],[-28,-17]],'#ab4140','#6d3436',1.8);
  line(-42,16,14,17,'#f6cf77',3);line(14,17,30,8,'#f6cf77',3);line(-29,9,-28,16,'#e9c178',2);line(7,10,6,17,'#e9c178',2);
+ poly([[-45,-6],[-31,12],[11,12],[31,0],[26,-16],[24,-15],[29,-1],[10,9],[-30,9],[-43,-7]],'#f3cf77','#a97a35',.9);
+ // Gift sack and wrapped presents piled behind Santa, with golden bells on the rail.
+ ellipse(-35,-22,11,12,'#8d5a3a');ellipse(-35,-22,8.2,9,'#b0794c');line(-31,-33,-39,-31,'#f3d58b',3);
+ poly([[-46,-9],[-35,-9],[-35,4],[-46,4]],'#3f8d84','#245a55',1);line(-41,-9,-41,4,'#ffe19a',2.6);line(-46,-2.5,-35,-2.5,'#ffe19a',2.6);
+ ellipse(-35,-25,2.3,2.3,'#ffe08a');ellipse(16,-12,2.6,2.6,'#ffe08a');
  ellipse(-25,-13,13,10,'#667e52');ellipse(-1,-9,14,13,'#cf4945');line(-12,0,11,0,'#f8eade',4);
- ellipse(3,-23,10,11,'#f0c4a4');ellipse(3,-18,11,9,'#f8f2e4');ellipse(7,-25,1.4,1.4,'#343238');
+ ellipse(3,-23,10,11,'#f0c4a4');ellipse(3,-18,11,9,'#f8f2e4');ellipse(7,-25,1.4,1.4,'#343238');ellipse(2,-21,1.6,1.1,'#f7b09c');
  poly([[-9,-27],[0,-41],[13,-28],[12,-25]],'#ce4145','#7e3637',1);line(-8,-27,13,-27,'#fff4df',4);ellipse(0,-41,3.5,3.5,'#fff4df');
  line(12,-8,27,-14,'#c84d45',6);ellipse(28,-14,3,3,'#f4d7c1');ctx.restore();
 }
@@ -492,14 +508,17 @@ function rudolphSwingState(r){
  return{aL,aR,lean,lunge,p,phase,mode};
 }
 function drawRudolphBlade(warm=true){
- const guard=warm?'#e3b85f':'#c6d0dd',guardEdge=warm?'#6f4e22':'#3f4c5e',pom=warm?'#f0c96c':'#cfd9e4';
- poly([[-8,-1.8],[-8,1.8],[-2,2.1],[-2,-2.1]],'#6f4226','#3f2515',.8);for(let k=-7;k<=-2.5;k+=1.7)line(k,-1.9,k-1,1.9,'#c99255',.7);ellipse(-9.4,0,2.5,2.5,pom);ellipse(-9.4,0,1.1,1.1,'#fff0bd');
- poly([[1.6,-6.2],[4.2,-6.2],[4.2,6.2],[1.6,6.2]],guard,guardEdge,.9);line(2.8,-5.6,2.8,5.6,'#ffecb0',1);
- poly([[4.6,-3.3],[32,-3.6],[41,0],[32,3.6],[4.6,3.3]],'#f3f6f1','#4d6270',1.1);poly([[4.6,.3],[37.5,0],[41,0],[32,3.6],[4.6,3.3]],'#a9bbc7',null);line(5.4,-.2,38,-.1,'#ffffff',.9);line(8,.9,27,.9,'#7f95a4',1.2);line(9,-2.3,28,-2.4,'#ffffff',.7);poly([[37,-3.4],[41,0],[37,3.4],[38.5,0]],'#ffffff',null);
+ const guard=warm?'#f0c25e':'#bfe9ff',guardEdge=warm?'#7a5a22':'#3f5a72',grip=warm?'#5b3a24':'#34485a',pom=warm?'#ffe08a':'#d8f5ff';
+ // Wrapped dagger grip + pommel.
+ poly([[-8,-1.7],[-8,1.7],[-2.4,2],[-2.4,-2]],grip,'#2b1b10',.8);for(let k=-7;k<=-3;k+=1.5)line(k,-1.7,k-1.1,1.8,warm?'#c99255':'#8fb2c7',.7);ellipse(-9.2,0,2.6,2.6,pom);ellipse(-9.2,0,1.1,1.1,'#ffffff');
+ // Ricasso + swept crossguard.
+ poly([[-2.4,-2.6],[0,-2.6],[0,2.6],[-2.4,2.6]],'#2e3b45',null);poly([[-1.6,-6.4],[1.2,-8.2],[2.4,-2.2],[2.4,2.2],[1.2,8.2],[-1.6,6.4],[0,0]],guard,guardEdge,.9);line(.2,-7,.2,7,'#fff3c4',.9);
+ // Short, sharp dual-dagger blade with fuller and needle tip.
+ poly([[2.2,-2.9],[11,-3.5],[18.5,0],[11,3.5],[2.2,2.9]],'#f6f9f4','#60758a',1.1);poly([[2.2,.2],[16.5,.1],[18.5,0],[11,3.5],[2.2,2.9]],'#9fb2c0',null);line(3,-.2,13.5,-.2,'#ffffff',.9);line(3.6,1.1,10,1.1,'#647a8c',1.1);ellipse(18.5,0,1.5,1.5,'#ffffff');ctx.globalAlpha=.55;line(18.5,0,23,0,warm?'#fff2b0':'#d6f6ff',2.2);ctx.globalAlpha=1;
 }
 function drawRudolphArm(px,py,angle,warm,ghost){
  ctx.save();ctx.translate(px,py);
- if(ghost){for(let k=1;k<=2;k++){ctx.save();ctx.rotate(-ghost*k*.22);ctx.globalAlpha=.14*(1-k*.25);poly([[5,-3.2],[32,-3.4],[41,0],[32,3.4],[5,3.2]],'#eaf3ff',null);ctx.restore()}}
+ if(ghost){for(let k=3;k>=1;k--){ctx.save();ctx.rotate(-ghost*k*.2);ctx.globalAlpha=.24*(1-k*.25);ctx.fillStyle=warm?'#ffcf6e':'#c8f1ff';crescentPath(23);ctx.fill();ctx.globalAlpha=.17*(1-k*.24);ctx.fillStyle=warm?'#fff3c4':'#ffffff';crescentPath(15);ctx.fill();ctx.restore()}}
  ctx.rotate(angle);
  line(-9,1.6,-2.5,.5,'#a46d4a',5.4);line(-9,1.6,-2.5,.5,'#cfa377',2.3);ellipse(0,0,3.1,3.1,warm?'#8f5c3e':'#744a36');
  drawRudolphBlade(warm);
@@ -537,14 +556,14 @@ function drawRudolphBiped(r,time){
  const ghost=r.swing>0&&(st.phase==='slash'||(st.phase==='recover'&&p<.8))?1:0;
  drawRudolphArm(1,-31,st.aL,false,ghost);
  drawRudolphArm(13,-31,st.aR,true,ghost);
- if(r.swing>0&&p>.3&&p<.74){const tipA=st.mode===2?st.aL:st.aR,tx=13+Math.cos(tipA)*44,ty=-31+Math.sin(tipA)*44;ctx.globalAlpha=(1-Math.abs(p-.5)/.24)*.95;label('✦',tx,ty,10,'#fff1c2');ctx.globalAlpha=1}
+ if(r.swing>0&&p>.3&&p<.74){const tipA=st.mode===2?st.aL:st.aR,tx=13+Math.cos(tipA)*26,ty=-31+Math.sin(tipA)*26;ctx.globalAlpha=(1-Math.abs(p-.5)/.24)*.95;label('✦',tx,ty,11,'#fff1c2');ctx.globalAlpha=.7;line(tx,ty,tx-Math.cos(tipA)*10,ty-Math.sin(tipA)*10,'#fff6dc',2);ctx.globalAlpha=1}
  ctx.restore();
  ctx.restore();
  if(time<6.8)label('루돌프',r.x,r.y+13,9,'#ffe5b0');
 }
 function spawnSwordWave(r,target,hand,angleOffset=0,size=1){
  const st=rudolphSwingState(r),angle=hand==='L'?st.aL:st.aR,pivot=hand==='L'?{x:1,y:-31}:{x:13,y:-31};
- const tip={x:r.x+r.dir*(pivot.x+Math.cos(angle)*41),y:r.y+pivot.y+Math.sin(angle)*41};
+ const tip={x:r.x+r.dir*(pivot.x+Math.cos(angle)*25),y:r.y+pivot.y+Math.sin(angle)*25};
  const tx=target.x,ty=target.y-targetHeight(target)*.6-6;
  const base=Math.atan2(ty-tip.y,tx-tip.x)+angleOffset,vx=Math.cos(base),vy=Math.sin(base);
  r.beams.push({x:tip.x,y:tip.y,vx,vy,angle:base,age:0,life:.58,traveled:0,maxDist:225,speed:540,spin:(r.combo%2?1:-1)*(hand==='L'?-1:1),roll:0,size,hand,dmg:Math.max(1,Math.round((46+wave*12)/2)),hits:[]});
@@ -598,15 +617,21 @@ function drawHolidayFx(f,a){if(f.kind==='holiday'){ctx.strokeStyle='#ffe3a4';ctx
 function crescentPath(r){ctx.beginPath();ctx.moveTo(-.5*r,-r);ctx.quadraticCurveTo(1.32*r,-r*.9,r*.92,0);ctx.quadraticCurveTo(1.32*r,r*.9,-.5*r,r);ctx.quadraticCurveTo(r*.06,0,-.5*r,-r);ctx.closePath()}
 function drawSwordWave(w){
  const p=viewPoint(w.x,w.y),q=viewPoint(w.x+w.vx*24,w.y+w.vy*24),va=Math.atan2(q.y-p.y,q.x-p.x),s=(w.size||1)*artScale(),fade=Math.min(1,Math.max(0,(w.life-w.age)/.12));
- for(let k=6;k>=1;k--){const tp=viewPoint(w.x-w.vx*k*9,w.y-w.vy*k*9);ctx.save();ctx.translate(tp.x,tp.y);ctx.rotate(va+w.roll-k*.14);ctx.globalAlpha=.3*fade*(1-k/7.5);ctx.fillStyle=k%2?'#ffd27a':'#fff2cf';ctx.scale(s*(1-k*.07),s*(1-k*.07));crescentPath(17);ctx.fill();ctx.restore()}
+ for(let k=8;k>=1;k--){const tp=viewPoint(w.x-w.vx*k*9,w.y-w.vy*k*9);ctx.save();ctx.translate(tp.x,tp.y);ctx.rotate(va+w.roll-k*.12);ctx.globalAlpha=.34*fade*(1-k/9.5);ctx.fillStyle=k%3===0?'#a9ecff':k%2?'#ffcf6e':'#fff4d2';ctx.scale(s*(1-k*.07),s*(1-k*.07));crescentPath(17);ctx.fill();ctx.restore()}
  ctx.save();ctx.translate(p.x,p.y);ctx.rotate(va+w.roll);ctx.scale(s,s);
- ctx.globalCompositeOperation='screen';ctx.globalAlpha=.3*fade;ctx.fillStyle='#ffab3d';crescentPath(30);ctx.fill();ctx.globalAlpha=.58*fade;ctx.fillStyle='#ffd47c';crescentPath(23);ctx.fill();
- ctx.globalCompositeOperation='source-over';ctx.globalAlpha=.97*fade;ctx.fillStyle=w.hand==='L'?'#eaf7ff':'#fff8e3';crescentPath(17);ctx.fill();ctx.strokeStyle='#fff0ba';ctx.lineWidth=1.4;ctx.globalAlpha=.9*fade;crescentPath(18);ctx.stroke();
- ctx.globalCompositeOperation='screen';ctx.globalAlpha=.9*fade;ellipse(7,0,4.2,2.8,'#ffffff');ctx.restore();
- for(let i=0;i<4;i++){const k=10+i*7+((w.age*70+i*5)%6),tp=viewPoint(w.x-w.vx*k,w.y-w.vy*k);ctx.save();ctx.globalAlpha=.5*fade*(1-i/5);label(i%2?'✦':'✧',tp.x+(i%2?4:-4),tp.y+(i%2?-3:3),7,'#ffe7a6');ctx.restore()}
+ ctx.globalCompositeOperation='screen';ctx.globalAlpha=.36*fade;ctx.fillStyle='#ffab3d';crescentPath(32);ctx.fill();ctx.globalAlpha=.62*fade;ctx.fillStyle='#ffd47c';crescentPath(24);ctx.fill();ctx.globalAlpha=.72*fade;ctx.fillStyle='#a9ecff';crescentPath(19);ctx.fill();
+ ctx.globalCompositeOperation='source-over';ctx.globalAlpha=.98*fade;ctx.fillStyle=w.hand==='L'?'#e4fbff':'#fffbe9';crescentPath(15);ctx.fill();ctx.strokeStyle=w.hand==='L'?'#8fe4ff':'#ffe6a0';ctx.lineWidth=1.8;ctx.globalAlpha=.95*fade;crescentPath(15.5);ctx.stroke();
+ ctx.globalCompositeOperation='screen';ctx.globalAlpha=.95*fade;ellipse(7,0,4.8,3,'#ffffff');ctx.globalAlpha=.6*fade;line(-2,0,-13,0,'#bfefff',2);ctx.restore();
+ for(let i=0;i<5;i++){const k=10+i*7+((w.age*70+i*5)%6),tp=viewPoint(w.x-w.vx*k,w.y-w.vy*k);ctx.save();ctx.globalAlpha=.6*fade*(1-i/6);label(i%2?'✦':'✧',tp.x+(i%2?4:-4),tp.y+(i%2?-3:3),7+(i%2),'#ffe7a6');ctx.restore()}
 }
 function fxViewAngle(angle){return landscapeView?Math.atan2(Math.cos(angle)*LAND_Y,Math.sin(angle)):angle}
-function drawSlashHit(f,a){const e=1-Math.pow(1-a,2),ang=fxViewAngle(f.angle);ctx.save();ctx.translate(f.x,f.y);ctx.rotate(ang);ctx.globalAlpha=(1-a)*.9;ctx.strokeStyle='#fff3c8';ctx.lineWidth=5*(1-a)+1.2;ctx.beginPath();ctx.arc(-10,0,22+e*26,-1.15,1.15);ctx.stroke();ctx.strokeStyle='#ffd47a';ctx.lineWidth=3*(1-a)+.8;ctx.globalAlpha=(1-a)*.65;ctx.beginPath();ctx.arc(-14,0,26+e*26,-1.0,1.0);ctx.stroke();ctx.globalCompositeOperation='screen';ctx.globalAlpha=(1-a)*.5;ellipse(6,0,14*(1-a*.4),9*(1-a*.4),'#fff2c4');ctx.restore()}
+function drawSlashHit(f,a){const e=1-Math.pow(1-a,2),ang=fxViewAngle(f.angle),dir=f.dir||1;ctx.save();ctx.translate(f.x,f.y);ctx.rotate(ang);ctx.globalCompositeOperation='screen';
+ // Two wide translucent slash arcs (gold + cyan-white) crossing into an X.
+ for(const [rot,col,w,col2] of [[.55,'#ffcf6e',5.8,'#fff3c4'],[-.55,'#c8f1ff',5,'#ffffff']]){ctx.save();ctx.rotate(rot*dir);ctx.globalAlpha=(1-a)*.86;ctx.strokeStyle=col;ctx.lineWidth=w*(1-a)+1.1;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(-15-e*12,-2);ctx.quadraticCurveTo(2,-7-e*5,21+e*19,0);ctx.stroke();ctx.globalAlpha=(1-a)*.65;ctx.strokeStyle=col2;ctx.lineWidth=w*.42*(1-a)+.6;ctx.beginPath();ctx.moveTo(-11-e*10,-1);ctx.quadraticCurveTo(2,-5-e*3,18+e*16,0);ctx.stroke();ctx.restore()}
+ ctx.globalAlpha=(1-a)*.97;ctx.strokeStyle='#fffbe6';ctx.lineWidth=3.4*(1-a)+.7;ctx.lineCap='round';for(const s of [-1,1]){ctx.beginPath();ctx.moveTo(-13*s,-11);ctx.lineTo(13*s,11);ctx.stroke()}
+ ctx.globalCompositeOperation='source-over';ctx.globalAlpha=(1-a);ellipse(0,0,9.5*(1-a*.55),9.5*(1-a*.55),'#fff3c9');
+ for(let i=0;i<12;i++){const an=i*.5236+.3,d=(8+(i%4)*9)*(.45+e),x=Math.cos(an)*d,y=Math.sin(an)*d;ctx.globalAlpha=(1-a)*.95;line(x,y,x+Math.cos(an)*(6+e*8),y+Math.sin(an)*(6+e*8),i%2?'#ffe28e':'#d4f8ff',2.2*(1-a)+.6)}
+ ctx.globalAlpha=(1-a)*.92;ctx.strokeStyle='#ffe9b0';ctx.lineWidth=2.8*(1-a)+.8;ctx.beginPath();ctx.ellipse(0,0,12+e*32,9+e*23,0,0,Math.PI*2);ctx.stroke();ctx.restore()}
 function drawStepDust(f,a){const dir=f.dir||1;ctx.save();ctx.globalAlpha=(1-a)*.55;ellipse(f.x,f.y-a*3,5+a*9,2.2+a*3.4,'#e9f4f7');ellipse(f.x+dir*(4+a*6),f.y-a*2,3+a*5,1.6+a*2,'#cfe3e8');ctx.globalAlpha=(1-a)*.75;label('❄',f.x+dir*(3+a*4),f.y-8-a*12,7,'#f1fbff');ctx.restore()}
 // Project ground positions, then render all sprites upright. The underlying path, damage,
 // attack ranges, cooldowns and score remain unchanged when the device turns.
@@ -622,7 +647,7 @@ function projectTower(t){
  return {...t,tile,aim,original:t}
 }
 function projectShot(s){if(!landscapeView)return s;return {...s,...muzzleForView(s.type,s.level,s.source,{x:s.tx,y:s.gy},s.gy-s.ty)}}
-function projectGift(g){if(!landscapeView)return g;const from=screenSleigh(g.launch),to=viewPoint(g.tx,g.ty);return {...g,x:from.x,y:from.y+9,tx:to.x,ty:to.y}}
+function projectGift(g){if(!landscapeView)return g;const from=screenSleigh(g.launch),to=viewPoint(g.tx,g.ty);return {...g,x:from.x,y:from.y+14,tx:to.x,ty:to.y}}
 function projectFx(f){if(!landscapeView)return f;const offset=f.kind==='pop'?25:(f.kind==='sword'||f.kind==='clash'||f.kind==='slashHit')?15:0,p=viewPoint(f.x,f.y+offset);return {...f,x:p.x,y:p.y-offset*artScale()}}
 function draw(){
  const vw=viewWidth(),vh=viewHeight();ctx.clearRect(0,0,vw,vh);let m=MAPS[mapIndex];
@@ -671,7 +696,7 @@ canvas.addEventListener('pointerup',e=>{
  if(paused||!canPlay())return;const b=canvas.getBoundingClientRect(),vw=viewWidth(),vh=viewHeight(),scale=Math.min(b.width/vw,b.height/vh),offx=(b.width-vw*scale)/2,offy=(b.height-vh*scale)/2;
  clickViewTile((e.clientX-b.left-offx)/scale,(e.clientY-b.top-offy)/scale)
 });
-document.querySelectorAll('[data-tower]').forEach(b=>b.onclick=()=>{if(selectedTile){build(selectedTile,b.dataset.tower);return}const type=b.dataset.tower;selectedType=type;say(`${TYPES[type].name} · 빈 타일을 눌러 건설하세요`);sync()});$('castleSelect').onclick=selectCastle;const cancelBuildBtn=$('cancelBuild');if(cancelBuildBtn)cancelBuildBtn.onclick=()=>{selectedTile=null;say('건설을 취소했습니다');sync()};$('nextWave').onclick=startWave;$('speed').onclick=()=>{speed=speed===1?2:speed===2?3:1;try{localStorage.setItem('rune-bastion-speed',String(speed))}catch{};sync()};$('upgradeBtn').onclick=()=>{if(selectedCastle){upgradeCastle();return}let t=selectedTower;if(!t||t.level>=3)return;let price=costToUpgrade(t);if(gold<price)return;gold-=price;t.invested=towerInvested(t)+price;t.level++;fxSound('build',.28);say(`${TYPES[t.type].name} Lv.${t.level} 강화 완료`);sync()};$('sellTower').onclick=requestSellTower;$('closeUpgrade').onclick=()=>{selectedTower=null;selectedCastle=false;sellConfirm=0;say('선택을 해제했습니다');sync()};for(const k of ['burst','freeze','santa','rudolph']){const b=$(k);if(b)b.onclick=()=>useSkill(k)}$('help').onclick=()=>{closeMenu();paused=true;$('helpOverlay').style.display='flex'};$('closeHelp').onclick=()=>{paused=false;$('helpOverlay').style.display='none'};$('restart').onclick=()=>reset();$('resultPrimary').onclick=primaryResult;$('retry').onclick=()=>reset();$('endlessBtn').onclick=beginEndless;$('stagePickerBtn').onclick=openStagePicker;$('closeStagePicker').onclick=closeStagePicker;for(let i=0;i<MAPS.length;i++)$('stage'+i).onclick=()=>reset(i);$('share').onclick=async()=>{let text=`룬의 성채 ${fmt(score)}점 · ${completed}/${endless?'∞':MAX_WAVES} 웨이브 방어! ${location.href}`;try{if(navigator.share){await navigator.share({title:'룬의 성채',text});$('shareStatus').textContent=''}else if(navigator.clipboard){await navigator.clipboard.writeText(text);$('shareStatus').textContent='기록을 복사했습니다'}else{$('shareStatus').textContent=text}}catch{if(!navigator.share)$('shareStatus').textContent=text}};
+document.querySelectorAll('[data-tower]').forEach(b=>b.onclick=()=>{if(selectedTile){build(selectedTile,b.dataset.tower);return}const type=b.dataset.tower;selectedType=type;say(`${TYPES[type].name} · 빈 타일을 눌러 건설하세요`);sync()});$('castleSelect').onclick=selectCastle;const cancelBuildBtn=$('cancelBuild');if(cancelBuildBtn)cancelBuildBtn.onclick=()=>{selectedTile=null;say('건설을 취소했습니다');sync()};$('nextWave').onclick=startWave;$('speed').onclick=()=>{speed=speed===1?2:speed===2?3:1;try{localStorage.setItem('rune-bastion-speed',String(speed))}catch{};sync()};$('upgradeBtn').onclick=()=>{if(selectedCastle){upgradeCastle();return}if(selectedDeco){removeDeco(selectedDeco);return}let t=selectedTower;if(!t||t.level>=3)return;let price=costToUpgrade(t);if(gold<price)return;gold-=price;t.invested=towerInvested(t)+price;t.level++;fxSound('build',.28);say(`${TYPES[t.type].name} Lv.${t.level} 강화 완료`);sync()};$('sellTower').onclick=requestSellTower;$('closeUpgrade').onclick=()=>{selectedTower=null;selectedCastle=false;selectedDeco=null;sellConfirm=0;say('선택을 해제했습니다');sync()};for(const k of ['burst','freeze','santa','rudolph']){const b=$(k);if(b)b.onclick=()=>useSkill(k)}$('help').onclick=()=>{closeMenu();paused=true;$('helpOverlay').style.display='flex'};$('closeHelp').onclick=()=>{paused=false;$('helpOverlay').style.display='none'};$('restart').onclick=()=>reset();$('resultPrimary').onclick=primaryResult;$('retry').onclick=()=>reset();$('endlessBtn').onclick=beginEndless;$('stagePickerBtn').onclick=openStagePicker;$('closeStagePicker').onclick=closeStagePicker;for(let i=0;i<MAPS.length;i++)$('stage'+i).onclick=()=>reset(i);$('share').onclick=async()=>{let text=`룬의 성채 ${fmt(score)}점 · ${completed}/${endless?'∞':MAX_WAVES} 웨이브 방어! ${location.href}`;try{if(navigator.share){await navigator.share({title:'룬의 성채',text});$('shareStatus').textContent=''}else if(navigator.clipboard){await navigator.clipboard.writeText(text);$('shareStatus').textContent='기록을 복사했습니다'}else{$('shareStatus').textContent=text}}catch{if(!navigator.share)$('shareStatus').textContent=text}};
 let uiTimer=0;function loop(time){let frame=Math.min(.05,Math.max(0,(time-(lastFrame||time))/1000));lastFrame=time;if(!paused){let dt=frame*speed;while(dt>0){let step=Math.min(dt,.033);tick(step);dt-=step}}draw();uiTimer+=frame;if(uiTimer>.12){sync();uiTimer=0}requestAnimationFrame(loop)}
 function renderTowerPreviews(){if(typeof window==='undefined')return;const boardContext=ctx;for(const type of Object.keys(TYPES)){const preview=$('preview-'+type);if(!preview||!preview.getContext)continue;try{ctx=preview.getContext('2d');if(!ctx)continue;ctx.setTransform(2,0,0,2,0,0);ctx.clearRect(0,0,90,90);drawTower({tile:{x:45,y:75},type,level:1,aim:-.4})}catch{}finally{ctx=boardContext}}}
 reset();renderTowerPreviews();refreshOrientation();if(typeof window!=='undefined'){window.addEventListener('resize',refreshOrientation,{passive:true});window.addEventListener('orientationchange',refreshOrientation,{passive:true})}requestAnimationFrame(loop);
