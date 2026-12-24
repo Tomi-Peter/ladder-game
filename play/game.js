@@ -221,7 +221,7 @@ function setupMap(){
  }
  placeRandomDecor(rand);tiles.sort((a,b)=>a.y-b.y);path=route.map(p=>find(...p));$('region').textContent=`0${mapIndex+1} · ${m.name}`;
 }
-function reset(index=mapIndex){mapIndex=((index%MAPS.length)+MAPS.length)%MAPS.length;setupMap();resultKind=null;endless=false;waveBonus=0;waveHit=false;autoTimer=0;towers=[];enemies=[];shots=[];fx=[];castleLevel=1;selectedCastle=false;selectedDeco=null;santaEvent=null;rudolphEvent=null;dragonEvent=null;sellConfirm=0;heroCd={burst:0,freeze:0,rudolph:0,santa:0,dragon:0};lastHeroSkill=null;heroComboTimer=0;combo=0;comboTimer=0;comboPopSeq=0;shatterTextCd=0;skillUses={burst:0,freeze:0,rudolph:0,santa:0,dragon:0};hp=MAX_HP;gold=180;wave=0;completed=0;kills=0;score=0;phase='ready';active=false;selectedType='arrow';selectedTower=null;selectedTile=null;spawnQueue=[];spawnDelay=0;skills={burst:1,freeze:1,santa:christmasEnabled?1:0,rudolph:christmasEnabled?1:0,dragon:1};elapsed=0;paused=false;freezeTimer=0;noticeTimer=0;notice='빈 타일을 눌러 타워를 건설하세요';screenShake.t=0;screenShake.amp=0;castleHitT=0;castleFlashT=0;bossKillFx=null;const sc=$('combatScroll');if(sc)sc.scrollLeft=0;$('result').style.display='none';$('stagePicker').style.display='none';$('helpOverlay').style.display='none';if($('historyOverlay'))$('historyOverlay').style.display='none';sync();}
+function reset(index=mapIndex){mapIndex=((index%MAPS.length)+MAPS.length)%MAPS.length;setupMap();resultKind=null;endless=false;waveBonus=0;waveHit=false;autoTimer=0;autoTick=0;autoIdle=0;towers=[];enemies=[];shots=[];fx=[];castleLevel=1;selectedCastle=false;selectedDeco=null;santaEvent=null;rudolphEvent=null;dragonEvent=null;sellConfirm=0;heroCd={burst:0,freeze:0,rudolph:0,santa:0,dragon:0};lastHeroSkill=null;heroComboTimer=0;combo=0;comboTimer=0;comboPopSeq=0;shatterTextCd=0;skillUses={burst:0,freeze:0,rudolph:0,santa:0,dragon:0};hp=MAX_HP;gold=180;wave=0;completed=0;kills=0;score=0;phase='ready';active=false;selectedType='arrow';selectedTower=null;selectedTile=null;spawnQueue=[];spawnDelay=0;skills={burst:1,freeze:1,santa:christmasEnabled?1:0,rudolph:christmasEnabled?1:0,dragon:1};elapsed=0;paused=false;freezeTimer=0;noticeTimer=0;notice='빈 타일을 눌러 타워를 건설하세요';screenShake.t=0;screenShake.amp=0;castleHitT=0;castleFlashT=0;bossKillFx=null;const sc=$('combatScroll');if(sc)sc.scrollLeft=0;$('result').style.display='none';$('stagePicker').style.display='none';$('helpOverlay').style.display='none';if($('historyOverlay'))$('historyOverlay').style.display='none';sync();}
 function say(s,sec=2.4,hot=false){notice=s;noticeTimer=sec;const el=$('notice');el.textContent=s;if(el.dataset)el.dataset.hot=hot?'1':''}
 function costToUpgrade(t){return Math.floor(TYPES[t.type].cost*(.75+.35*t.level))}
 function towerDamage(t){return TYPES[t.type].damage*(1+.67*(t.level-1))}
@@ -250,9 +250,15 @@ function renderBestUi(){
  const st=$('stageTotalBest');if(st)st.textContent=`🏆 5단계 합산 총점 ${fmt(total)}점`;
  for(let i=0;i<MAPS.length;i++){const el=$('stageBest'+i);if(!el)continue;const b=bestByMap[i]||0;el.textContent=b>0?`최고 ${fmt(b)}점`:'기록 없음';el.dataset.empty=b>0?'0':'1'}
 }
+// v36: 전체 오토모드 토글 — 기본 OFF, localStorage 저장 없음, 게임 도중 언제든 ON/OFF
+function setAutoMode(on){autoMode=!!on;autoTick=0;autoIdle=0;say(autoMode?'🤖 전체 오토모드 ON · 자동 건설·강화·스킬':'🤖 전체 오토모드 OFF',1.8,autoMode);sync()}
+function toggleAutoMode(){setAutoMode(!autoMode)}
 function sync(){
  $('hp').textContent=`${hp}/${castleMaxHP()}`;$('castleLevel').textContent=`Lv.${castleLevel}`;$('castleSelect').setAttribute?.('aria-pressed',String(selectedCastle));
  $('gold').textContent=fmt(gold);$('wave').textContent=waveDisplay();$('score').textContent=fmt(score);$('speedValue').textContent=`${speed}×`;
+ const autoBtnEl=$('autoBtn');if(autoBtnEl){autoBtnEl.dataset.auto=autoMode?'1':'0';autoBtnEl.setAttribute?.('aria-pressed',String(autoMode))}
+ const autoMenuEl=$('autoToggle');if(autoMenuEl)autoMenuEl.setAttribute?.('aria-pressed',String(autoMode));
+ const autoLbl=$('autoMenuLabel');if(autoLbl)autoLbl.textContent=`전체 오토모드: ${autoMode?'ON':'OFF'}`;
  const countdown=!active&&phase==='ready'&&autoTimer>0?countdownNotice():null;
  const towerWarn=towerWarnActive();
  $('notice').textContent=towerWarn?TOWER_WARN_TEXT:countdown||notice;
@@ -307,7 +313,10 @@ function sync(){
 function selectCastle(){if(!canPlay()||paused)return;sellConfirm=0;selectedTile=null;selectedTower=null;selectedDeco=null;selectedCastle=true;say('성채를 강화할 수 있습니다');sync()}
 function sellSelectedTower(){if(!canPlay()||!selectedTower||!towers.includes(selectedTower))return false;sellConfirm=0;const t=selectedTower,refund=towerSellValue(t),x=t.tile.x,y=t.tile.y;towers=towers.filter(v=>v!==t);gold+=refund;selectedTower=null;selectedTile=null;selectedCastle=false;fxSound('reward',.28);fx.push({kind:'pop',x,y:y-26,t:1.15,max:1.15,text:`+${refund}G`,color:'#ffe083'});fx.push({kind:'ring',x,y:y+4,t:.45,max:.45,color:'#ffd97a'});for(let i=0;i<9;i++){const ang=i*2.39996+.3,life=.45+(i%3)*.1;fx.push({kind:'santaSpark',x,y:y-10,ang,dist:20+(i%4)*10,t:life,max:life,sym:i%2?'✦':'✧',color:i%2?'#ffe083':'#ffd27a'})}say(`타워 판매 · 골드 +${refund}`);sync();return true}
 function requestSellTower(){if(!canPlay()||!selectedTower||!towers.includes(selectedTower))return false;if(sellConfirm>0)return sellSelectedTower();sellConfirm=3.5;sync();return 'confirm'}
-function upgradeCastle(){if(!selectedCastle||!canPlay()||castleLevel>=3||gold<castleUpgradeCost())return false;gold-=castleUpgradeCost();castleLevel++;hp=Math.min(castleMaxHP(),hp+8);const t=path.at(-1);fx.push({kind:'ring',x:t.x,y:t.y,t:.7,max:.7,color:'#ffe19b'});fxSound('build',.32);say(`성채 Lv.${castleLevel} · 내구도 +8`);sync();return true}
+// v36: 자동 강화도 같은 로직을 쓴다 — auto=true면 타일 선택 없이 성채를 강화한다(수동 클릭은 selectedCastle 그대로 검사)
+function upgradeCastle(auto=false){if((!selectedCastle&&!auto)||!canPlay()||castleLevel>=3||gold<castleUpgradeCost())return false;gold-=castleUpgradeCost();castleLevel++;hp=Math.min(castleMaxHP(),hp+8);const t=path.at(-1);fx.push({kind:'ring',x:t.x,y:t.y,t:.7,max:.7,color:'#ffe19b'});fxSound('build',.32);say(`성채 Lv.${castleLevel} · 내구도 +8`);sync();return true}
+// v36: 타워 강화 로직을 함수로 분리 — 수동 강화 버튼과 전체 오토모드가 같은 길을 쓴다
+function upgradeTower(t){if(!t||t.level>=3)return false;const price=costToUpgrade(t);if(gold<price)return false;gold-=price;t.invested=towerInvested(t)+price;t.level++;fxSound('build',.28);say(`${TYPES[t.type].name} Lv.${t.level} 강화 완료`);sync();return true}
 function selectTile(tile){if(!tile||!canPlay())return;sellConfirm=0;if(tile.castle){selectCastle();return}selectedCastle=false;const t=towers.find(v=>v.tile===tile);if(t){selectedTile=null;selectedDeco=null;selectedTower=t;say('타워를 강화할 수 있습니다');sync();return}selectedTower=null;if(tile.road){selectedTile=null;selectedDeco=null;say('적의 길에는 건설할 수 없습니다');sync();return}if(tile.deco){selectedTile=null;selectedDeco=tile;say(tile.deco==='trees'?'나무를 제거할 수 있습니다':'바위를 제거할 수 있습니다');sync();return}selectedDeco=null;selectedTile=tile;say('건설할 타워를 선택하세요');sync()}
 function removeDeco(tile=selectedDeco){if(!tile||!canPlay()||!tile.deco)return false;sellConfirm=0;const cost=decoCost(tile),kind=tile.deco,x=tile.x,y=tile.y;if(gold<cost){say(`골드가 ${cost-gold} 더 필요합니다`);sync();return false}gold-=cost;tile.deco='';selectedDeco=null;selectedTower=null;selectedCastle=false;selectedTile=tile;fxSound(kind==='trees'?'build':'blast',.32);fx.push({kind:'ring',x,y:y+2,t:.5,max:.5,color:kind==='trees'?'#b9e6a0':'#e8e1cc'});fx.push({kind:'flash',x,y:y-8,t:.28,max:.28,r:kind==='trees'?32:38,color:kind==='trees'?'#d8f3c2':'#f0e9d2'});fx.push({kind:'pop',x,y:y-26,t:.95,max:.95,text:`-${cost}G`,color:'#ffe083'});fx.push({kind:'stepDust',x:x-10,y:y+2,t:.46,max:.46,seed:1,dir:-1});fx.push({kind:'stepDust',x:x+10,y:y+2,t:.5,max:.5,seed:2,dir:1});
  for(let i=0;i<11;i++){const ang=i*2.39996+.35,life=.46+(i%3)*.12;fx.push({kind:'santaSpark',x,y:y-8,ang,dist:20+(i%4)*11,t:life,max:life,sym:kind==='trees'?(i%2?'✦':'✧'):(i%2?'◆':'✦'),color:kind==='trees'?(i%2?'#9fdc8a':'#d9f2a8'):(i%2?'#cfc9b6':'#f1ead6')})}
@@ -336,12 +345,64 @@ function shoot(t,e){
 function nearestTileToPoint(x,y){let bestTile=null,min=Infinity;for(const t of tiles){const dx=x-t.x,dy=y-t.y,d=dx*dx+dy*dy;if(d<min){min=d;bestTile=t}}return bestTile}
 function enemyInRange(t,e){if(!e||!e.alive)return false;const tile=nearestTileToPoint(e.x,e.y);return !!tile&&hexDist(t.tile,tile)<=towerRange(t)}
 function findTarget(t){let target=null;for(const e of enemies){if(!enemyInRange(t,e))continue;if(!target||e.segment>target.segment||(e.segment===target.segment&&e.progress>target.progress))target=e}return target}
+// ── v36: 전체 오토모드 (AI 자동 플레이) ─────────────────────────────
+// 0.55초마다 autoPlayTick이 빈 명당 건설 → 타워 4기 이상(또는 빈 명당이 줄면) 강화 → 보스·적 밀림 스킬 순으로 판단한다.
+// 기존 build() / upgradeTower() / upgradeCastle(true) / useSkill() / startWave()를 그대로 재사용하므로 수동 클릭과 충돌하지 않는다.
+let autoMode=false,autoTick=0,autoIdle=0;
+const AUTO_INTERVAL=.55,AUTO_CYCLE=['arrow','frost','cannon','sniper'],AUTO_UPGRADE_FROM=4,AUTO_NEAR_CASTLE=.75,AUTO_SKILL_MIN_ENEMIES=5;
+// 사거리(육각 칸 수) 안에 들어오는 길 타일 수 — 클수록 적이 오래 머무는 명당
+function roadCoverage(tile,type='arrow'){const range=typeof type==='number'?type:TYPES[type].range;let n=0;for(const p of path)if(hexDist(tile,p)<=range)n++;return n}
+function emptyBuildTiles(){return tiles.filter(t=>!t.road&&!t.deco&&!towers.some(w=>w.tile===t))}
+// 균형 조합: 가장 적게 지은 타입 하나를 고른다(동률이면 arrow → frost → cannon → sniper 순). 골드가 모자라면 null.
+function autoNextType(){const counts={arrow:0,frost:0,cannon:0,sniper:0};for(const t of towers)counts[t.type]=(counts[t.type]||0)+1;let best=AUTO_CYCLE[0];for(const type of AUTO_CYCLE)if(counts[type]<counts[best])best=type;return gold>=TYPES[best].cost?best:null}
+function bestAutoTile(type){let best=null,bestCov=0;for(const tile of emptyBuildTiles()){const cov=roadCoverage(tile,type);if(cov>bestCov){bestCov=cov;best=tile}}return best}
+function autoPrimeSpots(){return emptyBuildTiles().filter(t=>roadCoverage(t,'arrow')>=2).length}
+function autoUpgradeTarget(){let best=null;for(const t of towers){if(t.level>=3)continue;if(!best||t.level<best.level||(t.level===best.level&&towerDamage(t)>towerDamage(best)))best=t}return best}
+function enemyPathRatio(e){const last=path.length-1;if(last<=0)return 0;const a=path[e.segment],b=path[e.segment+1];if(!a||!b)return 1;const d=Math.hypot(b.x-a.x,b.y-a.y)||1;return Math.min(1,(e.segment+Math.max(0,Math.min(1,e.progress/d)))/last)}
+function autoSkillReady(k){if(!skills[k]||heroCd[k]>0)return false;if((k==='santa'||k==='rudolph')&&!christmasEnabled)return false;return gold>=skillCost(k)}
+function autoEconomyTick(){
+ const ready0=!active&&phase==='ready'&&wave===0;
+ const allMax=towers.length>0&&towers.every(t=>t.level>=3);
+ const upgradePhase=towers.length>0&&(towers.length>=AUTO_UPGRADE_FROM||autoPrimeSpots()<=1)&&!allMax;
+ if(upgradePhase){
+  if(castleLevel<3&&gold>=castleUpgradeCost()&&(hp<=castleMaxHP()*.6||wave>=4)){if(upgradeCastle(true))return true}
+  const target=autoUpgradeTarget();
+  if(target&&gold>=costToUpgrade(target))return upgradeTower(target);
+ }else{
+  const nextType=autoNextType();
+  if(nextType){const spot=bestAutoTile(nextType);if(spot)return build(spot,nextType)}
+ }
+ if(ready0&&autoIdle>=1){startWave();return true}
+ return false;
+}
+function autoSkillTick(){
+ if(!active||phase!=='combat')return false;
+ const alive=enemies.filter(e=>e.alive);
+ if(!alive.length)return false;
+ // 적이 성채 근처(경로 후반 75% 이상)까지 밀리면 freeze → burst
+ if(alive.some(e=>enemyPathRatio(e)>=AUTO_NEAR_CASTLE)){
+  for(const k of ['freeze','burst'])if(autoSkillReady(k)){useSkill(k);return true}
+ }
+ // 보스 등장 또는 적 5마리 이상: 출격 중인 영웅이 없으면 rudolph → santa → dragon 순서로 자동 발동
+ if(!activeHero()&&(alive.some(e=>e.boss)||alive.length>=AUTO_SKILL_MIN_ENEMIES)){
+  for(const k of ['rudolph','santa','dragon'])if(autoSkillReady(k)){useSkill(k);return true}
+ }
+ return false;
+}
+function autoPlayTick(dt){
+ if(!autoMode||paused||!canPlay())return false;
+ const acted=autoEconomyTick()||autoSkillTick();
+ if(acted)autoIdle=0;else autoIdle++;
+ return acted;
+}
 function tick(dt){if(paused||!canPlay())return;
  // v29: hero cooldowns, hero-combo window, kill-combo timer & shatter text throttle run on real game time (paused stops)
  for(const k of COOLDOWN_KEYS){if(heroCd[k]>0){heroCd[k]=Math.max(0,heroCd[k]-dt);if(heroCd[k]===0&&(skills[k]||0)<1)skills[k]=Math.min(1,(skills[k]||0)+1)}}
  if(heroComboTimer>0)heroComboTimer=Math.max(0,heroComboTimer-dt);
  if(comboTimer>0){comboTimer=Math.max(0,comboTimer-dt);if(comboTimer===0)combo=0}
  if(shatterTextCd>0)shatterTextCd=Math.max(0,shatterTextCd-dt);
+ // v36: 전체 오토모드 — 0.55초마다 자동 건설·강화·스킬. 일시정지·결과 화면에서는 tick()이 먼저 빠져나가 멈춘다.
+ if(autoMode){autoTick-=dt;if(autoTick<=0){autoTick=AUTO_INTERVAL;autoPlayTick(dt)}}
  if(!active&&phase==='ready'&&autoTimer>0){autoTimer=Math.max(0,autoTimer-dt/speed);if(autoTimer===0){startWave();return}}elapsed+=dt;noticeTimer-=dt;if(noticeTimer<=0)notice=selectedCastle?'성채 강화 또는 선택 해제':selectedDeco?'바위·나무 제거 또는 선택 해제':selectedTile?'건설할 타워를 선택하세요':selectedTower?'타워 강화 또는 선택 해제':active?'전투 중 · 빈 타일을 눌러 타워 추가':wave===0?'빈 타일을 눌러 타워를 건설하세요':'전투 준비 · 타워를 정비하세요';freezeTimer=Math.max(0,freezeTimer-dt);if(active&&spawnQueue.length){spawnDelay-=dt;if(spawnDelay<=0){makeEnemy(spawnQueue.shift());spawnDelay=Math.max(.34,.75-wave*.025)}}
 screenShake.t=Math.max(0,screenShake.t-dt/speed);
 castleHitT=Math.max(0,castleHitT-dt/speed);castleFlashT=Math.max(0,castleFlashT-dt/speed);
@@ -1942,7 +2003,7 @@ canvas.addEventListener('pointerup',e=>{
  if(paused||!canPlay())return;const b=canvas.getBoundingClientRect(),vw=viewWidth(),vh=viewHeight(),scale=Math.min(b.width/vw,b.height/vh),offx=(b.width-vw*scale)/2,offy=(b.height-vh*scale)/2;
  clickViewTile((e.clientX-b.left-offx)/scale,(e.clientY-b.top-offy)/scale)
 });
-document.querySelectorAll('[data-tower]').forEach(b=>b.onclick=()=>{if(selectedTile){build(selectedTile,b.dataset.tower);return}const type=b.dataset.tower;selectedType=type;say(`${TYPES[type].name} · 빈 타일을 눌러 건설하세요`);sync()});$('castleSelect').onclick=selectCastle;const cancelBuildBtn=$('cancelBuild');if(cancelBuildBtn)cancelBuildBtn.onclick=()=>{selectedTile=null;say('건설을 취소했습니다');sync()};$('nextWave').onclick=startWave;$('speed').onclick=()=>{speed=speed===1?2:speed===2?3:1;try{localStorage.setItem('rune-bastion-speed',String(speed))}catch{};sync()};$('upgradeBtn').onclick=()=>{if(selectedCastle){upgradeCastle();return}if(selectedDeco){removeDeco(selectedDeco);return}let t=selectedTower;if(!t||t.level>=3)return;let price=costToUpgrade(t);if(gold<price)return;gold-=price;t.invested=towerInvested(t)+price;t.level++;fxSound('build',.28);say(`${TYPES[t.type].name} Lv.${t.level} 강화 완료`);sync()};$('sellTower').onclick=requestSellTower;$('closeUpgrade').onclick=()=>{selectedTower=null;selectedCastle=false;selectedDeco=null;sellConfirm=0;say('선택을 해제했습니다');sync()};for(const k of ['burst','freeze','santa','rudolph','dragon']){const b=$(k);if(b)b.onclick=()=>useSkill(k)}$('help').onclick=()=>{closeMenu();paused=true;$('helpOverlay').style.display='flex'};$('closeHelp').onclick=()=>{paused=false;$('helpOverlay').style.display='none'};$('historyBtn').onclick=()=>{closeMenu();paused=true;renderHistory();$('historyOverlay').style.display='flex'};$('closeHistory').onclick=()=>{paused=false;$('historyOverlay').style.display='none'};$('restart').onclick=()=>reset();$('resultPrimary').onclick=primaryResult;$('retry').onclick=()=>reset();$('endlessBtn').onclick=beginEndless;$('stagePickerBtn').onclick=openStagePicker;$('closeStagePicker').onclick=closeStagePicker;for(let i=0;i<MAPS.length;i++)$('stage'+i).onclick=()=>reset(i);$('share').onclick=async()=>{let text=buildShareText();try{if(navigator.share){await navigator.share({title:'룬의 성채',text});$('shareStatus').textContent=''}else if(navigator.clipboard){await navigator.clipboard.writeText(text);$('shareStatus').textContent='기록을 복사했습니다'}else{$('shareStatus').textContent=text}}catch{if(!navigator.share)$('shareStatus').textContent=text}};
+document.querySelectorAll('[data-tower]').forEach(b=>b.onclick=()=>{if(selectedTile){build(selectedTile,b.dataset.tower);return}const type=b.dataset.tower;selectedType=type;say(`${TYPES[type].name} · 빈 타일을 눌러 건설하세요`);sync()});$('castleSelect').onclick=selectCastle;const cancelBuildBtn=$('cancelBuild');if(cancelBuildBtn)cancelBuildBtn.onclick=()=>{selectedTile=null;say('건설을 취소했습니다');sync()};$('nextWave').onclick=startWave;$('autoBtn').onclick=toggleAutoMode;$('autoToggle').onclick=toggleAutoMode;$('speed').onclick=()=>{speed=speed===1?2:speed===2?3:1;try{localStorage.setItem('rune-bastion-speed',String(speed))}catch{};sync()};$('upgradeBtn').onclick=()=>{if(selectedCastle){upgradeCastle();return}if(selectedDeco){removeDeco(selectedDeco);return}upgradeTower(selectedTower)};$('sellTower').onclick=requestSellTower;$('closeUpgrade').onclick=()=>{selectedTower=null;selectedCastle=false;selectedDeco=null;sellConfirm=0;say('선택을 해제했습니다');sync()};for(const k of ['burst','freeze','santa','rudolph','dragon']){const b=$(k);if(b)b.onclick=()=>useSkill(k)}$('help').onclick=()=>{closeMenu();paused=true;$('helpOverlay').style.display='flex'};$('closeHelp').onclick=()=>{paused=false;$('helpOverlay').style.display='none'};$('historyBtn').onclick=()=>{closeMenu();paused=true;renderHistory();$('historyOverlay').style.display='flex'};$('closeHistory').onclick=()=>{paused=false;$('historyOverlay').style.display='none'};$('restart').onclick=()=>reset();$('resultPrimary').onclick=primaryResult;$('retry').onclick=()=>reset();$('endlessBtn').onclick=beginEndless;$('stagePickerBtn').onclick=openStagePicker;$('closeStagePicker').onclick=closeStagePicker;for(let i=0;i<MAPS.length;i++)$('stage'+i).onclick=()=>reset(i);$('share').onclick=async()=>{let text=buildShareText();try{if(navigator.share){await navigator.share({title:'룬의 성채',text});$('shareStatus').textContent=''}else if(navigator.clipboard){await navigator.clipboard.writeText(text);$('shareStatus').textContent='기록을 복사했습니다'}else{$('shareStatus').textContent=text}}catch{if(!navigator.share)$('shareStatus').textContent=text}};
 let uiTimer=0;function loop(time){let frame=Math.min(.05,Math.max(0,(time-(lastFrame||time))/1000));lastFrame=time;if(bossKillFx)advanceBossKill(frame);if(!paused){const ts=bossKillFx?bossKillTimeScale(bossKillFx.t):speed;let dt=frame*ts;while(dt>0){let step=Math.min(dt,.033);tick(step);dt-=step}}draw();uiTimer+=frame;if(uiTimer>.12){sync();uiTimer=0}requestAnimationFrame(loop)}
 function renderTowerPreviews(){if(typeof window==='undefined')return;const boardContext=ctx;for(const type of Object.keys(TYPES)){const preview=$('preview-'+type);if(!preview||!preview.getContext)continue;try{ctx=preview.getContext('2d');if(!ctx)continue;ctx.setTransform(2,0,0,2,0,0);ctx.clearRect(0,0,90,90);drawTower({tile:{x:45,y:75},type,level:1,aim:-.4})}catch{}finally{ctx=boardContext}}}
 const urlChallenge=parseChallenge(typeof location!=='undefined'?location.search:'');challengeScore=urlChallenge.score;challengeMap=urlChallenge.map;

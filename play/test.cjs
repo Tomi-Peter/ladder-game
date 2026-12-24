@@ -68,14 +68,14 @@ assert.equal(run('isChristmas(new Date(2026,11,23))'),false);assert.equal(run('i
  assert.ok(!html.includes('id="heal"')&&!/수리/.test(html),'heal skill button/label must be removed');
  assert.ok(!/['"]heal['"]/.test(fs.readFileSync('game.js','utf8')),'game.js must not reference a heal skill');
  const tb=html.slice(html.indexOf('id="combatToolbar"'),html.indexOf('</section>',html.indexOf('id="combatToolbar"')));
- assert.equal((tb.match(/<button/g)||[]).length,7,'combat toolbar must have exactly 7 buttons (전투 시작·배속·충격파·시간 정지·루돌프·산타·얼음 드래곤)');
- for(const id of ['nextWave','speed','burst','freeze','santa','rudolph','dragon'])assert.ok(tb.includes(`id="${id}"`),`missing toolbar button ${id}`);
+ assert.equal((tb.match(/<button/g)||[]).length,8,'combat toolbar must have exactly 8 buttons (전투 시작·배속·오토·충격파·시간 정지·루돌프·산타·얼음 드래곤)');
+ for(const id of ['nextWave','speed','autoBtn','burst','freeze','santa','rudolph','dragon'])assert.ok(tb.includes(`id="${id}"`),`missing toolbar button ${id}`);
  assert.ok(/id="santa"[^>]*hidden/.test(tb)&&/id="rudolph"[^>]*hidden/.test(tb));
  assert.ok(/id="dragon"[^>]*aria-label="[^"]*얼음 드래곤/.test(tb)&&!/id="dragon"[^>]*hidden/.test(tb),'dragon must be always visible (never hidden)');
  assert.ok(tb.includes('id="combatScroll"')||html.indexOf('id="combatScroll"')>html.indexOf('id="combatToolbar"'));
  assert.ok(/\.combat-toolbar\[data-mode=ready\][^{]*\{[^}]*display:none/.test(html)||/\[data-mode=ready\][^{]*\.skill\{display:none/.test(html),'ready state must hide speed/skill buttons');
  assert.ok(/\[data-mode=combat\][^{]*\.wave\{display:none/.test(html),'combat state must hide the wave button');
- assert.ok(html.includes('game.js?v=35'),'cache version must be v=34');
+ assert.ok(html.includes('game.js?v=36'),'cache version must be v=34');
  // v34 HUD: left group 성채·공격 | right group 골드·점수 (inline +% / ×N chips + 🔥 N연속 combo bar) + menu right
  const hl=html.slice(html.indexOf('class="hud-group hud-left"'),html.indexOf('class="hud-group hud-right"'));
  const hr=html.slice(html.indexOf('class="hud-group hud-right"'),html.indexOf('id="menuToggle"'));
@@ -535,8 +535,8 @@ console.log('PASS: collapsed HUD menu opens/closes and holds sound, music and he
  const html=fs.readFileSync('index.html','utf8');
  for(const m of ['og:type','og:title','og:description','og:url','og:image'])assert.ok(html.includes(`property="${m}"`),`missing meta ${m}`);
  for(const m of ['twitter:card','twitter:title','twitter:description','twitter:image'])assert.ok(html.includes(`name="${m}"`),`missing meta ${m}`);
- assert.ok(html.includes('content="https://tomi-peter.github.io/ladder-game/play/og-preview.png?v=35"'),'og:image must point to deployed og-preview.png with v=34 cache busting');
- assert.ok(html.includes('name="twitter:image" content="https://tomi-peter.github.io/ladder-game/play/og-preview.png?v=35"'),'twitter:image must use the same v=34 thumbnail URL');
+ assert.ok(html.includes('content="https://tomi-peter.github.io/ladder-game/play/og-preview.png?v=36"'),'og:image must point to deployed og-preview.png with v=34 cache busting');
+ assert.ok(html.includes('name="twitter:image" content="https://tomi-peter.github.io/ladder-game/play/og-preview.png?v=36"'),'twitter:image must use the same v=34 thumbnail URL');
  assert.ok(html.includes('content="summary_large_image"'));
  assert.ok(html.includes('산타·루돌프·얼음 드래곤'));
  assert.equal(run('challengeScore'),0);assert.equal(run('challengeMap'),null);assert.equal(run('$("challengeTag").hidden'),true);
@@ -973,7 +973,7 @@ console.log('PASS: collapsed HUD menu opens/closes and holds sound, music and he
 // --- v25: 3D tower aim flip, big luminous arrow, tamed walk cycles, Rudolph glide, breath.png burst VFX, cache v=25 ---
 {
  const html=fs.readFileSync('index.html','utf8'),js=fs.readFileSync('game.js','utf8');
- assert.ok(html.includes('game.js?v=35'),'index.html loads game.js?v=35');
+ assert.ok(html.includes('game.js?v=36'),'index.html loads game.js?v=36');
  assert.equal(run('SPRITE_VERSION'),28);assert.equal(run('SPRITE_QUERY'),'?v=28');
  assert.equal(run('SPRITE_PATHS.breath'),'./sprites/breath.png');assert.equal(Object.keys(run('SPRITE_PATHS')).length,50,'50 sprites incl. breath.png + 7 frame-B + 24 frame-F walk sprites + slash');
  assert.ok(fs.existsSync('sprites/breath.png')&&fs.statSync('sprites/breath.png').size>20000,'breath.png present');
@@ -1073,7 +1073,7 @@ console.log('PASS: collapsed HUD menu opens/closes and holds sound, music and he
 // --- v26: 7 frame-B walk sprites, boss-kill slow-mo zoom finisher, on-screen 3rd dragon burst (version bumped to v27 in v27) ---
 {
  const html=fs.readFileSync('index.html','utf8'),js=fs.readFileSync('game.js','utf8');
- assert.ok(html.includes('game.js?v=35'),'index.html loads game.js?v=35');
+ assert.ok(html.includes('game.js?v=36'),'index.html loads game.js?v=36');
  assert.equal(run('SPRITE_VERSION'),28);assert.equal(run('SPRITE_QUERY'),'?v=28');
  const table=run('SPRITE_PATHS');
  assert.equal(Object.keys(table).length,50,'50 sprites in SPRITE_PATHS (18 + 7 frame-B + 24 frame-F + slash)');
@@ -1202,7 +1202,7 @@ console.log('PASS: collapsed HUD menu opens/closes and holds sound, music and he
 // --- v27: 6 walkers × 4-frame full walk cycles (f0→f1→f2→f3), JAEYEONG84 boss stays 2-frame, cache v=27 ---
 {
  const html=fs.readFileSync('index.html','utf8'),js=fs.readFileSync('game.js','utf8');
- assert.ok(html.includes('game.js?v=35'),'index.html loads game.js?v=35');
+ assert.ok(html.includes('game.js?v=36'),'index.html loads game.js?v=36');
  assert.equal(run('SPRITE_VERSION'),28);assert.equal(run('SPRITE_QUERY'),'?v=28');
  const table=run('SPRITE_PATHS');
  assert.equal(Object.keys(table).length,50,'50 sprites in SPRITE_PATHS (18 base + 7 frame-B + 24 frame-F + slash)');
@@ -1301,7 +1301,7 @@ console.log('PASS: collapsed HUD menu opens/closes and holds sound, music and he
 // --- v28: Rudolph slash.png X-slash VFX + 쌍단검 난무! flurry, facing fix, comic boss KO, cache v=28 ---
 {
  const html=fs.readFileSync('index.html','utf8'),js=fs.readFileSync('game.js','utf8');
- assert.ok(html.includes('game.js?v=35'),'index.html loads game.js?v=35');
+ assert.ok(html.includes('game.js?v=36'),'index.html loads game.js?v=36');
  assert.equal(run('SPRITE_VERSION'),28);assert.equal(run('SPRITE_QUERY'),'?v=28');
  const table=run('SPRITE_PATHS');
  assert.equal(Object.keys(table).length,50,'50 sprites in SPRITE_PATHS (incl. slash.png)');
@@ -1405,7 +1405,7 @@ console.log('PASS: collapsed HUD menu opens/closes and holds sound, music and he
 // Rudolph's 3 rotating signature skills, readable top-layer skill/combo text, nearest-hex tile picking, cache v=29 ---
 {
  const html=fs.readFileSync('index.html','utf8'),js=fs.readFileSync('game.js','utf8');
- assert.ok(html.includes('game.js?v=35'),'index.html loads game.js?v=35');
+ assert.ok(html.includes('game.js?v=36'),'index.html loads game.js?v=36');
 
  // 1) hero cooldown table, first use ready, cooldown start, gauge/seconds badge, pause, auto recharge, cap 1
  assert.deepEqual(JSON.parse(run('JSON.stringify(HERO_COOLDOWN)')),{burst:60,freeze:60,rudolph:30,santa:45,dragon:60},'burst 60s / freeze 60s / rudolph 30s / santa 45s / dragon 60s');
@@ -1727,7 +1727,7 @@ console.log('PASS: collapsed HUD menu opens/closes and holds sound, music and he
 // --- v30: hex-tile range (hexDist), per-tile range highlight, map best + 5-stage total best, cache v=30 ---
 {
  const html=fs.readFileSync('index.html','utf8'),js=fs.readFileSync('game.js','utf8');
- assert.ok(html.includes('game.js?v=35'),'index.html loads game.js?v=35');
+ assert.ok(html.includes('game.js?v=36'),'index.html loads game.js?v=36');
 
  // 1) hexDist — axial hex distance on the odd-q offset grid (tile objects or [c,r] pairs)
  run('reset(0)');
@@ -1919,7 +1919,7 @@ console.log('PASS: collapsed HUD menu opens/closes and holds sound, music and he
 // burst/freeze 60s cooldowns, combo badge top-centre, tower range -1 tile + strong range highlight, enemy path flow, cache v=31 ---
 {
  const html=fs.readFileSync('index.html','utf8'),js=fs.readFileSync('game.js','utf8');
- assert.ok(html.includes('game.js?v=35'),'index.html loads game.js?v=35');
+ assert.ok(html.includes('game.js?v=36'),'index.html loads game.js?v=36');
 
  // 1) hero active lock — only one hero on the field; other hero buttons show data-busy="1" and click answers with the waiting message (no cooldown/charge spent)
  assert.ok(js.includes('function activeHero()')&&js.includes("say('다른 영웅 출격 중 · 잠시 후 사용',1.6)"),'activeHero() guard + waiting status text');
@@ -2026,7 +2026,7 @@ console.log('PASS: collapsed HUD menu opens/closes and holds sound, music and he
 // HERO COMBO! +1,000/+35G, wave clear +300×wave, perfect wave +500 (waveHit), stage clear hp×250, badge subtitle, cache v=32 ---
 {
  const html=fs.readFileSync('index.html','utf8'),js=fs.readFileSync('game.js','utf8');
- assert.ok(html.includes('game.js?v=35'),'index.html loads game.js?v=35');
+ assert.ok(html.includes('game.js?v=36'),'index.html loads game.js?v=36');
  assert.ok(html.includes('<em class="mult-chip gold-chip" id="goldChip" hidden></em>')&&html.includes('<em class="mult-chip score-chip" id="scoreChip" hidden></em>'),'v34: inline multiplier chips on gold (+N%) and score (×N)');
  assert.ok(html.includes('<b id="comboCount">🔥 3연속</b>'),'v34: short 🔥 N연속 combo label');
  assert.ok(js.includes('KILL_SCORE={grunt:100,runner:120,tank:250,boss:2000}')&&js.includes('WAVE_CLEAR_SCORE=300,PERFECT_WAVE_SCORE=500,STAGE_HP_SCORE=250'),'v32 score/gold constants');
@@ -2099,7 +2099,7 @@ console.log('PASS: collapsed HUD menu opens/closes and holds sound, music and he
 // skill bar order 루돌프 → 산타 → 드래곤, combo badge moved inside #scoreBox, cache v=33 ---
 {
  const html=fs.readFileSync('index.html','utf8'),js=fs.readFileSync('game.js','utf8');
- assert.ok(html.includes('game.js?v=35'),'index.html loads game.js?v=35');
+ assert.ok(html.includes('game.js?v=36'),'index.html loads game.js?v=36');
  assert.ok(!html.includes('game.js?v=33'),'old v=33 cache string removed');
 
  // 1) clean road separation — no moving arrows / flowing dashes / centre line; road colour contrast + pale road edge
@@ -2219,8 +2219,8 @@ console.log('PASS: collapsed HUD menu opens/closes and holds sound, music and he
 // HUD 성채·공격 | 골드·점수 groups with +N% / ×N combo chips + 🔥 N연속 bar, skill reuse +10% cost, new OG thumbnail ?v=34 ---
 {
  const html=fs.readFileSync('index.html','utf8'),js=fs.readFileSync('game.js','utf8');
- assert.ok(html.includes('game.js?v=35'),'index.html loads game.js?v=35');
- assert.ok(html.includes('og:image" content="https://tomi-peter.github.io/ladder-game/play/og-preview.png?v=35"')&&html.includes('twitter:image" content="https://tomi-peter.github.io/ladder-game/play/og-preview.png?v=35"'),'v34: og:image + twitter:image cache-busted to ?v=34');
+ assert.ok(html.includes('game.js?v=36'),'index.html loads game.js?v=36');
+ assert.ok(html.includes('og:image" content="https://tomi-peter.github.io/ladder-game/play/og-preview.png?v=36"')&&html.includes('twitter:image" content="https://tomi-peter.github.io/ladder-game/play/og-preview.png?v=36"'),'v34: og:image + twitter:image cache-busted to ?v=34');
  const og=fs.readFileSync('og-preview.png');assert.equal(og.readUInt32BE(16),1200);assert.equal(og.readUInt32BE(20),630);assert.ok(og.length>150000,'v34: og-preview.png is a fresh 1200×630 thumbnail');
 
  // 1) Rudolph 3 signature skills — 1.8× flurry slash + platinum flash + 4 afterimages, comet rush beam + star burst per pierced enemy, 180px whirl + 3 slash bursts
@@ -2413,9 +2413,9 @@ console.log('PASS: collapsed HUD menu opens/closes and holds sound, music and he
 // #notice status line keeps the skill name highlight, all VFX/spark/shard/damage logic untouched, cache v=35 ---
 {
  const html=fs.readFileSync('index.html','utf8'),js=fs.readFileSync('game.js','utf8');
- assert.ok(html.includes('game.js?v=35'),'v35: index.html loads game.js?v=35');
+ assert.ok(html.includes('game.js?v=36'),'v35: index.html loads game.js?v=36');
  assert.ok(!html.includes('v=34'),'v35: no v=34 cache reference left in index.html');
- assert.ok(html.includes('og:image" content="https://tomi-peter.github.io/ladder-game/play/og-preview.png?v=35"')&&html.includes('twitter:image" content="https://tomi-peter.github.io/ladder-game/play/og-preview.png?v=35"'),'v35: og:image + twitter:image cache-busted to ?v=35');
+ assert.ok(html.includes('og:image" content="https://tomi-peter.github.io/ladder-game/play/og-preview.png?v=36"')&&html.includes('twitter:image" content="https://tomi-peter.github.io/ladder-game/play/og-preview.png?v=36"'),'v35: og:image + twitter:image cache-busted to ?v=35');
  // 1) drawSkillText / drawFlurryText make zero canvas calls for every skill name (pill is gone)
  const sc=[];const sctx=new Proxy({},{get(t,k){if(typeof k!=='string')return undefined;if(k in t)return t[k];return(...a)=>{sc.push([k,...a])}},set(t,k,v){t[k]=v;sc.push(['set:'+k,v]);return true}});
  const savedCtx=run('ctx');sandbox.__savedCtx=savedCtx;sandbox.__v35ctx=sctx;run('ctx=__v35ctx');
@@ -2455,6 +2455,166 @@ console.log('PASS: collapsed HUD menu opens/closes and holds sound, music and he
  // 4) HERO COMBO! still awards score/gold + gold #notice highlight (only the pill is gone)
  run("reset(0);christmasEnabled=true;startWave();spawnQueue=[];makeEnemy('tank');enemies[0].hp=1e7;enemies[0].maxHP=1e7;gold=100000;useSkill('rudolph');rudolphEvent=null;heroCd.rudolph=0;skills.rudolph=1;skills.santa=1;useSkill('santa')");
  assert.ok(run('notice').startsWith('HERO COMBO!'),'v35: HERO COMBO! #notice kept');assert.equal(run('$("notice").dataset.hot'),'1');assert.ok(run('score>=1000&&gold>=35'),'v35: HERO COMBO! score/gold reward kept');
- console.log('PASS v35-1: on-map skill name pill removed — drawSkillText/drawFlurryText draw nothing (zero canvas calls); Rudolph 쌍단검 난무!/붉은 코 돌진!/회오리 참격! VFX (rings, crimson comet beam + star sparks, 180px 3-ring whirl + 3 slash bursts, slash.png) and #notice hot highlight + HERO COMBO! reward all kept; cache game.js?v=35');
+ console.log('PASS v35-1: on-map skill name pill removed — drawSkillText/drawFlurryText draw nothing (zero canvas calls); Rudolph 쌍단검 난무!/붉은 코 돌진!/회오리 참격! VFX (rings, crimson comet beam + star sparks, 180px 3-ring whirl + 3 slash bursts, slash.png) and #notice hot highlight + HERO COMBO! reward all kept; cache game.js?v=36');
  console.log('PASS v35-2: red wave countdown badge names the wave — 웨이브 3 · 3초 후 → 웨이브 3 · 2초 후 → 웨이브 3 · 1초 후 (wave+1, 24px bold red plate unchanged, centered on the gate line); status line 다음 공격까지 N초 후 unchanged');
+}
+
+// --- v36: 전체 오토모드 (🤖 ON/OFF 토글, 빈 명당 자동 건설, 타워 4기+ 자동 강화, 보스·적 밀림 자동 스킬, OFF 시 미작동) ---
+{
+ const html=fs.readFileSync('index.html','utf8');
+ assert.ok(html.includes('game.js?v=36'),'v36: index.html loads game.js?v=36');
+ assert.ok(!html.includes('v=35'),'v36: no v=35 cache reference left in index.html');
+ assert.ok(html.includes('og:image" content="https://tomi-peter.github.io/ladder-game/play/og-preview.png?v=36"')&&html.includes('twitter:image" content="https://tomi-peter.github.io/ladder-game/play/og-preview.png?v=36"'),'v36: og:image + twitter:image cache-busted to ?v=36');
+ // 1) toggle UI — ⋯ menu `🤖 전체 오토모드: ON/OFF` + slim 오토 button next to 배속, data-auto glow (map height 0px: toolbar/menu only)
+ const tb=html.slice(html.indexOf('id="combatToolbar"'),html.indexOf('</section>',html.indexOf('id="combatToolbar"')));
+ assert.ok(/id="speed"[\s\S]{0,240}?id="autoBtn"/.test(tb),'v36: 오토 button sits right next to 배속 in the combat bar');
+ assert.ok(/id="autoBtn"[^>]*aria-pressed="false"[^>]*data-auto="0"/.test(tb),'v36: 오토 button starts OFF (data-auto="0")');
+ assert.ok(tb.includes('<small>오토</small>'),'v36: slim button label is 오토');
+ const mp=html.slice(html.indexOf('id="menuPop"'),html.indexOf('</nav>',html.indexOf('id="menuPop"')));
+ assert.ok(mp.includes('id="autoToggle"')&&mp.includes('🤖')&&mp.includes('전체 오토모드: OFF'),'v36: ⋯ menu has the 🤖 전체 오토모드 toggle');
+ assert.ok(html.includes('.combat-toolbar .auto[data-auto="1"]{')&&html.includes('@keyframes autoGlow'),'v36: data-auto="1" gold/cyan glow CSS exists');
+ assert.ok(html.includes('.combat-toolbar[data-mode=ready] .combat-scroll .auto{flex:0 0 54px;width:54px}')&&html.includes('.combat-toolbar[data-mode=combat] .combat-scroll .auto{flex:0 0 46px;width:46px}'),'v36: auto button fits both ready & combat bars at the same fixed 44px height');
+ assert.ok(/\.combat-toolbar button\{height:44px/.test(html),'v36: toolbar button height unchanged (44px)');
+ // 2) default OFF, bar button & menu button toggle together, nothing saved to localStorage
+ run('reset(0);autoMode=false;sync()');
+ assert.equal(run('autoMode'),false,'v36: auto mode default OFF');
+ assert.equal(run('$("autoBtn").dataset.auto'),'0');assert.equal(run('$("autoMenuLabel").textContent'),'전체 오토모드: OFF');
+ run('$("autoBtn").onclick()');
+ assert.equal(run('autoMode'),true);assert.equal(run('$("autoBtn").dataset.auto'),'1');assert.equal(run('$("autoMenuLabel").textContent'),'전체 오토모드: ON');
+ assert.ok(!Object.keys(store).some(k=>/auto/i.test(k)),'v36: auto mode is never saved to localStorage');
+ run('$("autoToggle").onclick()');
+ assert.equal(run('autoMode'),false);assert.equal(run('$("autoBtn").dataset.auto'),'0');assert.equal(run('$("autoMenuLabel").textContent'),'전체 오토모드: OFF');
+ // 3) OFF → tick() and autoPlayTick() do nothing (no build / upgrade / skill)
+ run('reset(0);christmasEnabled=true;autoMode=false;gold=10000;startWave();spawnQueue=[];enemies=[];makeEnemy("tank");enemies[0].hp=1e9;enemies[0].maxHP=1e9;sync()');
+ assert.equal(run('autoPlayTick()'),false,'v36: OFF → autoPlayTick returns false');
+ run('for(let i=0;i<40;i++)tick(.1)');
+ assert.equal(run('towers.length'),0,'v36: OFF → auto never builds');
+ assert.equal(run('enemies[0].hp'),1e9,'v36: OFF → auto never attacks with skills');
+ assert.equal(run('skills.freeze'),1);assert.equal(run('skills.burst'),1);assert.equal(run('skills.dragon'),1);assert.equal(run('skills.rudolph'),1);assert.equal(run('skills.santa'),1);
+ assert.equal(run('heroCd.rudolph'),0);assert.equal(run('heroCd.freeze'),0);
+ // paused / result screen → auto stays still
+ run('reset(0);autoMode=true;autoTick=0;autoIdle=0;paused=true;gold=1000;tick(.6)');
+ assert.equal(run('towers.length'),0,'v36: paused → tick() stops auto');
+ run('reset(0);autoMode=true;autoTick=0;phase="over";resultKind="win";gold=1000;tick(.6);autoPlayTick()');
+ assert.equal(run('towers.length'),0,'v36: result screen → auto does not act');
+ // 4) auto build — best roadCoverage tile (명당) + balanced arrow → frost → cannon → sniper cycle
+ run('christmasEnabled=false;reset(0);autoMode=true;gold=180;autoTick=999;autoIdle=0');
+ const exp=run('(()=>{const c={arrow:0,frost:0,cannon:0,sniper:0};let bt="arrow";for(const t of ["arrow","frost","cannon","sniper"])if(c[t]<c[bt])bt=t;let best=null,bc=-1;for(const t of tiles){if(t.road||t.deco)continue;const cv=roadCoverage(t,bt);if(cv>bc){bc=cv;best=t}}return {type:bt,k:best.k,cov:bc,max:Math.max(...tiles.filter(t=>!t.road&&!t.deco).map(t=>roadCoverage(t,bt)))}})()');
+ assert.equal(exp.type,'arrow');
+ assert.ok(exp.cov>=1&&exp.cov===exp.max,'v36: expected best spot has the maximum road coverage');
+ run('autoPlayTick()');
+ assert.equal(run('towers.length'),1,'v36: auto builds its first tower');
+ assert.equal(run('towers[0].type'),'arrow');
+ assert.equal(run('towers[0].tile.k'),exp.k,'v36: auto picks the tile with the highest roadCoverage (명당)');
+ assert.equal(run('gold'),135,'v36: auto build pays the normal 45G cost');
+ assert.ok(run('towers.every(t=>!t.tile.road&&!t.tile.deco)'),'v36: towers only on empty non-road tiles');
+ run('gold=100000');
+ for(let i=0;i<3;i++)run('autoPlayTick()');
+ assert.deepEqual(JSON.parse(run('JSON.stringify(towers.map(t=>t.type))')),['arrow','frost','cannon','sniper'],'v36: balanced cycle arrow → frost → cannon → sniper');
+ assert.equal(new Set(run('towers.map(t=>t.tile.k)')).size,4,'v36: auto never stacks two towers on one tile');
+ // every tower was placed on the best still-empty spot for its type at that moment (coverage check)
+ assert.ok(run('towers.every(t=>towers.filter(w=>w.tile===t.tile).length===1)'));
+ // all towers maxed → auto starts the next balanced tower (arrow again)
+ run('for(const t of towers)t.level=3;gold=100000;autoPlayTick()');
+ assert.deepEqual(JSON.parse(run('JSON.stringify(towers.map(t=>t.type))')),['arrow','frost','cannon','sniper','arrow'],'v36: once all towers are Lv.3, auto builds the next balanced tower');
+ // 5) auto start: wave 0 ready → builds what gold allows, then starts the first wave by itself
+ run('christmasEnabled=true;reset(0);autoMode=true;autoTick=0;autoIdle=0;gold=180;sync()');
+ assert.equal(run('wave'),0);assert.equal(run('phase'),'ready');
+ run('tick(.01)');assert.equal(run('towers.length'),1);assert.equal(run('towers[0].type'),'arrow');assert.equal(run('phase'),'ready');
+ run('tick(.6)');assert.equal(run('towers.length'),2);assert.equal(run('towers[1].type'),'frost');assert.equal(run('phase'),'ready');
+ run('tick(.6)');assert.equal(run('phase'),'ready','v36: nothing left to build → waits one idle beat');
+ run('tick(.6)');
+ assert.equal(run('wave'),1,'v36: auto starts the first wave after building what it can');
+ assert.equal(run('active'),true);assert.equal(run('phase'),'combat');
+ // 6) auto upgrade — 4+ towers: castle when HP low or wave 4+, otherwise the lowest-level main tower
+ run('christmasEnabled=false;reset(0);autoMode=true;gold=100000;autoTick=999;autoIdle=0');
+ for(let i=0;i<4;i++)run('autoPlayTick()');
+ assert.equal(run('towers.length'),4);
+ run('gold=1000;wave=1;hp=20;castleLevel=1;autoPlayTick()');
+ assert.equal(run('castleLevel'),1,'v36: full HP before wave 4 → castle waits');
+ assert.equal(run('towers.filter(t=>t.level===2).length'),1,'v36: 4+ towers → auto upgrades the lowest-level main tower');
+ assert.equal(run('towers.find(t=>t.level===2).type'),'sniper','v36: tie-break picks the highest-damage main tower (sniper)');
+ assert.equal(run('gold'),890,'v36: sniper Lv.1→2 upgrade costs 110G');
+ run('autoPlayTick()');
+ assert.equal(run('towers.find(t=>t.type==="cannon").level'),2,'v36: next lowest-level main tower (cannon) goes to Lv.2');
+ assert.equal(run('gold'),890-Math.floor(75*1.1),'v36: cannon Lv.1→2 upgrade costs 82G');
+ run('hp=5;gold=1000;autoPlayTick()');
+ assert.equal(run('castleLevel'),2,'v36: HP low → castle upgrade comes first');
+ assert.equal(run('hp'),13);assert.equal(run('gold'),910,'v36: castle Lv.2 costs 90G');
+ run('christmasEnabled=false;reset(0);autoMode=true;gold=100000;autoTick=999;autoIdle=0');
+ for(let i=0;i<4;i++)run('autoPlayTick()');
+ run('gold=1000;hp=20;wave=4;castleLevel=1;autoPlayTick()');
+ assert.equal(run('castleLevel'),2,'v36: wave 4+ → castle upgrade');
+ assert.equal(run('gold'),910);
+ assert.equal(run('towers.every(t=>t.level===1)'),true,'v36: castle went first, no tower upgrade this tick');
+ // prime spots dwindling → upgrade instead of building junk (with only 1 buildable tile left)
+ run('christmasEnabled=false;reset(0);autoMode=true;gold=1000;autoTick=999;autoIdle=0');
+ run('(()=>{for(let k=0;k<40;k++){reset(0);if(autoPrimeSpots()>=2)break}const cand=emptyBuildTiles();let best=cand[0],bc=-1;for(const t of cand){const c=roadCoverage(t,"arrow");if(c>bc){bc=c;best=t}}for(const t of cand)if(t!==best)t.deco="trees";globalThis.__only=best.k})()');
+ assert.equal(run('autoPrimeSpots()'),1);
+ run('autoPlayTick()');
+ assert.equal(run('towers.length'),1,'v36: fills the last prime spot first');
+ assert.equal(run('towers[0].tile.k'),run('__only'));
+ run('autoPlayTick()');
+ assert.equal(run('towers.length'),1,'v36: no prime spots left → no junk tower on a bad tile');
+ assert.equal(run('towers[0].level'),2,'v36: prime spots dwindled → auto upgrades instead');
+ // 7) auto skills — boss or 5+ enemies: rudolph → santa → dragon one at a time (hero lock respected)
+ run('christmasEnabled=true;reset(0);autoMode=true;gold=10000;autoTick=999;autoIdle=0;startWave();spawnQueue=[];enemies=[];for(const t of tiles)if(!t.road&&!t.deco)t.deco="trees";sync()');
+ for(let i=0;i<5;i++)run('(()=>{makeEnemy("tank");const e=enemies.at(-1);e.hp=1e9;e.maxHP=1e9})()');
+ assert.equal(run('enemies.length'),5);assert.ok(run('enemyPathRatio(enemies[0])<.75'));
+ run('autoPlayTick()');
+ assert.equal(run('skills.rudolph'),0,'v36: 5+ enemies → rudolph auto fires first');
+ run('autoPlayTick()');
+ assert.equal(run('skills.santa'),1,'v36: while rudolph is still on the field no second hero fires');
+ run('rudolphEvent=null;autoPlayTick()');
+ assert.equal(run('skills.santa'),0,'v36: after rudolph leaves → santa');
+ assert.ok(run('santaEvent!==null'));
+ run('santaEvent=null;autoPlayTick()');
+ assert.equal(run('skills.dragon'),0,'v36: next → dragon');assert.ok(run('dragonEvent!==null'));
+ run('dragonEvent=null;gold=0;autoPlayTick()');
+ assert.equal(run('skills.freeze'),1);assert.equal(run('skills.burst'),1,'v36: no gold → no further skill');
+ // boss alone triggers the hero auto skill
+ run('christmasEnabled=true;reset(0);autoMode=true;gold=10000;autoTick=999;autoIdle=0;startWave();spawnQueue=[];enemies=[];for(const t of tiles)if(!t.road&&!t.deco)t.deco="trees";makeEnemy("boss");enemies[0].hp=1e9;enemies[0].maxHP=1e9;sync()');
+ run('autoPlayTick()');
+ assert.equal(run('skills.rudolph'),0,'v36: boss present → hero auto skill fires');
+ assert.ok(run('rudolphEvent!==null'));
+ // a couple of enemies far from the castle → no skill wasted
+ run('christmasEnabled=true;reset(0);autoMode=true;gold=10000;autoTick=999;autoIdle=0;startWave();spawnQueue=[];enemies=[];for(const t of tiles)if(!t.road&&!t.deco)t.deco="trees";makeEnemy("grunt");makeEnemy("grunt");enemies.forEach(e=>e.hp=1e9);sync()');
+ assert.equal(run('autoPlayTick()'),false,'v36: few enemies far away → nothing to spend skills on');
+ assert.equal(run('skills.rudolph'),1);assert.equal(run('skills.santa'),1);assert.equal(run('skills.dragon'),1);assert.equal(run('skills.freeze'),1);assert.equal(run('skills.burst'),1);
+ // enemies pushed to the last 25% of the path → freeze first, then burst
+ run('christmasEnabled=false;reset(0);autoMode=true;gold=10000;autoTick=999;autoIdle=0;startWave();spawnQueue=[];enemies=[];for(const t of tiles)if(!t.road&&!t.deco)t.deco="trees";makeEnemy("grunt");(()=>{const e=enemies[0];e.hp=1e9;e.maxHP=1e9;e.segment=path.length-2;const a=path[e.segment],b=path[e.segment+1];e.progress=Math.hypot(b.x-a.x,b.y-a.y)*.9;e.x=b.x;e.y=b.y})();sync()');
+ assert.ok(run('enemyPathRatio(enemies[0])>=.75'));
+ run('autoPlayTick()');
+ assert.equal(run('skills.freeze'),0,'v36: enemy near the castle → freeze first');
+ assert.equal(run('freezeTimer'),5);assert.equal(run('skills.burst'),1);
+ run('autoPlayTick()');
+ assert.equal(run('skills.burst'),0,'v36: freeze cooling → burst next');
+ run('const g3=gold;autoPlayTick()');
+ assert.equal(run('gold'),run('g3'),'v36: both on cooldown → no gold spent');
+ // no christmas → dragon is the only hero available for 5+ enemies
+ run('christmasEnabled=false;reset(0);autoMode=true;gold=10000;autoTick=999;autoIdle=0;startWave();spawnQueue=[];enemies=[];for(const t of tiles)if(!t.road&&!t.deco)t.deco="trees";for(let i=0;i<5;i++){makeEnemy("grunt");enemies.at(-1).hp=1e9}sync()');
+ run('autoPlayTick()');
+ assert.equal(run('skills.dragon'),0,'v36: outside christmas → dragon auto fires');assert.equal(run('skills.rudolph'),0);assert.equal(run('skills.santa'),0);
+ // 8) manual build / upgrade / sell / skill clicks still work 100% while auto is ON
+ run('christmasEnabled=true;reset(0);autoMode=true;gold=1000;autoTick=999;autoIdle=0');
+ run('selectTile(emptyBuildTiles()[0]);document.querySelectorAll("[data-tower]")[2].onclick()');
+ assert.equal(run('towers.length'),1,'v36: manual build works with auto ON');assert.equal(run('towers[0].type'),'frost');assert.equal(run('gold'),935);
+ run('selectTile(towers[0].tile);$("upgradeBtn").onclick()');
+ assert.equal(run('towers[0].level'),2,'v36: manual upgrade works with auto ON');assert.equal(run('gold'),864);
+ run('selectTile(towers[0].tile);$("sellTower").onclick();$("sellTower").onclick()');
+ assert.equal(run('towers.length'),0,'v36: manual sell works with auto ON');assert.equal(run('gold'),864+Math.floor((65+71)*.7));
+ run('startWave();spawnQueue=[];enemies=[];makeEnemy("tank");enemies[0].hp=1e9;enemies[0].maxHP=1e9;gold=1000;$("burst").onclick()');
+ assert.equal(run('skills.burst'),0,'v36: manual skill click works with auto ON');
+ run('gold=10000;makeEnemy("tank");enemies.forEach(e=>e.hp=1e9);$("rudolph").onclick()');
+ assert.ok(run('rudolphEvent!==null'),'v36: manual hero click works with auto ON');
+ // 9) end-to-end: auto ON plays through the first waves on its own
+ run('christmasEnabled=true;reset(0);autoMode=true;autoTick=0;autoIdle=0;speed=1;sync()');
+ run('for(let i=0;i<9000&&wave<3;i++)tick(.033)');
+ assert.ok(run('wave')>=2,'v36: auto starts and clears waves on its own');
+ assert.ok(run('kills')>0,'v36: auto towers kill enemies');
+ assert.ok(run('towers.length')>=2,'v36: auto builds towers as gold comes in');
+ assert.ok(run('hp')>0,'v36: castle survives the first waves under auto');
+ run('autoMode=false;sync();speed=1');
+ console.log('PASS v36-1: 전체 오토모드 — ⋯ 메뉴 🤖 전체 오토모드: ON/OFF + 전투 바 슬림 오토 버튼(배속 옆, data-auto="1" 금빛/시안 발광, 44px 고정·맵 높이 0px), 기본 OFF·localStorage 미저장, 일시정지/결과 화면 정지');
+ console.log('PASS v36-2: 오토 AI — roadCoverage 최고 명당에 균형 사이클(arrow→frost→cannon→sniper→arrow) 자동 건설, 웨이브 0에서 건설 후 자동 시작, 타워 4기+(또는 빈 명당 ≤1)에서 성채(HP 60% 이하·웨이브 4+)/최저 레벨 주력 타워 자동 강화, 보스·5마리 이상 rudolph→santa→dragon 순차(영웅 락 준수), 성채 근처 75% 이상 freeze→burst, OFF 시 미작동, 오토 ON 중 수동 건설·강화·판매·스킬 정상 동작');
 }
