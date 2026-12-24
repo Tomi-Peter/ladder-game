@@ -36,7 +36,7 @@ const castleMaxHP=()=>MAX_HP+(castleLevel-1)*8;
 const castleUpgradeCost=()=>castleLevel===1?90:145;
 const survivingHP=()=>Math.round(hp/castleMaxHP()*MAX_HP);
 const isChristmas=(date=new Date())=>date.getMonth()===11&&date.getDate()>=24;
-let christmasEnabled=isChristmas(),santaEvent=null,rudolphEvent=null,dragonEvent=null,sellConfirm=0;
+let christmasEnabled=isChristmas(),santaEvent=null,rudolphEvent=null,dragonEvent=null,sellConfirm=0,bossKillFx=null;
 let challengeScore=0,challengeMap=null;
 function parseChallenge(search){const out={score:0,map:null};if(!search)return out;for(const part of String(search).replace(/^\?/,'').split('&')){const [k,v='']=part.split('=');const val=Number(decodeURIComponent(v));if(k==='s'&&Number.isFinite(val)&&val>0)out.score=Math.floor(val);if(k==='m'&&v!==''&&Number.isInteger(val)&&val>=0&&val<MAPS.length)out.map=val}return out}
 function shareUrl(){const web=typeof location!=='undefined'&&location.origin&&location.pathname&&(!location.protocol||/^https?:$/.test(location.protocol));const base=web?location.origin+location.pathname:'https://tomi-peter.github.io/ladder-game/play/';return `${base}?s=${Math.round(score)}&m=${mapIndex}`}
@@ -45,11 +45,12 @@ function updateToolbarFade(){const sc=$('combatScroll'),tb=$('combatToolbar');if
 let best=0;try{best=Number(localStorage.getItem('rune-bastion-best')||0)||0}catch{}
 try{speed=Math.min(3,Math.max(1,Number(localStorage.getItem('rune-bastion-speed'))||1))}catch{}
 const fmt=n=>Math.floor(n).toLocaleString('ko-KR');
-// ── v24: 3D sprite atlas (17 sprites: enemies, 3 bosses, castle, dragon, heroes, 4 towers + map props trees/rock/gate).
+// ── v24: 3D sprite atlas (25 sprites: enemies, 3 bosses, castle, dragon, heroes, 4 towers + map props trees/rock/gate).
+// v26: 7 opposite-foot walk frames (frame B) for every walker — grunt/runner/tank/boss/boss-golem/boss-lich/rudolph.
 // Browser-only preloading; every renderer keeps its canvas art as an automatic fallback
 // when an image is missing, still loading, offline or running under Node (test.cjs).
-const SPRITE_VERSION=25,SPRITE_QUERY='?v='+SPRITE_VERSION;
-const SPRITE_PATHS={grunt:'./sprites/grunt.png',runner:'./sprites/runner.png',tank:'./sprites/tank.png',boss:'./sprites/boss.png','boss-golem':'./sprites/boss-golem.png','boss-lich':'./sprites/boss-lich.png',castle:'./sprites/castle.png',dragon:'./sprites/dragon.png',breath:'./sprites/breath.png',santa:'./sprites/santa.png',rudolph:'./sprites/rudolph.png','tower-arrow':'./sprites/tower-archer.png','tower-cannon':'./sprites/tower-cannon.png','tower-frost':'./sprites/tower-frost.png','tower-sniper':'./sprites/tower-sniper.png',trees:'./sprites/trees.png',rock:'./sprites/rock.png',gate:'./sprites/gate.png'};
+const SPRITE_VERSION=26,SPRITE_QUERY='?v='+SPRITE_VERSION;
+const SPRITE_PATHS={grunt:'./sprites/grunt.png',runner:'./sprites/runner.png',tank:'./sprites/tank.png',boss:'./sprites/boss.png','boss-golem':'./sprites/boss-golem.png','boss-lich':'./sprites/boss-lich.png',castle:'./sprites/castle.png',dragon:'./sprites/dragon.png',breath:'./sprites/breath.png',santa:'./sprites/santa.png',rudolph:'./sprites/rudolph.png','tower-arrow':'./sprites/tower-archer.png','tower-cannon':'./sprites/tower-cannon.png','tower-frost':'./sprites/tower-frost.png','tower-sniper':'./sprites/tower-sniper.png',trees:'./sprites/trees.png',rock:'./sprites/rock.png',gate:'./sprites/gate.png','grunt-b':'./sprites/grunt-b.png','runner-b':'./sprites/runner-b.png','tank-b':'./sprites/tank-b.png','boss-b':'./sprites/boss-b.png','boss-golem-b':'./sprites/boss-golem-b.png','boss-lich-b':'./sprites/boss-lich-b.png','rudolph-b':'./sprites/rudolph-b.png'};
 const SPRITES={},SPRITE_TINTS={};
 const SPRITE_ENEMY_H={grunt:56,runner:48,tank:78,boss:104,'boss-golem':112,'boss-lich':114};
 // v24: 3 rotating boss types — wave 4/16/24→JAEYEONG84, wave 8/20→서리 거인, wave 12/24→어둠의 군주.
@@ -59,7 +60,7 @@ const BOSS_STYLES=[['#ff7a3c','#ffd166','#ffe08a','#ff9b6a','#ffe08a','#ff926b']
 const bossVariantForWave=w=>((Math.floor(w/4)-1)%3+3)%3;
 const bossVariantOf=e=>e.boss?((e.bossVariant|0)%3+3)%3:0;
 const bossSpriteKey=e=>e.boss?BOSS_SPRITES[bossVariantOf(e)]:e.kind;
-const CASTLE_SPRITE_H=106,TOWER_SPRITE_H=70,RUDOLPH_SPRITE_H=74,SANTA_SPRITE_W=96;
+const CASTLE_SPRITE_H=106,TOWER_SPRITE_H=70,RUDOLPH_SPRITE_H=74,RUDOLPH_STEP_DIST=16,SANTA_SPRITE_W=96;
 // v23 map props: heights tuned to the 68px-high tile so the props sit inside the tile without poking out.
 const TREES_SPRITE_H=56,ROCK_SPRITE_H=42,GATE_SPRITE_H=60,GATE_BASE_DY=20;
 const towerSpriteHeight=t=>TOWER_SPRITE_H+(t.level-1)*6;
@@ -177,7 +178,7 @@ function setupMap(){
  }
  placeRandomDecor(rand);tiles.sort((a,b)=>a.y-b.y);path=route.map(p=>find(...p));$('region').textContent=`0${mapIndex+1} · ${m.name}`;
 }
-function reset(index=mapIndex){mapIndex=((index%MAPS.length)+MAPS.length)%MAPS.length;setupMap();resultKind=null;endless=false;waveBonus=0;autoTimer=0;towers=[];enemies=[];shots=[];fx=[];castleLevel=1;selectedCastle=false;selectedDeco=null;santaEvent=null;rudolphEvent=null;dragonEvent=null;sellConfirm=0;hp=MAX_HP;gold=180;wave=0;completed=0;kills=0;score=0;phase='ready';active=false;selectedType='arrow';selectedTower=null;selectedTile=null;spawnQueue=[];spawnDelay=0;skills={burst:1,freeze:1,santa:christmasEnabled?1:0,rudolph:christmasEnabled?1:0,dragon:1};elapsed=0;paused=false;freezeTimer=0;noticeTimer=0;notice='빈 타일을 눌러 타워를 건설하세요';screenShake.t=0;screenShake.amp=0;castleHitT=0;castleFlashT=0;const sc=$('combatScroll');if(sc)sc.scrollLeft=0;$('result').style.display='none';$('stagePicker').style.display='none';$('helpOverlay').style.display='none';sync();}
+function reset(index=mapIndex){mapIndex=((index%MAPS.length)+MAPS.length)%MAPS.length;setupMap();resultKind=null;endless=false;waveBonus=0;autoTimer=0;towers=[];enemies=[];shots=[];fx=[];castleLevel=1;selectedCastle=false;selectedDeco=null;santaEvent=null;rudolphEvent=null;dragonEvent=null;sellConfirm=0;hp=MAX_HP;gold=180;wave=0;completed=0;kills=0;score=0;phase='ready';active=false;selectedType='arrow';selectedTower=null;selectedTile=null;spawnQueue=[];spawnDelay=0;skills={burst:1,freeze:1,santa:christmasEnabled?1:0,rudolph:christmasEnabled?1:0,dragon:1};elapsed=0;paused=false;freezeTimer=0;noticeTimer=0;notice='빈 타일을 눌러 타워를 건설하세요';screenShake.t=0;screenShake.amp=0;castleHitT=0;castleFlashT=0;bossKillFx=null;const sc=$('combatScroll');if(sc)sc.scrollLeft=0;$('result').style.display='none';$('stagePicker').style.display='none';$('helpOverlay').style.display='none';sync();}
 function say(s,sec=2.4){notice=s;noticeTimer=sec;$('notice').textContent=s}
 function costToUpgrade(t){return Math.floor(TYPES[t.type].cost*(.75+.35*t.level))}
 function towerDamage(t){return TYPES[t.type].damage*(1+.67*(t.level-1))}
@@ -236,7 +237,7 @@ function removeDeco(tile=selectedDeco){if(!tile||!canPlay()||!tile.deco)return f
 function build(tile,type=selectedType){if(!tile||!canPlay()||!TYPES[type])return false;sellConfirm=0;let t=towers.find(v=>v.tile===tile);if(t){selectTile(tile);return false}if(tile.road||tile.deco){say(tile.road?'적의 길에는 건설할 수 없습니다':'바위와 나무를 먼저 제거하세요');sync();return false}let cost=TYPES[type].cost;if(gold<cost){say(`골드가 ${cost-gold} 더 필요합니다`);sync();return false}gold-=cost;t={tile,type,level:1,cooldown:0,aim:0,invested:cost};towers.push(t);selectedTile=null;selectedTower=null;selectedCastle=false;selectedDeco=null;fx.push({kind:'ring',x:tile.x,y:tile.y,t:.52,max:.52,color:TYPES[type].color});fxSound('build',.32);say(`${TYPES[type].name} 건설 완료`);sync();return true;}
 function startWave(){if(active||phase!=='ready'||(!endless&&wave>=MAX_WAVES))return;autoTimer=0;waveBonus=0;wave++;active=true;phase='combat';spawnQueue=[];let count=Math.min(60,8+wave*2);for(let i=0;i<count;i++){let kind=i%7===5&&wave>2?'tank':i%4===3&&wave>1?'runner':'grunt';spawnQueue.push(kind)}if(wave%4===0)spawnQueue.push('boss');spawnDelay=.1;fxSound('blast',.15);say(wave%4===0?`웨이브 ${wave} · ${BOSS_NAMES[bossVariantForWave(wave)]} 출현!`:`웨이브 ${wave} · 적이 몰려옵니다`);sync()}
 function makeEnemy(kind){let factor=Math.pow(1.225,wave-1)*(1+mapIndex*.1),base={grunt:[43,48,5,1],runner:[28,85,6,1],tank:[96,31,10,2],boss:[430,28,36,4]}[kind];let maxHP=Math.round(base[0]*factor);let e={kind,boss:kind==='boss',hp:maxHP,maxHP,speed:base[1]+wave*.55,gold:base[2]+Math.floor(wave*.5),damage:base[3],segment:0,progress:0,x:path[0].x,y:path[0].y,slow:0,hit:0,alive:true,walk:0};if(kind==='boss')e.bossVariant=bossVariantForWave(wave);enemies.push(e);}
-function damage(e,amt,slow=0){if(!e.alive)return;e.hp-=amt;e.hit=.12;e.slow=Math.max(e.slow,slow);if(e.hp<=0){e.alive=false;kills++;fxSound('reward',.19);gold+=e.gold;score+=Math.round(e.maxHP*2+e.gold*25);fx.push({kind:'pop',x:e.x,y:e.y-25,t:.7,max:.7,color:'#ffe5a1',text:`+${e.gold}`});}}
+function damage(e,amt,slow=0){if(!e.alive)return;e.hp-=amt;e.hit=.12;e.slow=Math.max(e.slow,slow);if(e.hp<=0){e.alive=false;kills++;fxSound('reward',.19);gold+=e.gold;score+=Math.round(e.maxHP*2+e.gold*25);fx.push({kind:'pop',x:e.x,y:e.y-25,t:.7,max:.7,color:'#ffe5a1',text:`+${e.gold}`});if(e.boss)triggerBossKill(e);}}
 function weaponMount(t){
  const x=t.tile.x,top=t.tile.y-(27+t.level*8);
  return {x,y:top-(t.type==='arrow'?8:t.type==='frost'?29:7),length:t.type==='sniper'?28:t.type==='cannon'?21:t.type==='arrow'?17:0};
@@ -259,7 +260,7 @@ enemies=enemies.filter(e=>e.alive);for(const s of shots){if((s.type==='frost'||s
 if(hp<=0){finish(false);return}if(active&&spawnQueue.length===0&&enemies.length===0){active=false;completed=wave;gold+=22+wave*5;score+=wave*200+survivingHP()*25;waveBonus=22+wave*5;if(wave===MAX_WAVES&&!endless){finish(true);return}phase='ready';autoTimer=3;say(`웨이브 ${wave} 방어 성공 · 골드 +${waveBonus} · 자동 진행`,9);sync()}}
 function finish(win){if(phase==='over')return;active=false;if(win)score+=survivingHP()*300;let record=score>best;if(record){best=score;try{localStorage.setItem('rune-bastion-best',String(best))}catch{}}showResult(win?'win':'loss',record)}
 function showResult(kind,newBest=false){
- resultKind=kind;phase='over';active=false;autoTimer=0;santaEvent=null;rudolphEvent=null;dragonEvent=null;sellConfirm=0;selectedTile=null;selectedTower=null;selectedCastle=false;selectedDeco=null;paused=false;
+ resultKind=kind;phase='over';active=false;autoTimer=0;santaEvent=null;rudolphEvent=null;dragonEvent=null;bossKillFx=null;sellConfirm=0;selectedTile=null;selectedTower=null;selectedCastle=false;selectedDeco=null;paused=false;
  const win=kind==='win',loss=kind==='loss';
  $('resultCard').dataset.kind=kind;$('resultStage').textContent=`${mapIndex+1}단계 · ${MAPS[mapIndex].name}${endless?' · 무한 방어':''}${challengeScore>0?` · 🎯 도전 목표 ${fmt(challengeScore)}점`:''}`;
  $('resultEmblem').textContent=loss?'◆':'★'.repeat(survivingHP()>=15?3:survivingHP()>=7?2:1);
@@ -286,7 +287,7 @@ function useSkill(which){if(!active||!skills[which])return;const c=path.at(-1);
  if(which==='rudolph'){
   if(!christmasEnabled||!enemies.some(e=>e.alive))return;
   const prev=path[path.length-2]||c;
-  rudolphEvent={time:0,x:c.x+(prev.x-c.x)*.34,y:c.y+(prev.y-c.y)*.34,dir:prev.x<c.x?-1:1,target:null,cooldown:0,swing:0,swingMax:.36,combo:0,step:0,stepMark:0,walking:false,launched:0,beams:[]};skills.rudolph--;shakeScreen(1.2,.18);
+  rudolphEvent={time:0,x:c.x+(prev.x-c.x)*.34,y:c.y+(prev.y-c.y)*.34,dir:prev.x<c.x?-1:1,target:null,cooldown:0,swing:0,swingMax:.36,combo:0,step:0,stepMark:0,walk:0,walking:false,launched:0,beams:[]};skills.rudolph--;shakeScreen(1.2,.18);
   fx.push({kind:'flash',x:rudolphEvent.x,y:rudolphEvent.y-16,t:.36,max:.36,r:46,color:'#ffe2a8'});fx.push({kind:'ring',x:rudolphEvent.x,y:rudolphEvent.y+2,t:.55,max:.55,color:'#ffe2a8'});
   for(let i=0;i<10;i++){const a=i*2.39996,r=14+(i%4)*10;fx.push({kind:'santaSpark',x:rudolphEvent.x+Math.cos(a)*r,y:rudolphEvent.y-12+Math.sin(a)*r*.5,t:.6+(i%3)*.12,max:.6+(i%3)*.12,ang:a,dist:22+(i%4)*10,sym:i%2?'✦':'✧',color:i%2?'#ffe08a':'#fff5e0'})}
   say('루돌프 출격 · 쌍검기 난무!',5);fxSound('arrow',.3);sync();return
@@ -470,18 +471,50 @@ function softGlow(x,y,r,inner,mid,fallbackColor='#bff0ff'){const g=radialGrad(x,
 let PUFF_CACHE;
 function puffSprite(){if(PUFF_CACHE!==undefined)return PUFF_CACHE;PUFF_CACHE=null;try{if(typeof document==='undefined'||!document.createElement)return null;const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d');if(!g||!g.createRadialGradient)return null;const rg=g.createRadialGradient(32,32,0,32,32,32);if(!rg||!rg.addColorStop)return null;rg.addColorStop(0,'rgba(255,255,255,1)');rg.addColorStop(.3,'rgba(170,236,255,.62)');rg.addColorStop(.68,'rgba(90,200,255,.2)');rg.addColorStop(1,'rgba(60,170,255,0)');g.fillStyle=rg;g.fillRect(0,0,64,64);PUFF_CACHE=c}catch{}return PUFF_CACHE}
 function fitText(text,cx,cy,size,maxW,color,outline,ow){ctx.save();ctx.font=`900 ${size}px system-ui,-apple-system,'Segoe UI',sans-serif`;ctx.textAlign='center';ctx.textBaseline='middle';const m=ctx.measureText?ctx.measureText(text):null,w=m&&m.width?m.width:maxW,sx=w>0?Math.min(1,maxW/w):1;ctx.translate(cx,cy);ctx.scale(sx,1);if(outline){ctx.lineWidth=(ow||2)/sx;ctx.lineJoin='round';ctx.strokeStyle=outline;ctx.strokeText(text,0,0)}ctx.fillStyle=color;ctx.fillText(text,0,0);ctx.restore()}
-// v25: refined, dignified march cycles driven by distance travelled (e.walk px) so slows/freezes slow the gait too.
-// Clean, consistent little hop (runner 3.3 · grunt 2.4 · tank 1.8 · boss 2.0 px) with almost no squash/stretch
-// (sx/sy within ±0.015) and only a whisper of tilt (≤0.04 rad) — the 3D sprite marches instead of wobbling like rubber.
+// v26: real two-frame cross-step walk (frame A ↔ frame B opposite-foot PNGs) driven by distance travelled (e.walk px),
+// so slows and freezes slow or stop the stride automatically. No hop, no squash/stretch, no tilt — the feet do the walking.
+const ENEMY_STEP_DIST={runner:18,grunt:22,tank:26,boss:30};
 function enemyWalk(e){
- const cfg=e.boss?{freq:.115,hop:2.0,waddle:.018,squash:.010,lean:0}:e.kind==='runner'?{freq:.235,hop:3.3,waddle:.010,squash:.009,lean:.028}:e.kind==='tank'?{freq:.13,hop:1.8,waddle:.018,squash:.014,lean:0}:{freq:.165,hop:2.4,waddle:.028,squash:.012,lean:0};
- const ph=(e.walk||0)*cfg.freq,air=Math.abs(Math.sin(ph)),land=1-air,dir=e.face??1;
- if(freezeTimer>0)return{bounce:0,tilt:0,sx:1,sy:1,shadow:1,shiftX:0,phase:ph,air:0};
- const runner=e.kind==='runner';
- const sy=1-cfg.squash*land*.85+cfg.squash*.35*air,sx=1+cfg.squash*.5*land-cfg.squash*.35*air;
- const tilt=runner?dir*(cfg.lean+Math.sin(ph)*cfg.waddle):Math.sin(ph)*cfg.waddle;
- return{bounce:air*cfg.hop,tilt,sx,sy,shadow:1-air*(cfg.hop*.03),shiftX:0,phase:ph,air};
+ const kind=e.boss?'boss':e.kind,stepDist=ENEMY_STEP_DIST[kind]||22,d=Math.max(0,e.walk||0);
+ const frame=Math.floor(d/stepDist)%2,phase=d/stepDist*Math.PI;
+ return{bounce:0,tilt:0,sx:1,sy:1,shadow:1,shiftX:0,phase,air:0,stepDist,frame};
 }
+// ── v26: boss defeat cinematic finisher (~1.1s real time) — 0.22× slow motion + eased 1.45× camera zoom into the fallen boss,
+// with the boss's own gold / cyan / violet light shards, flash and ring burst (pure light, no blood or gore).
+const BOSS_KILL_DUR=1.1,BOSS_KILL_SLOW=.22,BOSS_KILL_ZOOM=1.45;
+function bossKillZoom(t){
+ const p=Math.min(1,Math.max(0,t/BOSS_KILL_DUR));
+ if(p<.25){const q=p/.25;return 1+(BOSS_KILL_ZOOM-1)*(1-Math.pow(1-q,3))}
+ if(p<.72)return BOSS_KILL_ZOOM;
+ const q=(p-.72)/.28;return BOSS_KILL_ZOOM-(BOSS_KILL_ZOOM-1)*q*q;
+}
+function bossKillTimeScale(t){
+ if(t<=0||t>=BOSS_KILL_DUR)return 1;
+ const p=t/BOSS_KILL_DUR;
+ if(p<.78)return BOSS_KILL_SLOW;
+ const q=(p-.78)/.22,e=q*q*(3-2*q);
+ return BOSS_KILL_SLOW+(1-BOSS_KILL_SLOW)*e;
+}
+function bossKillView(){
+ if(!bossKillFx)return null;const p=viewPoint(bossKillFx.x,bossKillFx.y);return{x:p.x,y:p.y-52*artScale()};
+}
+function advanceBossKill(dtReal){
+ if(!bossKillFx)return;
+ bossKillFx.t+=dtReal;
+ if(bossKillFx.t>=BOSS_KILL_DUR)bossKillFx=null;
+}
+function triggerBossKill(e){
+ const vi=bossVariantOf(e),style=BOSS_STYLES[vi];
+ bossKillFx={t:0,x:e.x,y:e.y,variant:vi,color:style[2]};
+ shakeScreen(2.2,.2);
+ fx.push({kind:'bossFlash',x:e.x,y:e.y,lift:52,t:.34,max:.34,r:134,color:style[2]});
+ fx.push({kind:'bossRing',x:e.x,y:e.y,lift:52,t:.66,max:.66,r:98,color:style[1],color2:style[2]});
+ fx.push({kind:'bossRing',x:e.x,y:e.y,lift:52,t:.86,max:.86,r:140,color:style[2],color2:'#ffffff'});
+ for(let i=0;i<26;i++){const ang=i*2.39996+.4,life=.58+(i%4)*.12;fx.push({kind:'bossShard',x:e.x,y:e.y,lift:52,ang,dist:46+(i%5)*17,size:4+(i%4)*2.2,rot:i*.7,spin:i%2?1:-1,t:life,max:life,color:i%3===0?style[1]:i%3===1?style[2]:style[3]})}
+}
+function drawBossFlash(f,a){radialFlash(f.x,f.y-(f.lift||0)*artScale(),f.r*(.45+.55*a),1-a,f.color||'#ffe08a')}
+function drawBossRing(f,a){const e=1-Math.pow(1-a,2),r=14+e*(f.r||98),cy=f.y-(f.lift||0)*artScale();ctx.save();ctx.globalCompositeOperation='lighter';ctx.globalAlpha=(1-a)*.9;ctx.strokeStyle=f.color;ctx.lineWidth=5*(1-a)+1.2;ctx.beginPath();ctx.arc(f.x,cy,r,0,Math.PI*2);ctx.stroke();ctx.globalAlpha=(1-a)*.65;ctx.strokeStyle=f.color2||'#ffffff';ctx.lineWidth=2.2*(1-a)+.6;ctx.beginPath();ctx.arc(f.x,cy,r*.68,0,Math.PI*2);ctx.stroke();ctx.restore()}
+function drawBossShard(f,a){const d=f.dist*(1-Math.pow(1-a,2)),x=f.x+Math.cos(f.ang)*d,y=f.y-(f.lift||0)*artScale()+Math.sin(f.ang)*d*.62-a*8*artScale();ctx.save();ctx.translate(x,y);ctx.rotate(f.ang+f.rot+a*3*f.spin);ctx.globalCompositeOperation='lighter';ctx.globalAlpha=(1-a)*.95;poly([[f.size,0],[0,-f.size*.36],[-f.size*.8,0],[0,f.size*.36]],f.color);ctx.globalAlpha=(1-a)*.8;line(0,0,0,-f.size*1.6,f.color,1.6);ctx.restore()}
 function drawEnemy(e){
  const x=e.x+(e.pt>0?e.px*(e.pt/e.pmax):0),y=e.y+(e.pt>0?e.py*(e.pt/e.pmax):0),s=e.boss?1.78:e.kind==='tank'?1.32:e.kind==='runner'?.95:1.04;
  const runner=e.kind==='runner',tank=e.kind==='tank',boss=e.boss,icy=e.slow>0||freezeTimer>0,vi=bossVariantOf(e),style=BOSS_STYLES[vi];
@@ -516,10 +549,12 @@ function drawEnemy(e){
    // ground shadow shrinks with the bounce, flip along travel direction (never for bosses so cap/name stays readable), frost tint + hit flash.
    const sh=SPRITE_ENEMY_H[sprKey],im=SPRITES[sprKey],ew=sh*im.naturalWidth/im.naturalHeight,gy=y+3;
    const fl=!boss&&face<0,wx=x+walk.shiftX;
+   // v26: opposite-foot frame B on odd steps (only when its PNG is ready); bosses never flip horizontally in A or B.
+   const walkKey=walk.frame===1&&spriteReady(sprKey+'-b')?sprKey+'-b':sprKey;
    ellipse(wx,gy,ew*.35*walk.shadow,Math.max(4.5,ew*.12)*walk.shadow,'#0d1a2066');
-   drawGroundSprite(sprKey,wx,gy-walk.bounce,sh,{flip:fl,rotate:walk.tilt,sx:walk.sx,sy:walk.sy});
-   if(icy)drawGroundSprite(sprKey,wx,gy-walk.bounce,sh,{flip:fl,rotate:walk.tilt,sx:walk.sx,sy:walk.sy,tint:'ice',alpha:.62});
-   if(flash)drawGroundSprite(sprKey,wx,gy-walk.bounce,sh,{flip:fl,rotate:walk.tilt,sx:walk.sx,sy:walk.sy,tint:'flash',alpha:Math.min(1,(e.hit||0)*6)});
+   drawGroundSprite(walkKey,wx,gy-walk.bounce,sh,{flip:fl,rotate:walk.tilt,sx:walk.sx,sy:walk.sy});
+   if(icy)drawGroundSprite(walkKey,wx,gy-walk.bounce,sh,{flip:fl,rotate:walk.tilt,sx:walk.sx,sy:walk.sy,tint:'ice',alpha:.62});
+   if(flash)drawGroundSprite(walkKey,wx,gy-walk.bounce,sh,{flip:fl,rotate:walk.tilt,sx:walk.sx,sy:walk.sy,tint:'flash',alpha:Math.min(1,(e.hit||0)*6)});
  }else if(runner){
    // ── RUNNER: hooded sprinter with a streaming crimson scarf, twin daggers and speed afterimages.
    const rHi=icy?'#e6fcff':'#f1b877',rMid=icy?'#9fd8ee':'#c97b50',rLo=icy?'#4f86a3':'#7e4a3c',rEdge=icy?'#2f5b70':'#4a2c26',sc1=icy?'#9fd8ee':'#ff9a4d',sc2=icy?'#6fa9c8':'#e2452f',glow=icy?'#d5fbff':'#ffe3a0';
@@ -871,7 +906,7 @@ function drawSleigh(t){
 // v25 flight: gentle ease-in/out ascent inside a narrow centre-band S-curve (W*0.16) with wing-synced buoyancy;
 // three evenly spaced frost bursts (charge → eruption → rest) replace the old constant stream.
 const DRAGON_FLIGHT=4.2,DRAGON_SCALE_PORTRAIT=.8,DRAGON_SCALE_LANDSCAPE=.78,DRAGON_MOUTH_V=154,DRAGON_BREATH_SPREAD=.86,DRAGON_ZIGZAG=.16,DRAGON_CYCLES=3.0,DRAGON_TILT_MAX=.44,DRAGON_EASE=.5;
-const DRAGON_PULSES=[.85,2.0,3.15],DRAGON_CHARGE=.2,DRAGON_BURST=.6;
+const DRAGON_PULSES=[.85,1.75,2.65],DRAGON_CHARGE=.2,DRAGON_BURST=.6;
 const DRAGON_BREATH_W=280,DRAGON_BREATH_H=498;
 // Gentle ease-in/out: leaves the castle with a soft acceleration and glides gracefully past the top.
 function dragonAscent(q){const s=q*q*(3-2*q);return q*(1-DRAGON_EASE)+s*DRAGON_EASE}
@@ -952,7 +987,7 @@ function advanceDragon(dt){
  d.puffs=d.puffs.filter(p=>p.age<p.life);
  for(const s of d.shards){s.age+=dt;s.x+=s.vx*dt;s.y+=s.vy*dt;s.vx*=(1-dt*s.drag);s.vy*=(1-dt*s.drag);s.rot+=s.spin*dt}
  d.shards=d.shards.filter(s=>s.age<s.life);
- // Three frost bursts (t≈0.85 / 2.0 / 3.15s): the exact instant an eruption starts, its whole-field frost pulse lands.
+ // Three frost bursts (t≈0.85 / 1.75 / 2.65s): the exact instant an eruption starts, its whole-field frost pulse lands.
  // Damage per burst is 4/3 of the old per-pulse value (160+wave*24) so three bursts keep the same total damage as four.
  while(d.fired<DRAGON_PULSES.length&&d.time>=DRAGON_PULSES[d.fired]){
   const k=d.fired;d.fired++;
@@ -1254,19 +1289,25 @@ function drawRudolphArm(px,py,angle,warm,ghost){
  drawRudolphBlade(warm);
  ctx.restore();
 }
+// v26: Rudolph's non-attack dash is a true two-frame cross-step gait from r.walk (no hop, no tilt);
+// the attack lunge / spin / afterimages / dual blade arcs below stay untouched.
+function rudolphGait(r){
+ const moving=!!r.walking&&!(r.swing>0),frame=Math.floor(Math.max(0,r.walk||0)/RUDOLPH_STEP_DIST)%2;
+ return{moving,frame,hop:0,tilt:0};
+}
 function drawRudolphBiped(r,time){
- const moving=!!r.walking,stride=moving?Math.sin(r.step):0,liftL=moving?Math.max(0,Math.sin(r.step))*5.2:0,liftR=moving?Math.max(0,-Math.sin(r.step))*5.2:0;
+ const gait=rudolphGait(r),moving=gait.moving,stride=moving?Math.sin(r.step):0,liftL=moving?Math.max(0,Math.sin(r.step))*5.2:0,liftR=moving?Math.max(0,-Math.sin(r.step))*5.2:0;
  const bob=moving?Math.abs(Math.cos(r.step))*2.6:Math.sin(time*2.6)*1.0+.8,st=rudolphSwingState(r),p=st.p;
  if(spriteReady('rudolph')){
   // v24 3D Rudolph sprite: attack-driven sword swing — strong forward lunge + torso spin tilt, 2 sprite afterimages,
   // big vivid gold/cyan-white dual-dagger arc slashes sweeping around both hands, plus crescent ghosts.
-  // v25: between attacks the sprite dashes with a clean small hop (2~3px) and only a whisper of lean (≤0.03 rad) —
-  // no rubbery wobble; the attack lunge/spin/afterimages/arcs below stay untouched.
-  const img=SPRITES.rudolph,h=RUDOLPH_SPRITE_H,w=h*img.naturalWidth/img.naturalHeight;
-  const hop=moving?Math.abs(Math.cos(r.step))*2.4:Math.sin(time*2.6)*1.1+.8;
+  // v26: walking alternates rudolph.png ↔ rudolph-b.png by distance (hop 0, tilt 0); attack motion untouched.
+  const walkKey=gait.frame===1&&spriteReady('rudolph-b')?'rudolph-b':'rudolph';
+  const img=SPRITES[walkKey],h=RUDOLPH_SPRITE_H,w=h*img.naturalWidth/img.naturalHeight;
+  const hop=moving?gait.hop:Math.sin(time*2.6)*1.1+.8;
   const swinging=r.swing>0,atk=swinging?(st.phase==='windup'?-(p/.28):st.phase==='slash'?(-1+2*((p-.28)/.36)):(1-((p-.64)/.36))):0;
   const vis=!swinging?0:st.phase==='windup'?.38:st.phase==='slash'?1:Math.max(0,1-((p-.64)/.36));
-  const lunge=r.dir*(st.lunge*1.6),spin=swinging?atk*.26:0,lean=st.lean*.9+spin+(moving?stride*.018:0);
+  const lunge=r.dir*(st.lunge*1.6),spin=swinging?atk*.26:0,lean=st.lean*.9+spin+(moving?gait.tilt:0);
   ellipse(r.x+lunge*.4,r.y+2,24-hop*.7,6.6,'#172d3566');
   if(swinging){
    // 2 afterimage layers trailing behind the forward lunge
@@ -1353,7 +1394,7 @@ function advanceRudolph(dt){
   r.swing=Math.max(0,r.swing-dt);
  }
  if(r.time<6.6&&target){
-  if(r.swing<=0&&dist>58){const move=Math.min(dist-54,dt*155);r.x+=dx/dist*move;r.y+=dy/dist*move;r.walking=true;r.step+=dt*15.5;
+  if(r.swing<=0&&dist>58){const move=Math.min(dist-54,dt*155);r.x+=dx/dist*move;r.y+=dy/dist*move;r.walking=true;r.walk=(r.walk||0)+move;r.step+=dt*15.5;
    const mark=Math.floor(r.step/Math.PI);if(mark!==r.stepMark){r.stepMark=mark;fx.push({kind:'stepDust',x:r.x-r.dir*6,y:r.y+2,t:.42,max:.42,seed:mark,dir:r.dir})}
   }else if(r.swing<=0&&r.cooldown===0&&dist<=58){
    r.cooldown=.43;r.swing=r.swingMax;r.launched=0;r.combo=(r.combo||0)+1;fxSound('arrow',.2);
@@ -1458,7 +1499,9 @@ function drawGateCountdown(sec,t){
 function draw(){
  const vw=viewWidth(),vh=viewHeight();ctx.clearRect(0,0,vw,vh);let m=MAPS[mapIndex];
  const sk=screenShake.t>0?screenShake.amp*(screenShake.t/screenShake.max):0,skx=sk?Math.sin(elapsed*181+screenShake.t*310)*sk:0,sky=sk?Math.cos(elapsed*157+screenShake.t*270)*sk:0;
- ctx.save();if(skx||sky)ctx.translate(skx,sky);
+ ctx.save();
+ if(bossKillFx){const zoom=bossKillZoom(bossKillFx.t);if(zoom>1.0001){const f=bossKillView(),k=(zoom-1)/(BOSS_KILL_ZOOM-1),cx=vw/2,cy=vh/2,px=cx+(f.x-cx)*k,py=cy+(f.y-cy)*k;ctx.translate(cx,cy);ctx.scale(zoom,zoom);ctx.translate(-px,-py)}}
+ if(skx||sky)ctx.translate(skx,sky);
  for(let i=0;i<15;i++){let x=(i*113+elapsed*3)%vw,y=20+(i*101)%(vh-40);ellipse(x,y,12+(i%3)*12,2.5,m.biome==='lava'?'#ff926a25':m.biome==='ice'?'#d5f2ff25':m.biome==='desert'?'#f6dd9e25':'#a1d7d312')}
  const field=tiles.map(viewObject).sort((a,b)=>a.y-b.y);
  for(const t of field)drawTile(t);
@@ -1473,7 +1516,7 @@ function draw(){
  if(rudolphEvent)for(const w of rudolphEvent.beams)drawSwordWave(w);
  if(santaEvent){for(const gift of santaEvent.gifts)drawGift(projectGift(gift));if(santaEvent.time<3){drawSleighTrail(santaEvent.time);drawSleigh(santaEvent.time)}}
  if(dragonEvent){const br=dragonBreathPhase(dragonEvent.time),breathing=!!br;drawDragon(dragonEvent.time,breathing);drawDragonBreath(dragonEvent.time);drawDragonStorm(dragonEvent.time)}
- for(const original of fx){const f=projectFx(original),a=1-f.t/f.max;ctx.globalAlpha=1-a;if(f.kind==='holiday'||f.kind==='sword'){drawHolidayFx(f,a)}else if(f.kind==='ring'){ctx.strokeStyle=f.color;ctx.lineWidth=3;ctx.beginPath();ctx.ellipse(f.x,f.y,8+a*40,4+a*27,0,0,Math.PI*2);ctx.stroke()}else if(f.kind==='healRing')drawHealRing(f,a);else if(f.kind==='healSpark')drawHealSpark(f,a);else if(f.kind==='burstWave')drawBurstWave(f,a);else if(f.kind==='burstCrack')drawBurstCrack(f,a);else if(f.kind==='burstSpark')drawBurstSpark(f,a);else if(f.kind==='freezeWave')drawFreezeWave(f,a);else if(f.kind==='frostBloom')drawFrostBloom(f,a);else if(f.kind==='freezeCrystal')drawFreezeCrystal(f,a);else if(f.kind==='santaSpark')drawSantaSpark(f,a);else if(f.kind==='clash')drawClash(f,a);else if(f.kind==='slashHit')drawSlashHit(f,a);else if(f.kind==='castleHit')drawCastleHit(f,a);else if(f.kind==='castleDmg')drawCastleDmg(f,a);else if(f.kind==='stepDust')drawStepDust(f,a);else if(f.kind==='flash')radialFlash(f.x,f.y,f.r*(.45+.55*a),1-a,f.color||'#ffd482');else label(f.text,f.x,f.y-a*26,15,f.color);ctx.globalAlpha=1}
+ for(const original of fx){const f=projectFx(original),a=1-f.t/f.max;ctx.globalAlpha=1-a;if(f.kind==='holiday'||f.kind==='sword'){drawHolidayFx(f,a)}else if(f.kind==='ring'){ctx.strokeStyle=f.color;ctx.lineWidth=3;ctx.beginPath();ctx.ellipse(f.x,f.y,8+a*40,4+a*27,0,0,Math.PI*2);ctx.stroke()}else if(f.kind==='healRing')drawHealRing(f,a);else if(f.kind==='healSpark')drawHealSpark(f,a);else if(f.kind==='burstWave')drawBurstWave(f,a);else if(f.kind==='burstCrack')drawBurstCrack(f,a);else if(f.kind==='burstSpark')drawBurstSpark(f,a);else if(f.kind==='freezeWave')drawFreezeWave(f,a);else if(f.kind==='frostBloom')drawFrostBloom(f,a);else if(f.kind==='freezeCrystal')drawFreezeCrystal(f,a);else if(f.kind==='santaSpark')drawSantaSpark(f,a);else if(f.kind==='clash')drawClash(f,a);else if(f.kind==='slashHit')drawSlashHit(f,a);else if(f.kind==='castleHit')drawCastleHit(f,a);else if(f.kind==='castleDmg')drawCastleDmg(f,a);else if(f.kind==='stepDust')drawStepDust(f,a);else if(f.kind==='flash')radialFlash(f.x,f.y,f.r*(.45+.55*a),1-a,f.color||'#ffd482');else if(f.kind==='bossFlash')drawBossFlash(f,a);else if(f.kind==='bossRing')drawBossRing(f,a);else if(f.kind==='bossShard')drawBossShard(f,a);else label(f.text,f.x,f.y-a*26,15,f.color);ctx.globalAlpha=1}
  if(!active&&phase==='ready'&&autoTimer>0){const sec=autoCountdownSec(),t=countdownNotice(),el=$('notice');if(el&&el.textContent!==t)el.textContent=t;drawGateCountdown(sec,elapsed)}
  else if(!active&&wave===0){const e=viewObject(path[0]);label('적의 관문',e.x,Math.max(8,e.y-58*artScale()),12,'#fce6b6')}
  const c=viewObject(path.at(-1)),a=artScale();ctx.fillStyle=selectedCastle?'#ffe09a':'#193b42';ctx.fillRect(c.x-33,c.y+29*a,66,17);label(`성채 Lv.${castleLevel}`,c.x,c.y+29*a+8.5,11,selectedCastle?'#25383c':'#e8e9d5');
@@ -1506,7 +1549,7 @@ canvas.addEventListener('pointerup',e=>{
  clickViewTile((e.clientX-b.left-offx)/scale,(e.clientY-b.top-offy)/scale)
 });
 document.querySelectorAll('[data-tower]').forEach(b=>b.onclick=()=>{if(selectedTile){build(selectedTile,b.dataset.tower);return}const type=b.dataset.tower;selectedType=type;say(`${TYPES[type].name} · 빈 타일을 눌러 건설하세요`);sync()});$('castleSelect').onclick=selectCastle;const cancelBuildBtn=$('cancelBuild');if(cancelBuildBtn)cancelBuildBtn.onclick=()=>{selectedTile=null;say('건설을 취소했습니다');sync()};$('nextWave').onclick=startWave;$('speed').onclick=()=>{speed=speed===1?2:speed===2?3:1;try{localStorage.setItem('rune-bastion-speed',String(speed))}catch{};sync()};$('upgradeBtn').onclick=()=>{if(selectedCastle){upgradeCastle();return}if(selectedDeco){removeDeco(selectedDeco);return}let t=selectedTower;if(!t||t.level>=3)return;let price=costToUpgrade(t);if(gold<price)return;gold-=price;t.invested=towerInvested(t)+price;t.level++;fxSound('build',.28);say(`${TYPES[t.type].name} Lv.${t.level} 강화 완료`);sync()};$('sellTower').onclick=requestSellTower;$('closeUpgrade').onclick=()=>{selectedTower=null;selectedCastle=false;selectedDeco=null;sellConfirm=0;say('선택을 해제했습니다');sync()};for(const k of ['burst','freeze','santa','rudolph','dragon']){const b=$(k);if(b)b.onclick=()=>useSkill(k)}$('help').onclick=()=>{closeMenu();paused=true;$('helpOverlay').style.display='flex'};$('closeHelp').onclick=()=>{paused=false;$('helpOverlay').style.display='none'};$('restart').onclick=()=>reset();$('resultPrimary').onclick=primaryResult;$('retry').onclick=()=>reset();$('endlessBtn').onclick=beginEndless;$('stagePickerBtn').onclick=openStagePicker;$('closeStagePicker').onclick=closeStagePicker;for(let i=0;i<MAPS.length;i++)$('stage'+i).onclick=()=>reset(i);$('share').onclick=async()=>{let text=buildShareText();try{if(navigator.share){await navigator.share({title:'룬의 성채',text});$('shareStatus').textContent=''}else if(navigator.clipboard){await navigator.clipboard.writeText(text);$('shareStatus').textContent='기록을 복사했습니다'}else{$('shareStatus').textContent=text}}catch{if(!navigator.share)$('shareStatus').textContent=text}};
-let uiTimer=0;function loop(time){let frame=Math.min(.05,Math.max(0,(time-(lastFrame||time))/1000));lastFrame=time;if(!paused){let dt=frame*speed;while(dt>0){let step=Math.min(dt,.033);tick(step);dt-=step}}draw();uiTimer+=frame;if(uiTimer>.12){sync();uiTimer=0}requestAnimationFrame(loop)}
+let uiTimer=0;function loop(time){let frame=Math.min(.05,Math.max(0,(time-(lastFrame||time))/1000));lastFrame=time;if(bossKillFx)advanceBossKill(frame);if(!paused){const ts=bossKillFx?bossKillTimeScale(bossKillFx.t):speed;let dt=frame*ts;while(dt>0){let step=Math.min(dt,.033);tick(step);dt-=step}}draw();uiTimer+=frame;if(uiTimer>.12){sync();uiTimer=0}requestAnimationFrame(loop)}
 function renderTowerPreviews(){if(typeof window==='undefined')return;const boardContext=ctx;for(const type of Object.keys(TYPES)){const preview=$('preview-'+type);if(!preview||!preview.getContext)continue;try{ctx=preview.getContext('2d');if(!ctx)continue;ctx.setTransform(2,0,0,2,0,0);ctx.clearRect(0,0,90,90);drawTower({tile:{x:45,y:75},type,level:1,aim:-.4})}catch{}finally{ctx=boardContext}}}
 const urlChallenge=parseChallenge(typeof location!=='undefined'?location.search:'');challengeScore=urlChallenge.score;challengeMap=urlChallenge.map;
 if(challengeScore>0||challengeMap!==null)challengeSeed=((Math.imul(challengeScore||1,2654435761)^((challengeMap??0)+1)*40503^0x9e3779b9)>>>0);
