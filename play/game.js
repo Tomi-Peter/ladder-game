@@ -1699,21 +1699,11 @@ function drawFlurryAfter(f,a){
  }
  ctx.restore();
 }
-// ── v29/v34: top-layer skill/combo text — slim dark pill + skill-coloured border + black outline, 14px 900 bold,
-// lifted 65px above the character/effect centre so the slash/explosion VFX stay fully visible ──
+// ── v35: the on-map skill/combo text pill is fully removed — 쌍단검 난무!/붉은 코 돌진!/회오리 참격!/빙결 분쇄!/열충격!/HERO COMBO!,
+// play as pure VFX so nothing covers the slash/explosion. The names stay on the #notice status line (say(...,true)); constants kept for call sites/tests ──
 const SKILL_TEXT_OFFSET=65,SKILL_TEXT_SIZE=14;
 const SKILL_TEXT_STYLES={flurry:{color:'#ffe58a',border:'#ffb347'},rush:{color:'#ffe2da',border:'#ff5a4a'},whirl:{color:'#fff7c2',border:'#7fe0ff'},shatter:{color:'#7eeeff',border:'#7fe0ff'},heat:{color:'#ffb15a',border:'#ffb15a'},hero:{color:'#ffe58a',border:'#ffd45e'}};
-function drawSkillText(f,a){
- const q=a,sc=q<.18?.55+1.55*(q/.18):q<.32?2.1-1.1*((q-.18)/.14):1,txt=f.text||'쌍단검 난무!',st=SKILL_TEXT_STYLES[f.style]||SKILL_TEXT_STYLES.flurry,size=f.size||SKILL_TEXT_SIZE;
- ctx.save();ctx.translate(f.x,f.y-SKILL_TEXT_OFFSET-a*10);ctx.rotate(f.rot??-.06);ctx.scale(sc,sc);ctx.globalAlpha=Math.min(1,(1-a)*2.2);
- ctx.font=`900 ${size}px system-ui,-apple-system,"Segoe UI",sans-serif`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.lineJoin='round';
- const mt=typeof ctx.measureText==='function'?ctx.measureText(txt):null,tw=mt&&typeof mt.width==='number'?mt.width:txt.length*size*.95,pw=tw+16,ph=size+8;
- ctx.fillStyle='#0a1620e0';ctx.strokeStyle=st.border;ctx.lineWidth=2;
- if(typeof ctx.roundRect==='function'){ctx.beginPath();ctx.roundRect(-pw/2,-ph/2,pw,ph,ph/2);ctx.fill();ctx.stroke()}
- else{ctx.fillRect(-pw/2,-ph/2,pw,ph);ctx.strokeRect(-pw/2,-ph/2,pw,ph)}
- ctx.lineJoin='round';ctx.lineWidth=4;ctx.strokeStyle='#000000';ctx.strokeText(txt,0,0);
- ctx.fillStyle=st.color;ctx.fillText(txt,0,0);ctx.restore();
-}
+function drawSkillText(f,a){return} // v35: never draws on the canvas — VFX stays 100% unobstructed
 function drawFlurryText(f,a){return drawSkillText(f,a)}
 function drawCrimsonTrail(f,a){
  // v34: thick crimson comet rush beam — layered glow + white-hot core + comet head burst + streaking embers
@@ -1834,7 +1824,8 @@ function drawCastleHit(f,a){const e=1-Math.pow(1-a,2);ctx.save();ctx.globalAlpha
 function drawCastleDmg(f,a){ctx.save();ctx.globalAlpha=Math.min(1,(1-a)*2.1);const yy=f.y-a*24;ctx.font='900 20px system-ui,-apple-system,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.lineWidth=4.4;ctx.lineJoin='round';ctx.strokeStyle='#3a0f10';ctx.strokeText(f.text,f.x,yy);ctx.fillStyle=f.color||'#ff6b5e';ctx.fillText(f.text,f.x,yy);ctx.restore()}
 function drawGateCountdown(sec,t){
  const vw=viewWidth(),a=artScale(),g=viewObject(path[0]);
- const cx=vw/2,cy=landscapeView?g.y:g.y-26,pulse=1+.08*Math.sin(t*8),txt=`${sec}초 후`;
+ // v35: badge names the upcoming wave — 웨이브 3 · 3초 후 → 웨이브 3 · 2초 후 → 웨이브 3 · 1초 후
+ const cx=vw/2,cy=landscapeView?g.y:g.y-26,pulse=1+.08*Math.sin(t*8),txt=`웨이브 ${wave+1} · ${sec}초 후`;
  ctx.save();ctx.translate(cx,cy);ctx.scale(a*pulse,a*pulse);
  ctx.font='900 24px system-ui,-apple-system,"Segoe UI",sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
  const m=ctx.measureText?ctx.measureText(txt):null,w=(m&&m.width?m.width:72)+30,h=40,x=-w/2,y=-h/2,r=15;

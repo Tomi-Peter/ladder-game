@@ -75,7 +75,7 @@ assert.equal(run('isChristmas(new Date(2026,11,23))'),false);assert.equal(run('i
  assert.ok(tb.includes('id="combatScroll"')||html.indexOf('id="combatScroll"')>html.indexOf('id="combatToolbar"'));
  assert.ok(/\.combat-toolbar\[data-mode=ready\][^{]*\{[^}]*display:none/.test(html)||/\[data-mode=ready\][^{]*\.skill\{display:none/.test(html),'ready state must hide speed/skill buttons');
  assert.ok(/\[data-mode=combat\][^{]*\.wave\{display:none/.test(html),'combat state must hide the wave button');
- assert.ok(html.includes('game.js?v=34'),'cache version must be v=34');
+ assert.ok(html.includes('game.js?v=35'),'cache version must be v=34');
  // v34 HUD: left group 성채·공격 | right group 골드·점수 (inline +% / ×N chips + 🔥 N연속 combo bar) + menu right
  const hl=html.slice(html.indexOf('class="hud-group hud-left"'),html.indexOf('class="hud-group hud-right"'));
  const hr=html.slice(html.indexOf('class="hud-group hud-right"'),html.indexOf('id="menuToggle"'));
@@ -535,8 +535,8 @@ console.log('PASS: collapsed HUD menu opens/closes and holds sound, music and he
  const html=fs.readFileSync('index.html','utf8');
  for(const m of ['og:type','og:title','og:description','og:url','og:image'])assert.ok(html.includes(`property="${m}"`),`missing meta ${m}`);
  for(const m of ['twitter:card','twitter:title','twitter:description','twitter:image'])assert.ok(html.includes(`name="${m}"`),`missing meta ${m}`);
- assert.ok(html.includes('content="https://tomi-peter.github.io/ladder-game/play/og-preview.png?v=34"'),'og:image must point to deployed og-preview.png with v=34 cache busting');
- assert.ok(html.includes('name="twitter:image" content="https://tomi-peter.github.io/ladder-game/play/og-preview.png?v=34"'),'twitter:image must use the same v=34 thumbnail URL');
+ assert.ok(html.includes('content="https://tomi-peter.github.io/ladder-game/play/og-preview.png?v=35"'),'og:image must point to deployed og-preview.png with v=34 cache busting');
+ assert.ok(html.includes('name="twitter:image" content="https://tomi-peter.github.io/ladder-game/play/og-preview.png?v=35"'),'twitter:image must use the same v=34 thumbnail URL');
  assert.ok(html.includes('content="summary_large_image"'));
  assert.ok(html.includes('산타·루돌프·얼음 드래곤'));
  assert.equal(run('challengeScore'),0);assert.equal(run('challengeMap'),null);assert.equal(run('$("challengeTag").hidden'),true);
@@ -613,7 +613,7 @@ console.log('PASS: collapsed HUD menu opens/closes and holds sound, music and he
  // v20: next-wave countdown badge above the entry gate line, centered on the screen width
  assert.ok(js.includes('function drawGateCountdown(')&&js.includes('drawGateCountdown(sec,elapsed)')&&js.includes('const sec=autoCountdownSec(),tw=towerWarnActive(),t=tw?TOWER_WARN_TEXT:countdownNotice()'),'draw() calls the gate countdown badge with the same shared countdown value as the status line (v34: 0-tower warning overrides it)');
  const gc=run('drawGateCountdown.toString()'),drw=run('draw.toString()');
- assert.ok(gc.includes('초 후')&&gc.includes('roundRect')&&gc.includes('Math.sin'),'badge shows N초 후 on a rounded dark plate with a pulse');
+ assert.ok(gc.includes('초 후')&&gc.includes('roundRect')&&gc.includes('Math.sin')&&gc.includes('웨이브 ${wave+1} · ${sec}초 후'),'v35: badge shows 웨이브 N · N초 후 on a rounded dark plate with a pulse');
  assert.ok(gc.includes('vw/2')&&gc.includes('viewWidth()'),'badge is horizontally centered on the view width (screen center, not gate x)');
  assert.ok(drw.includes("!active&&phase==='ready'&&autoTimer>0")&&drw.includes('drawGateCountdown'),'badge shows only during the ready countdown');
  run('reset(0); autoTimer=3; draw(); autoTimer=2; draw(); autoTimer=1; draw(); sync();');
@@ -973,7 +973,7 @@ console.log('PASS: collapsed HUD menu opens/closes and holds sound, music and he
 // --- v25: 3D tower aim flip, big luminous arrow, tamed walk cycles, Rudolph glide, breath.png burst VFX, cache v=25 ---
 {
  const html=fs.readFileSync('index.html','utf8'),js=fs.readFileSync('game.js','utf8');
- assert.ok(html.includes('game.js?v=34'),'index.html loads game.js?v=34');
+ assert.ok(html.includes('game.js?v=35'),'index.html loads game.js?v=35');
  assert.equal(run('SPRITE_VERSION'),28);assert.equal(run('SPRITE_QUERY'),'?v=28');
  assert.equal(run('SPRITE_PATHS.breath'),'./sprites/breath.png');assert.equal(Object.keys(run('SPRITE_PATHS')).length,50,'50 sprites incl. breath.png + 7 frame-B + 24 frame-F walk sprites + slash');
  assert.ok(fs.existsSync('sprites/breath.png')&&fs.statSync('sprites/breath.png').size>20000,'breath.png present');
@@ -1073,7 +1073,7 @@ console.log('PASS: collapsed HUD menu opens/closes and holds sound, music and he
 // --- v26: 7 frame-B walk sprites, boss-kill slow-mo zoom finisher, on-screen 3rd dragon burst (version bumped to v27 in v27) ---
 {
  const html=fs.readFileSync('index.html','utf8'),js=fs.readFileSync('game.js','utf8');
- assert.ok(html.includes('game.js?v=34'),'index.html loads game.js?v=34');
+ assert.ok(html.includes('game.js?v=35'),'index.html loads game.js?v=35');
  assert.equal(run('SPRITE_VERSION'),28);assert.equal(run('SPRITE_QUERY'),'?v=28');
  const table=run('SPRITE_PATHS');
  assert.equal(Object.keys(table).length,50,'50 sprites in SPRITE_PATHS (18 + 7 frame-B + 24 frame-F + slash)');
@@ -1202,7 +1202,7 @@ console.log('PASS: collapsed HUD menu opens/closes and holds sound, music and he
 // --- v27: 6 walkers × 4-frame full walk cycles (f0→f1→f2→f3), JAEYEONG84 boss stays 2-frame, cache v=27 ---
 {
  const html=fs.readFileSync('index.html','utf8'),js=fs.readFileSync('game.js','utf8');
- assert.ok(html.includes('game.js?v=34'),'index.html loads game.js?v=34');
+ assert.ok(html.includes('game.js?v=35'),'index.html loads game.js?v=35');
  assert.equal(run('SPRITE_VERSION'),28);assert.equal(run('SPRITE_QUERY'),'?v=28');
  const table=run('SPRITE_PATHS');
  assert.equal(Object.keys(table).length,50,'50 sprites in SPRITE_PATHS (18 base + 7 frame-B + 24 frame-F + slash)');
@@ -1301,7 +1301,7 @@ console.log('PASS: collapsed HUD menu opens/closes and holds sound, music and he
 // --- v28: Rudolph slash.png X-slash VFX + 쌍단검 난무! flurry, facing fix, comic boss KO, cache v=28 ---
 {
  const html=fs.readFileSync('index.html','utf8'),js=fs.readFileSync('game.js','utf8');
- assert.ok(html.includes('game.js?v=34'),'index.html loads game.js?v=34');
+ assert.ok(html.includes('game.js?v=35'),'index.html loads game.js?v=35');
  assert.equal(run('SPRITE_VERSION'),28);assert.equal(run('SPRITE_QUERY'),'?v=28');
  const table=run('SPRITE_PATHS');
  assert.equal(Object.keys(table).length,50,'50 sprites in SPRITE_PATHS (incl. slash.png)');
@@ -1362,7 +1362,7 @@ console.log('PASS: collapsed HUD menu opens/closes and holds sound, music and he
  assert.ok(calls.some(c=>c[0]==='drawImage'&&c[1]&&c[1].__tag==='slash'),'flurry slash uses slash.png');
  assert.ok(calls.some(c=>c[0]==='set:globalCompositeOperation'&&c[1]==='screen'),'flurry slash screen blend');
  calls.length=0;run("drawFlurryText({x:150,y:300,text:'쌍단검 난무!'},.3)");
- assert.ok(calls.some(c=>c[0]==='fillText'&&c[1]==='쌍단검 난무!'),'floating text drawn');
+ assert.equal(calls.length,0,'v35: on-map skill text pill is gone — drawFlurryText draws nothing');
 
  // isolated: max 3 targets, AoE extra damage = base × 1.6 around cast point
  run("reset(0);christmasEnabled=true;startWave();spawnQueue=[];for(let i=0;i<4;i++){makeEnemy('tank');const e=enemies[i];e.hp=5000;e.maxHP=5000;e.alive=true}enemies[0].x=path[3].x-18;enemies[0].y=path[3].y;enemies[1].x=path[3].x;enemies[1].y=path[3].y;enemies[2].x=path[3].x+18;enemies[2].y=path[3].y;enemies[3].x=path[3].x-400;enemies[3].y=path[3].y;gold=Math.max(gold,1000);useSkill('rudolph');rudolphEvent.x=path[3].x;rudolphEvent.y=path[3].y;rudolphEvent.flurry=[];globalThis.__base=rudolphWaveDamage();globalThis.__extra=Math.max(1,Math.round(__base*1.6));triggerRudolphFlurry(rudolphEvent,enemies[1]);");
@@ -1405,7 +1405,7 @@ console.log('PASS: collapsed HUD menu opens/closes and holds sound, music and he
 // Rudolph's 3 rotating signature skills, readable top-layer skill/combo text, nearest-hex tile picking, cache v=29 ---
 {
  const html=fs.readFileSync('index.html','utf8'),js=fs.readFileSync('game.js','utf8');
- assert.ok(html.includes('game.js?v=34'),'index.html loads game.js?v=34');
+ assert.ok(html.includes('game.js?v=35'),'index.html loads game.js?v=35');
 
  // 1) hero cooldown table, first use ready, cooldown start, gauge/seconds badge, pause, auto recharge, cap 1
  assert.deepEqual(JSON.parse(run('JSON.stringify(HERO_COOLDOWN)')),{burst:60,freeze:60,rudolph:30,santa:45,dragon:60},'burst 60s / freeze 60s / rudolph 30s / santa 45s / dragon 60s');
@@ -1634,49 +1634,31 @@ console.log('PASS: collapsed HUD menu opens/closes and holds sound, music and he
  rCalls.length=0;run('drawCrimsonTrail({x:100,y:300,x1:320,y1:300},.3)');assert.ok(rCalls.some(c=>c[0]==='lineTo'&&Math.abs(c[1]-(100+220*(1-(1-.3)**2)))<0.01&&c[2]===300)&&rCalls.some(c=>c[0]==='set:strokeStyle'&&c[1]==='#ff5a4a'),'crimson trail line drawn');
  run('ctx=canvas.getContext("2d")');
 
- // 6) top-layer readable skill/combo text (v34): slimmer 14px 900 bold pill + skill-colour border + lineWidth 4 black outline,
- //    lifted 65px above the character/effect centre so the slash/explosion VFX stay 100% visible
+ // 6) v35: on-map skill/combo text pill removed — drawSkillText/drawFlurryText return immediately (zero canvas calls);
+ //    the styles/constants stay defined for call sites and tests
  assert.deepEqual(JSON.parse(run('JSON.stringify(Object.keys(SKILL_TEXT_STYLES).sort())')),['flurry','heat','hero','rush','shatter','whirl']);
  assert.equal(run('SKILL_TEXT_STYLES.flurry.color'),'#ffe58a');assert.equal(run('SKILL_TEXT_STYLES.rush.color'),'#ffe2da');assert.equal(run('SKILL_TEXT_STYLES.whirl.color'),'#fff7c2');assert.equal(run('SKILL_TEXT_STYLES.shatter.color'),'#7eeeff');assert.equal(run('SKILL_TEXT_STYLES.heat.color'),'#ffb15a');assert.equal(run('SKILL_TEXT_STYLES.hero.color'),'#ffe58a');
  assert.equal(run('SKILL_TEXT_STYLES.rush.border'),'#ff5a4a');assert.equal(run('SKILL_TEXT_STYLES.whirl.border'),'#7fe0ff');assert.equal(run('SKILL_TEXT_STYLES.shatter.border'),'#7fe0ff');assert.equal(run('SKILL_TEXT_STYLES.heat.border'),'#ffb15a');assert.equal(run('SKILL_TEXT_STYLES.hero.border'),'#ffd45e');
  const tCalls=[];const tctx=new Proxy({},{get(t,k){if(typeof k!=='string')return undefined;if(k in t)return t[k];return(...a)=>{tCalls.push([k,...a])}},set(t,k,v){t[k]=v;tCalls.push(['set:'+k,v]);return true}});
  sandbox.__tctx=tctx;run('ctx=__tctx');
- tCalls.length=0;run("drawSkillText({x:150,y:300,text:'붉은 코 돌진!',style:'rush',size:14},.3)");
- assert.ok(tCalls.some(c=>c[0]==='set:font'&&/^900 14px/.test(c[1])),'900 bold 14px font');
- assert.ok(tCalls.some(c=>c[0]==='roundRect'),'rounded dark pill background');
- assert.ok(tCalls.some(c=>c[0]==='set:fillStyle'&&c[1]==='#0a1620e0')&&tCalls.some(c=>c[0]==='set:strokeStyle'&&c[1]==='#ff5a4a'),'dark translucent pill + skill-colour border');
- const stIdx=tCalls.findIndex(c=>c[0]==='strokeText'&&c[1]==='붉은 코 돌진!');
- const lastStrokeStyle=tCalls.slice(0,stIdx).map(c=>c[0]).lastIndexOf('set:strokeStyle');
- const lastLineWidth=tCalls.slice(0,stIdx).map(c=>c[0]).lastIndexOf('set:lineWidth');
- assert.ok(stIdx>=0&&tCalls[lastStrokeStyle][1]==='#000000'&&tCalls[lastLineWidth][1]===4,'v34: black outline lineWidth 4 before strokeText');
- assert.ok(tCalls.some(c=>c[0]==='strokeText'&&c[1]==='붉은 코 돌진!'),'outlined strokeText');
- assert.ok(tCalls.some(c=>c[0]==='set:fillStyle'&&c[1]==='#ffe2da')&&tCalls.some(c=>c[0]==='fillText'&&c[1]==='붉은 코 돌진!'),'bright skill-colour fillText');
- // v34: lifted 65px above the effect centre (SKILL_TEXT_OFFSET) — a=0 translates to (150, 300-65)
- assert.equal(run('SKILL_TEXT_OFFSET'),65);assert.equal(run('SKILL_TEXT_SIZE'),14);
- tCalls.length=0;run("drawSkillText({x:150,y:300,text:'X',style:'whirl',size:14},0)");
- const tr=tCalls.find(c=>c[0]==='translate');assert.ok(tr&&tr[1]===150&&tr[2]===235,'v34: skill text lifted 65px above centre: '+JSON.stringify(tr));
- // default pill (no explicit size) is 14px, slimmer than v33 (ph = size+8 = 22, pw = tw+16)
- tCalls.length=0;run("drawSkillText({x:150,y:300,text:'회오리 참격!',style:'whirl'},.3)");
- assert.ok(tCalls.some(c=>c[0]==='set:font'&&/^900 14px/.test(c[1])),'default skill pill font 14px');
- const rr=tCalls.find(c=>c[0]==='roundRect');assert.ok(rr&&rr[4]===22,'v34: slim pill height 22px (14+8): '+JSON.stringify(rr));
- // every skill/combo text uses the slim 14px size
  for(const [k,style] of [['flurry','flurry'],['rush','rush'],['whirl','whirl'],['shatter','shatter'],['heat','heat'],['hero','hero']]){
-  assert.ok(run(`SKILL_TEXT_STYLES['${style}']`));
-  tCalls.length=0;run(`drawSkillText({x:150,y:300,text:'X',style:'${style}',size:SKILL_TEXT_SIZE},.3)`);
-  assert.ok(tCalls.some(c=>c[0]==='set:font'&&c[1].includes('900 14px')),'font 900 14px for '+k);
+  for(const a of [0,.2,.55,.9]){
+   tCalls.length=0;run(`drawSkillText({x:150,y:300,text:'X',style:'${style}',size:SKILL_TEXT_SIZE},${a})`);
+   assert.equal(tCalls.length,0,`v35: drawSkillText(${k}, a=${a}) makes zero canvas calls — no pill, no text`);
+  }
+  tCalls.length=0;run(`drawFlurryText({x:150,y:300,text:'쌍단검 난무!',style:'${style}'},.3)`);
+  assert.equal(tCalls.length,0,'v35: drawFlurryText draws nothing ('+k+')');
  }
- // drawn on the very top layer after slash.png / explosions / particles / rings, and only once
+ // live skillText fx: slash.png + fx still draw, but the skill name never reaches the canvas
  run("ctx=canvas.getContext('2d')");
  run("reset(0);christmasEnabled=true;startWave();spawnQueue=[];makeEnemy('tank');fx.length=0;fx.push({kind:'flurrySlash',x:150,y:300,t:.3,max:.3,rot:0,size:150,dir:1});fx.push({kind:'flash',x:150,y:300,t:.3,max:.3,r:80,color:'#fff'});fx.push({kind:'whirlRing',x:150,y:300,r:120,color:'#ffe08a',spin:1,phase:0,t:.4,max:.4});fx.push({kind:'skillText',text:'회오리 참격!',style:'whirl',size:19,x:150,y:300,t:.5,max:.5})");
  run("SPRITES['slash']={complete:true,naturalWidth:420,naturalHeight:236,__tag:'slash'};canvas.getContext('2d')");
  sandbox.__dctx=rctx;run('ctx=__dctx');rCalls.length=0;run('draw()');
- const iDraw=rCalls.findIndex(c=>c[0]==='drawImage'&&c[1]&&c[1].__tag==='slash');
- const iText=rCalls.findIndex(c=>c[0]==='fillText'&&c[1]==='회오리 참격!');
- assert.ok(iDraw>=0&&iText>iDraw,'skill text drawn after slash.png VFX (top layer): draw@'+iDraw+' text@'+iText);
- assert.equal(rCalls.filter(c=>c[0]==='fillText'&&c[1]==='회오리 참격!').length,1,'skill text drawn once on the top layer (not in the main fx loop)');
+ assert.ok(rCalls.some(c=>c[0]==='drawImage'&&c[1]&&c[1].__tag==='slash'),'v35: slash.png VFX still drawn with a skillText in fx');
+ assert.ok(!rCalls.some(c=>(c[0]==='fillText'||c[0]==='strokeText')&&c[1]==='회오리 참격!'),'v35: 회오리 참격! is never drawn on the canvas');
  run("delete SPRITES['slash'];ctx=canvas.getContext('2d')");
  const dsrc=run('draw.toString()');
- assert.ok(dsrc.includes("if(original.kind!=='flurryText'&&original.kind!=='skillText')continue")&&dsrc.indexOf('drawSkillText(f,a)')>dsrc.indexOf('drawWhirlSlash(f,a)')&&dsrc.indexOf('drawSkillText(f,a)')>dsrc.indexOf('drawFlurrySlash(f,a)'),'top-layer text loop sits after every fx drawer');
+ assert.ok(dsrc.includes("if(original.kind!=='flurryText'&&original.kind!=='skillText')continue")&&dsrc.indexOf('drawSkillText(f,a)')>dsrc.indexOf('drawWhirlSlash(f,a)')&&dsrc.indexOf('drawSkillText(f,a)')>dsrc.indexOf('drawFlurrySlash(f,a)'),'top-layer text loop sits after every fx drawer (drawSkillText is now a no-op)');
  assert.ok(dsrc.includes("else if(f.kind==='flurryText'||f.kind==='skillText'){}"),'main fx loop skips skill texts');
 
  // 7) nearest-hex tile picking — castle only answers inside its own tile; the empty tile right above/beside the castle is selectable
@@ -1745,7 +1727,7 @@ console.log('PASS: collapsed HUD menu opens/closes and holds sound, music and he
 // --- v30: hex-tile range (hexDist), per-tile range highlight, map best + 5-stage total best, cache v=30 ---
 {
  const html=fs.readFileSync('index.html','utf8'),js=fs.readFileSync('game.js','utf8');
- assert.ok(html.includes('game.js?v=34'),'index.html loads game.js?v=34');
+ assert.ok(html.includes('game.js?v=35'),'index.html loads game.js?v=35');
 
  // 1) hexDist — axial hex distance on the odd-q offset grid (tile objects or [c,r] pairs)
  run('reset(0)');
@@ -1937,7 +1919,7 @@ console.log('PASS: collapsed HUD menu opens/closes and holds sound, music and he
 // burst/freeze 60s cooldowns, combo badge top-centre, tower range -1 tile + strong range highlight, enemy path flow, cache v=31 ---
 {
  const html=fs.readFileSync('index.html','utf8'),js=fs.readFileSync('game.js','utf8');
- assert.ok(html.includes('game.js?v=34'),'index.html loads game.js?v=34');
+ assert.ok(html.includes('game.js?v=35'),'index.html loads game.js?v=35');
 
  // 1) hero active lock — only one hero on the field; other hero buttons show data-busy="1" and click answers with the waiting message (no cooldown/charge spent)
  assert.ok(js.includes('function activeHero()')&&js.includes("say('다른 영웅 출격 중 · 잠시 후 사용',1.6)"),'activeHero() guard + waiting status text');
@@ -2044,7 +2026,7 @@ console.log('PASS: collapsed HUD menu opens/closes and holds sound, music and he
 // HERO COMBO! +1,000/+35G, wave clear +300×wave, perfect wave +500 (waveHit), stage clear hp×250, badge subtitle, cache v=32 ---
 {
  const html=fs.readFileSync('index.html','utf8'),js=fs.readFileSync('game.js','utf8');
- assert.ok(html.includes('game.js?v=34'),'index.html loads game.js?v=34');
+ assert.ok(html.includes('game.js?v=35'),'index.html loads game.js?v=35');
  assert.ok(html.includes('<em class="mult-chip gold-chip" id="goldChip" hidden></em>')&&html.includes('<em class="mult-chip score-chip" id="scoreChip" hidden></em>'),'v34: inline multiplier chips on gold (+N%) and score (×N)');
  assert.ok(html.includes('<b id="comboCount">🔥 3연속</b>'),'v34: short 🔥 N연속 combo label');
  assert.ok(js.includes('KILL_SCORE={grunt:100,runner:120,tank:250,boss:2000}')&&js.includes('WAVE_CLEAR_SCORE=300,PERFECT_WAVE_SCORE=500,STAGE_HP_SCORE=250'),'v32 score/gold constants');
@@ -2117,7 +2099,7 @@ console.log('PASS: collapsed HUD menu opens/closes and holds sound, music and he
 // skill bar order 루돌프 → 산타 → 드래곤, combo badge moved inside #scoreBox, cache v=33 ---
 {
  const html=fs.readFileSync('index.html','utf8'),js=fs.readFileSync('game.js','utf8');
- assert.ok(html.includes('game.js?v=34'),'index.html loads game.js?v=34');
+ assert.ok(html.includes('game.js?v=35'),'index.html loads game.js?v=35');
  assert.ok(!html.includes('game.js?v=33'),'old v=33 cache string removed');
 
  // 1) clean road separation — no moving arrows / flowing dashes / centre line; road colour contrast + pale road edge
@@ -2237,8 +2219,8 @@ console.log('PASS: collapsed HUD menu opens/closes and holds sound, music and he
 // HUD 성채·공격 | 골드·점수 groups with +N% / ×N combo chips + 🔥 N연속 bar, skill reuse +10% cost, new OG thumbnail ?v=34 ---
 {
  const html=fs.readFileSync('index.html','utf8'),js=fs.readFileSync('game.js','utf8');
- assert.ok(html.includes('game.js?v=34'),'index.html loads game.js?v=34');
- assert.ok(html.includes('og:image" content="https://tomi-peter.github.io/ladder-game/play/og-preview.png?v=34"')&&html.includes('twitter:image" content="https://tomi-peter.github.io/ladder-game/play/og-preview.png?v=34"'),'v34: og:image + twitter:image cache-busted to ?v=34');
+ assert.ok(html.includes('game.js?v=35'),'index.html loads game.js?v=35');
+ assert.ok(html.includes('og:image" content="https://tomi-peter.github.io/ladder-game/play/og-preview.png?v=35"')&&html.includes('twitter:image" content="https://tomi-peter.github.io/ladder-game/play/og-preview.png?v=35"'),'v34: og:image + twitter:image cache-busted to ?v=34');
  const og=fs.readFileSync('og-preview.png');assert.equal(og.readUInt32BE(16),1200);assert.equal(og.readUInt32BE(20),630);assert.ok(og.length>150000,'v34: og-preview.png is a fresh 1200×630 thumbnail');
 
  // 1) Rudolph 3 signature skills — 1.8× flurry slash + platinum flash + 4 afterimages, comet rush beam + star burst per pierced enemy, 180px whirl + 3 slash bursts
@@ -2292,15 +2274,17 @@ console.log('PASS: collapsed HUD menu opens/closes and holds sound, music and he
  assert.ok(js.includes("else if(f.kind==='fireworkShard')drawFireworkShard(f,a);else if(f.kind==='ribbonFlame')drawRibbonFlame(f,a);"),'v34: firework particles dispatched in draw()');
  console.log('PASS v34-2: Santa gift-bomb explosion 1.6× — blast radius 78→125px, shockwave ring 125px, warm flash 90px + white core flash 38px, 18 gold/orange firework shards + 12 curling ribbon flames + 10 star sparks, bigger shake');
 
- // 3) slim 14px skill pill lifted 65px above the character/effect centre (drawSkillText)
+ // 3) v35: the on-map skill text pill is removed — drawSkillText returns immediately (zero canvas calls); constants kept
  assert.equal(run('SKILL_TEXT_OFFSET'),65);assert.equal(run('SKILL_TEXT_SIZE'),14);
- assert.ok(js.includes("ctx.translate(f.x,f.y-SKILL_TEXT_OFFSET-a*10)"),'v34: drawSkillText translates 65px above the centre');
- assert.ok(js.includes('pw=tw+16,ph=size+8'),'v34: slimmer pill (pw+16, ph=size+8; was +24/+13)');
- assert.ok(js.includes('ctx.lineJoin=\'round\';ctx.lineWidth=4;ctx.strokeStyle=\'#000000\''),'v34: outline 4px for the smaller pill');
- // call sites pass the effect centre (not a pre-offset y) so the 65px lift is uniform
+ const ssrc=run('drawSkillText.toString()');
+ assert.ok(/^\s*function[^{]*\{\s*return\s*;?\s*\}$/.test(ssrc)&&!ssrc.includes('ctx.')&&!ssrc.includes('fillText')&&!ssrc.includes('strokeText'),'v35: drawSkillText draws nothing on the canvas: '+ssrc);
+ assert.ok(!js.includes("ctx.translate(f.x,f.y-SKILL_TEXT_OFFSET-a*10)")&&!js.includes('pw=tw+16,ph=size+8'),'v35: pill geometry / 65px translate drawing code removed');
+ // skill text fx entries are still pushed at the effect centre (all VFX/damage logic untouched) — they just never draw
  run("reset(0);christmasEnabled=true;startWave();spawnQueue=[];makeEnemy('tank');enemies[0].hp=1e6;enemies[0].maxHP=1e6;enemies[0].x=path.at(-4).x;enemies[0].y=path.at(-4).y;gold=Math.max(gold,1000);useSkill('rudolph');rudolphEvent.hits=4;fx.length=0;triggerRudolphFlurry(rudolphEvent,enemies[0])");
- assert.ok(run("fx.find(f=>f.kind==='flurryText').y===rudolphEvent.y||Math.abs(fx.find(f=>f.kind==='flurryText').y-rudolphEvent.y)<0.001"),'v34: flurry text anchored at Rudolph centre (drawSkillText lifts 65px)');
- console.log('PASS v34-3: skill text pill slimmer (14px 900 bold, pill 22px tall, outline 4px) and lifted 65px above the character/effect centre — VFX fully visible at centre');
+ assert.ok(run("fx.find(f=>f.kind==='flurryText').y===rudolphEvent.y||Math.abs(fx.find(f=>f.kind==='flurryText').y-rudolphEvent.y)<0.001"),'v35: flurry fx entry still anchored at Rudolph centre (never drawn)');
+ assert.equal(run('notice'),'루돌프 · 쌍단검 난무!','v35: skill name still announced on the #notice status line');
+ assert.equal(run('$("notice").dataset.hot'),'1','v35: #notice highlight kept');
+ console.log('PASS v34-3: (v35) on-map skill text pill removed — drawSkillText draws nothing (pure VFX, zero canvas calls), skill name stays on the #notice status line with hot highlight');
 
  // 4) score history — localStorage rune-bastion-history, last 30 runs { date, mapIndex, mapName, wave, score, won, isBest }, ⋯ menu 기록 보기 modal
  assert.ok(js.includes("const HISTORY_KEY='rune-bastion-history',HISTORY_MAX=30"),'v34: rune-bastion-history key + 30 cap');
@@ -2423,4 +2407,54 @@ console.log('PASS: collapsed HUD menu opens/closes and holds sound, music and he
  run("useSkill('rudolph')");
  assert.equal(run('notice'),'다른 영웅 출격 중 · 잠시 후 사용');assert.equal(run('skillUses.rudolph'),0,'v34: hero-lock block keeps the price');
  console.log('PASS v34-7: skill reuse escalation — skillCost = min(base×3, round(base×1.10^uses /5)×5): rudolph 40→45→50→55→60→65→70→80→85→95→105→115→120(cap), dragon 100→110→120→135→145→…→300(cap); useSkill deducts the escalating cost and raises the price tag / data-cost only on success (cooldown, hero-lock and gold-shortage blocks never count); reset() zeroes skillUses');
+}
+
+// --- v35: on-map skill name pill removed — pure VFX (no canvas text over Rudolph/Santa slashes & explosions),
+// #notice status line keeps the skill name highlight, all VFX/spark/shard/damage logic untouched, cache v=35 ---
+{
+ const html=fs.readFileSync('index.html','utf8'),js=fs.readFileSync('game.js','utf8');
+ assert.ok(html.includes('game.js?v=35'),'v35: index.html loads game.js?v=35');
+ assert.ok(!html.includes('v=34'),'v35: no v=34 cache reference left in index.html');
+ assert.ok(html.includes('og:image" content="https://tomi-peter.github.io/ladder-game/play/og-preview.png?v=35"')&&html.includes('twitter:image" content="https://tomi-peter.github.io/ladder-game/play/og-preview.png?v=35"'),'v35: og:image + twitter:image cache-busted to ?v=35');
+ // 1) drawSkillText / drawFlurryText make zero canvas calls for every skill name (pill is gone)
+ const sc=[];const sctx=new Proxy({},{get(t,k){if(typeof k!=='string')return undefined;if(k in t)return t[k];return(...a)=>{sc.push([k,...a])}},set(t,k,v){t[k]=v;sc.push(['set:'+k,v]);return true}});
+ const savedCtx=run('ctx');sandbox.__savedCtx=savedCtx;sandbox.__v35ctx=sctx;run('ctx=__v35ctx');
+ for(const txt of ['쌍단검 난무!','붉은 코 돌진!','회오리 참격!','빙결 분쇄!','열충격!','HERO COMBO!']){
+  for(const a of [0,.3,.7]){sc.length=0;run(`drawSkillText({x:120,y:200,text:${JSON.stringify(txt)},style:'flurry',size:19},${a})`);assert.equal(sc.length,0,'v35: no canvas call for '+txt+' a='+a)}
+ }
+ run('ctx=__savedCtx');
+ // 2) Rudolph 3 skills: VFX + #notice highlight kept, fx entries still exist but never draw on the map
+ run("reset(0);christmasEnabled=true;startWave();spawnQueue=[];makeEnemy('tank');{const e=enemies[0];e.hp=1e7;e.maxHP=1e7;e.x=path.at(-4).x;e.y=path.at(-4).y;globalThis.__e=e}gold=100000;useSkill('rudolph');rudolphEvent.hits=4;fx.length=0;triggerRudolphSignature(rudolphEvent,enemies[0])");
+ assert.equal(run('notice'),'루돌프 · 쌍단검 난무!','v35: flurry #notice kept');assert.equal(run('$("notice").dataset.hot'),'1','v35: flurry #notice hot kept');
+ assert.ok(run("fx.filter(f=>f.kind==='flurryRing').length>=2&&fx.some(f=>f.kind==='flurryText')"),'v35: flurry rings + fx entry still emitted');
+ run("fx.length=0;rudolphEvent.hits=8;triggerRudolphSignature(rudolphEvent,enemies[0])");
+ assert.equal(run('notice'),'루돌프 · 붉은 코 돌진!','v35: rush #notice kept');assert.equal(run('$("notice").dataset.hot'),'1');
+ assert.ok(run("fx.some(f=>f.kind==='crimsonTrail')&&fx.filter(f=>f.kind==='santaSpark').length>=18"),'v35: rush crimson comet beam + star sparks still emitted');
+ run("fx.length=0;rudolphEvent.hits=12;triggerRudolphSignature(rudolphEvent,enemies[0])");
+ assert.equal(run('notice'),'루돌프 · 회오리 참격!','v35: whirl #notice kept');assert.equal(run('$("notice").dataset.hot'),'1');
+ assert.ok(run("fx.filter(f=>f.kind==='whirlRing').length===3&&fx.filter(f=>f.kind==='whirlSlash').length===3"),'v35: whirl 3 rings + 3 slash bursts still emitted');
+ // draw() over the live flurry fx: slash.png + fx draw, but no skill name text is ever painted on the canvas
+ run("fx.length=0;rudolphEvent.hits=4;triggerRudolphSignature(rudolphEvent,enemies[0]);for(let i=0;i<8;i++)advanceRudolph(.03);SPRITES['slash']={complete:true,naturalWidth:420,naturalHeight:236,__tag:'slash'}");
+ assert.ok(run("fx.some(f=>f.kind==='flurrySlash'&&f.size===RUDOLPH_FLURRY_SLASH_W)"),'v35: 1.8× flurry slash bursts emitted');
+ const dc=[];const dctx=new Proxy({},{get(t,k){if(typeof k!=='string')return undefined;if(k in t)return t[k];return(...a)=>{dc.push([k,...a])}},set(t,k,v){t[k]=v;dc.push(['set:'+k,v]);return true}});
+ sandbox.__v35draw=dctx;run('ctx=__v35draw');run('draw()');
+ assert.ok(dc.some(c=>c[0]==='drawImage'&&c[1]&&c[1].__tag==='slash'),'v35: slash.png VFX still drawn');
+ assert.ok(!dc.some(c=>(c[0]==='fillText'||c[0]==='strokeText')&&['쌍단검 난무!','붉은 코 돌진!','회오리 참격!','빙결 분쇄!','열충격!','HERO COMBO!'].includes(c[1])),'v35: no skill name painted on the canvas');
+ assert.ok(!dc.some(c=>c[0]==='roundRect'&&c.length>=6&&c[4]===22),'v35: no 22px-tall text pill background drawn');
+ run("delete SPRITES['slash'];ctx=canvas.getContext('2d')");
+ // 3) v35: red wave countdown badge names the upcoming wave — 웨이브 ${nextWave} · ${sec}초 후
+ run("reset(0);wave=2;autoTimer=3");
+ sandbox.__v35badge=dctx;run('ctx=__v35badge');dc.length=0;run('drawGateCountdown(3,0)');
+ assert.ok(dc.some(c=>c[0]==='fillText'&&c[1]==='웨이브 3 · 3초 후'),'v35: badge reads 웨이브 3 · 3초 후');
+ dc.length=0;run('drawGateCountdown(2,0)');assert.ok(dc.some(c=>c[0]==='fillText'&&c[1]==='웨이브 3 · 2초 후'),'v35: badge reads 웨이브 3 · 2초 후');
+ dc.length=0;run('drawGateCountdown(1,0)');assert.ok(dc.some(c=>c[0]==='fillText'&&c[1]==='웨이브 3 · 1초 후'),'v35: badge reads 웨이브 3 · 1초 후');
+ run("reset(0);autoTimer=3");dc.length=0;run('drawGateCountdown(3,0)');assert.ok(dc.some(c=>c[0]==='fillText'&&c[1]==='웨이브 1 · 3초 후'),'v35: first wave badge reads 웨이브 1 · 3초 후');
+ // status line countdown text stays as before (다음 공격까지 N초 후)
+ assert.ok(run('countdownNotice()').startsWith('다음 공격까지'),'v35: status line countdown notice unchanged');
+ run("ctx=canvas.getContext('2d')");
+ // 4) HERO COMBO! still awards score/gold + gold #notice highlight (only the pill is gone)
+ run("reset(0);christmasEnabled=true;startWave();spawnQueue=[];makeEnemy('tank');enemies[0].hp=1e7;enemies[0].maxHP=1e7;gold=100000;useSkill('rudolph');rudolphEvent=null;heroCd.rudolph=0;skills.rudolph=1;skills.santa=1;useSkill('santa')");
+ assert.ok(run('notice').startsWith('HERO COMBO!'),'v35: HERO COMBO! #notice kept');assert.equal(run('$("notice").dataset.hot'),'1');assert.ok(run('score>=1000&&gold>=35'),'v35: HERO COMBO! score/gold reward kept');
+ console.log('PASS v35-1: on-map skill name pill removed — drawSkillText/drawFlurryText draw nothing (zero canvas calls); Rudolph 쌍단검 난무!/붉은 코 돌진!/회오리 참격! VFX (rings, crimson comet beam + star sparks, 180px 3-ring whirl + 3 slash bursts, slash.png) and #notice hot highlight + HERO COMBO! reward all kept; cache game.js?v=35');
+ console.log('PASS v35-2: red wave countdown badge names the wave — 웨이브 3 · 3초 후 → 웨이브 3 · 2초 후 → 웨이브 3 · 1초 후 (wave+1, 24px bold red plate unchanged, centered on the gate line); status line 다음 공격까지 N초 후 unchanged');
 }
