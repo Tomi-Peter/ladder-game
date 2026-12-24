@@ -45,13 +45,16 @@ function updateToolbarFade(){const sc=$('combatScroll'),tb=$('combatToolbar');if
 let best=0;try{best=Number(localStorage.getItem('rune-bastion-best')||0)||0}catch{}
 try{speed=Math.min(3,Math.max(1,Number(localStorage.getItem('rune-bastion-speed'))||1))}catch{}
 const fmt=n=>Math.floor(n).toLocaleString('ko-KR');
-// ── v22: 3D sprite atlas. Browser-only preloading; every renderer keeps its canvas art as an automatic fallback
+// ── v22/v23: 3D sprite atlas (15 sprites: enemies, boss, castle, dragon, heroes, 4 towers + map props trees/rock/gate).
+// Browser-only preloading; every renderer keeps its canvas art as an automatic fallback
 // when an image is missing, still loading, offline or running under Node (test.cjs).
-const SPRITE_VERSION=22,SPRITE_QUERY='?v='+SPRITE_VERSION;
-const SPRITE_PATHS={grunt:'./sprites/grunt.png',runner:'./sprites/runner.png',tank:'./sprites/tank.png',boss:'./sprites/boss.png',castle:'./sprites/castle.png',dragon:'./sprites/dragon.png',santa:'./sprites/santa.png',rudolph:'./sprites/rudolph.png','tower-archer':'./sprites/tower-archer.png','tower-cannon':'./sprites/tower-cannon.png','tower-frost':'./sprites/tower-frost.png','tower-sniper':'./sprites/tower-sniper.png'};
+const SPRITE_VERSION=23,SPRITE_QUERY='?v='+SPRITE_VERSION;
+const SPRITE_PATHS={grunt:'./sprites/grunt.png',runner:'./sprites/runner.png',tank:'./sprites/tank.png',boss:'./sprites/boss.png',castle:'./sprites/castle.png',dragon:'./sprites/dragon.png',santa:'./sprites/santa.png',rudolph:'./sprites/rudolph.png','tower-archer':'./sprites/tower-archer.png','tower-cannon':'./sprites/tower-cannon.png','tower-frost':'./sprites/tower-frost.png','tower-sniper':'./sprites/tower-sniper.png',trees:'./sprites/trees.png',rock:'./sprites/rock.png',gate:'./sprites/gate.png'};
 const SPRITES={},SPRITE_TINTS={};
 const SPRITE_ENEMY_H={grunt:56,runner:48,tank:78,boss:104};
 const CASTLE_SPRITE_H=106,TOWER_SPRITE_H=70,RUDOLPH_SPRITE_H=74,SANTA_SPRITE_W=136;
+// v23 map props: heights tuned to the 68px-high tile so the props sit inside the tile without poking out.
+const TREES_SPRITE_H=56,ROCK_SPRITE_H=42,GATE_SPRITE_H=60,GATE_BASE_DY=20;
 const towerSpriteHeight=t=>TOWER_SPRITE_H+(t.level-1)*6;
 // 0→1→0 squash impulse during the first quarter of a tower's reload (right after it fires).
 function towerFiringPulse(t){const reload=towerReloadMax(t),age=t.cooldown>0?Math.max(0,1-t.cooldown/reload):1;return age<.26?Math.sin(age/.26*Math.PI):0}
@@ -221,8 +224,21 @@ function label(s,x,y,size=12,color='#fff',align='center'){ctx.font=`800 ${size}p
 function drawTile(t){let m=MAPS[mapIndex],{x,y}=t,p=hexPts(x,y),depth=landscapeView?9:13,source=t.original||t;let side=t.road?m.pathSide:m.side;poly([p[0],p[5],[p[5][0],p[5][1]+depth],[p[0][0],p[0][1]+depth]],side);poly([p[5],p[4],[p[4][0],p[4][1]+depth],[p[5][0],p[5][1]+depth]],side);poly([p[4],p[3],[p[3][0],p[3][1]+depth],[p[4][0],p[4][1]+depth]],m.edge);let fill=t.road?m.path:m.land[t.variant];poly(p,fill,t.road?'#6954479a':m.edge+'99',1.6);line(p[1][0],p[1][1]+1,p[2][0],p[2][1]+1,t.road?'#fff1b771':'#ffffff55',1.6);poly(hexPts(x,y,.88),null,t.road?'#f0e0b12c':'#deefd226',1.3);if(t.road&&!t.entry&&!t.castle){for(let i=0;i<3;i++){let a=seeded(t.c+i,t.r+1);ellipse(x-15+a*30,y-12+i*9,2.8,1.5,'#7a684b33')}}else if(!t.deco&&!t.castle){let ns=seeded(t.c+1,t.r);line(x-17,y+ns*20-10,x-13,y+ns*20-12,'#52765b48',1.5);line(x+15,y-7,x+18,y-10,'#d7e2ad5c',1.5)}
 if(source===selectedTile){poly(hexPts(x,y,.92),null,'#295a4e',5);poly(hexPts(x,y,.84),'#f8d98275','#fff0ae',3.8);ellipse(x,y,12,12,'#244739');label('+',x,y,20,'#fff0bc')}else if(source===selectedDeco){poly(hexPts(x,y,.9),null,'#2c574a',5);poly(hexPts(x,y,.82),'#ffcf7a33','#ffe2a0',3.6)}else if(!t.road&&!t.deco&&!towers.some(a=>a.tile===source)&&phase==='ready'&&towers.length===0&&t.c>0&&t.c<COLS-1&&t.r>=1&&t.r<=ROWS-2&&path.some(p=>Math.hypot(p.x-source.x,p.y-source.y)<90)){poly(hexPts(x,y,.67),null,'#f6e4b2'+(Math.sin(elapsed*3)>0?'b0':'50'),2)}}
 function drawPine(x,y,s=1,color='#2c7869'){ellipse(x+5*s,y+2*s,13*s,6*s,'#193d3c47');poly([[x-2*s,y],[x+3*s,y],[x+3*s,y-11*s],[x-2*s,y-11*s]],'#725943');for(let k=0;k<3;k++){let h=(k===0?25:22)*s,r=(13-k*2)*s,base=y-5*s-k*9*s;poly([[x,base-h],[x-r,base],[x,base+3*s]],color);poly([[x,base-h],[x+r,base],[x,base+3*s]],k===0?'#22594f':'#397f70');}}
-function drawRock(t){let x=t.x,y=t.y;const biome=MAPS[mapIndex].biome,colors=biome==='ice'?['#86abc2','#d8edf5','#6b9cb5']:biome==='forest'?['#667a79','#a2a4ab','#536c75']:biome==='lava'?['#5e4c5d','#9a7775','#4c3e4c']:biome==='desert'?['#b49669','#ead3a0','#95754f']:['#6e8990','#a7bdb4','#547b7e'];ellipse(x+5,y+5,27,11,'#29474555');for(let i=0;i<2;i++){let a=1-i*.42,cx=x+i*6,cy=y-i*13;poly([[cx-21*a,cy],[cx-10*a,cy-17*a],[cx+13*a,cy-17*a],[cx+23*a,cy-2*a],[cx+12*a,cy+9*a],[cx-12*a,cy+9*a]],colors[0],MAPS[mapIndex].edge);poly([[cx-10*a,cy-17*a],[cx+13*a,cy-17*a],[cx+23*a,cy-2*a],[cx,cy+3*a],[cx-21*a,cy]],colors[1]);poly([[cx-21*a,cy],[cx,cy+3*a],[cx,cy+9*a],[cx-12*a,cy+9*a]],colors[2]);}if(biome==='lava'){line(x-10,y-2,x+2,y-10,'#ffb057',2);line(x+2,y-10,x+11,y-5,'#e67143',2)}else if(biome==='ice')crystal(x+8,y-10,.36,'#cbf6ff')}
+function drawRock(t){let x=t.x,y=t.y;const biome=MAPS[mapIndex].biome;
+ if(spriteReady('rock')){
+  // v23 3D boulder-cluster sprite: soft elliptical contact shadow, ground-anchored inside the tile.
+  const baseY=y+11,im=SPRITES.rock,w=ROCK_SPRITE_H*im.naturalWidth/im.naturalHeight;
+  ellipse(x+3,baseY-3,w*.42,7,'#10211f52');ellipse(x+3,baseY-4.5,w*.29,4.4,'#0b1a1947');
+  drawGroundSprite('rock',x+1,baseY,ROCK_SPRITE_H);return;
+ }
+ const colors=biome==='ice'?['#86abc2','#d8edf5','#6b9cb5']:biome==='forest'?['#667a79','#a2a4ab','#536c75']:biome==='lava'?['#5e4c5d','#9a7775','#4c3e4c']:biome==='desert'?['#b49669','#ead3a0','#95754f']:['#6e8990','#a7bdb4','#547b7e'];ellipse(x+5,y+5,27,11,'#29474555');for(let i=0;i<2;i++){let a=1-i*.42,cx=x+i*6,cy=y-i*13;poly([[cx-21*a,cy],[cx-10*a,cy-17*a],[cx+13*a,cy-17*a],[cx+23*a,cy-2*a],[cx+12*a,cy+9*a],[cx-12*a,cy+9*a]],colors[0],MAPS[mapIndex].edge);poly([[cx-10*a,cy-17*a],[cx+13*a,cy-17*a],[cx+23*a,cy-2*a],[cx,cy+3*a],[cx-21*a,cy]],colors[1]);poly([[cx-21*a,cy],[cx,cy+3*a],[cx,cy+9*a],[cx-12*a,cy+9*a]],colors[2]);}if(biome==='lava'){line(x-10,y-2,x+2,y-10,'#ffb057',2);line(x+2,y-10,x+11,y-5,'#e67143',2)}else if(biome==='ice')crystal(x+8,y-10,.36,'#cbf6ff')}
 function drawTrees(t){let x=t.x,y=t.y,b=MAPS[mapIndex].biome;
+ if(spriteReady('trees')){
+  // v23 3D pine-forest sprite: soft elliptical contact shadow, scaled to the tile (no overhang); the biome canvas art stays as fallback.
+  const baseY=y+13,im=SPRITES.trees,w=TREES_SPRITE_H*im.naturalWidth/im.naturalHeight;
+  ellipse(x+3,baseY-3,w*.40,7.4,'#10251d4d');ellipse(x+3,baseY-4.5,w*.27,4.6,'#0c1f1740');
+  drawGroundSprite('trees',x,baseY,TREES_SPRITE_H);return;
+ }
  if(b==='lava'){drawRock(t);for(let i of [-1,1])crystal(x+i*11,y-6,.65,i<0?'#ffb36b':'#ea795d');return}
  if(b==='desert'){ellipse(x+5,y+5,25,8,'#64472b43');for(let i of [-1,1]){const xx=x+i*12,yy=y+i*3;poly([[xx-8,yy+4],[xx-8,yy-25],[xx+5,yy-29],[xx+9,yy-25],[xx+9,yy+3]],'#b99c6a','#8c724e',1.4);poly([[xx-8,yy-25],[xx+5,yy-29],[xx+9,yy-25],[xx,yy-21]],'#f0d7a0');line(xx-2,yy-23,xx-2,yy-5,'#d5bc88',2)}return}
  if(b==='ice'){drawPine(x-13,y-7,.82,'#548b9c');drawPine(x+12,y-6,.96,'#4f8498');drawPine(x-2,y+10,1,'#4c8394');for(let i of [-1,0,1]){let xx=x+i*12,yy=y-(i===0?5:17);poly([[xx,yy-29],[xx-8,yy-12],[xx,yy-15],[xx+8,yy-12]],'#eaf7ff')}return}
@@ -294,7 +310,19 @@ function drawCastle(t){
  if(castleFlashT>0){const k=Math.min(1,castleFlashT/.42);ctx.save();ctx.globalCompositeOperation='lighter';ctx.globalAlpha=.34*k;ctx.fillStyle='#ff4a38';ctx.beginPath();ctx.ellipse(x,y-30,40,46,0,0,Math.PI*2);ctx.fill();ctx.restore()}
 }
 function drawEntry(t){
- const x=t.x,y=t.y;ellipse(x,y+5,34,12,'#3f4b4260');
+ const x=t.x,y=t.y;
+ if(spriteReady('gate')){
+  // v23 3D enemy-gate sprite on path[0]: ground shadow + faint pulsing red portal breath (screen blend), bottom-anchored on the entry tile.
+  const baseY=y+GATE_BASE_DY,h=GATE_SPRITE_H,im=SPRITES.gate,w=h*im.naturalWidth/im.naturalHeight,pl=.5+.5*Math.sin(elapsed*2.4);
+  ellipse(x+2,baseY-2,w*.46,8.5,'#0c1a2066');ellipse(x+2,baseY-3.5,w*.32,5,'#0a161c55');
+  drawGroundSprite('gate',x,baseY,h);
+  ctx.save();ctx.globalCompositeOperation='screen';
+  ctx.globalAlpha=.13+pl*.07;ellipse(x,baseY-h*.47,w*.30,h*.27,'#ff4a38');
+  ctx.globalAlpha=.09+pl*.05;ellipse(x,baseY-h*.52,w*.17,h*.17,'#ff7b57');
+  for(let i=0;i<5;i++){const q=(elapsed*.36+i*.2)%1;ctx.globalAlpha=(1-q)*.55;ellipse(x+Math.sin(i*2.1+elapsed*1.7)*w*.13,baseY-h*.47-q*h*.34,2.1-q*1.1,2.1-q*1.1,i%2?'#ff8a5c':'#ffc08a')}
+  ctx.restore();return;
+ }
+ ellipse(x,y+5,34,12,'#3f4b4260');
  for(const d of [-1,1]){const xx=x+d*23,top=stoneBody(xx,y+3,8,27,STONE.warm);battlements(xx,top,8,STONE.warm);banner(xx,top,'#8e5945',d,9)}
  poly([[x-24,y-21],[x-15,y-37],[x,y-42],[x+15,y-37],[x+24,y-21],[x+15,y-21],[x+9,y-30],[x,y-34],[x-9,y-30],[x-15,y-21]],'#bfc0ae','#646e68',1.2)
 }
@@ -729,25 +757,36 @@ function drawSleigh(t){
  poly([[-9,-27],[0,-41],[13,-28],[12,-25]],'#ce4145','#7e3637',1);line(-8,-27,13,-27,'#fff4df',4);ellipse(0,-41,3.5,3.5,'#fff4df');
  line(12,-8,27,-14,'#c84d45',6);ellipse(28,-14,3,3,'#f4d7c1');ctx.restore();
 }
-// Ice dragon raid (independent, always available): v22 3D sprite climbing the battlefield in a wide zigzag
-// from below the castle (bottom) to the enemy gate (top) in ~4.2s while breathing frost upward across the whole field.
-const DRAGON_FLIGHT=4.2,DRAGON_SCALE_PORTRAIT=.8,DRAGON_SCALE_LANDSCAPE=.78,DRAGON_MOUTH_V=164,DRAGON_BREATH_SPREAD=.86,DRAGON_ZIGZAG=.28,DRAGON_CYCLES=3.0,DRAGON_TILT_MAX=.44;
+// Ice dragon raid (independent, always available): v23 3D sprite flies head-first along the zigzag heading
+// from below the castle (bottom) to the enemy gate (top) in ~4.2s while breathing frost out of its open jaws along that same heading.
+const DRAGON_FLIGHT=4.2,DRAGON_SCALE_PORTRAIT=.8,DRAGON_SCALE_LANDSCAPE=.78,DRAGON_MOUTH_V=154,DRAGON_BREATH_SPREAD=.86,DRAGON_ZIGZAG=.28,DRAGON_CYCLES=3.0,DRAGON_TILT_MAX=.44;
 function dragonPosition(t){const q=Math.max(0,Math.min(1,t/DRAGON_FLIGHT));return{x:W*.5+Math.sin(q*Math.PI*DRAGON_CYCLES)*W*DRAGON_ZIGZAG,y:880-1110*q}}
 // Horizontal zigzag velocity folded into a gentle heading tilt (max ±25°) so the head always leads upward.
 function dragonTilt(t,lat=1){const q=Math.max(0,Math.min(1,t/DRAGON_FLIGHT)),dx=W*DRAGON_ZIGZAG*Math.PI*DRAGON_CYCLES*Math.cos(q*Math.PI*DRAGON_CYCLES)*lat;return Math.max(-DRAGON_TILT_MAX,Math.min(DRAGON_TILT_MAX,Math.atan2(dx,1110)))}
+// Landscape camera turns the world 90° (world x → screen y, squashed by LAND_Y), so the on-screen heading tilt differs from the world tilt.
+function dragonScreenTilt(t){return Math.atan2(LAND_Y*Math.sin(dragonTilt(t)),Math.cos(dragonTilt(t)))}
 function dragonAngle(t){return -Math.PI/2+dragonTilt(t)}
 function screenDragon(t){
  const w=dragonPosition(t);
- if(landscapeView){const p=viewPoint(w.x,w.y);return{x:p.x,y:p.y,ang:-Math.PI/2+dragonTilt(t,LAND_Y),scale:DRAGON_SCALE_LANDSCAPE}}
- return{x:w.x,y:w.y,ang:-Math.PI/2+dragonTilt(t),scale:DRAGON_SCALE_PORTRAIT}
+ if(landscapeView){const p=viewPoint(w.x,w.y);return{x:p.x,y:p.y,ang:-Math.PI/2-dragonScreenTilt(t),scale:DRAGON_SCALE_LANDSCAPE}}
+ // v23: the top-view sprite's head is already up, so the portrait rotation is just the heading tilt (head leads the zigzag, not sideways).
+ return{x:w.x,y:w.y,ang:dragonTilt(t),scale:DRAGON_SCALE_PORTRAIT}
 }
+// Mouth (breath origin) = the sprite's open jaws, local (0,−DRAGON_MOUTH_V) rotated by the same heading used to draw the sprite.
 function dragonMouthWorld(t){const p=dragonPosition(t),a=dragonTilt(t),d=DRAGON_MOUTH_V*DRAGON_SCALE_PORTRAIT;return{x:p.x+Math.sin(a)*d,y:p.y-Math.cos(a)*d}}
 function dragonMouthScreen(t){
  if(!landscapeView)return dragonMouthWorld(t);
- const p=dragonPosition(t),a=dragonTilt(t),d=DRAGON_MOUTH_V*DRAGON_SCALE_LANDSCAPE,m=viewPoint(p.x+Math.sin(a)*d,p.y-Math.cos(a)*d);
- return{x:m.x,y:m.y};
+ const w=dragonPosition(t),p=viewPoint(w.x,w.y),b=dragonScreenTilt(t),d=DRAGON_MOUTH_V*DRAGON_SCALE_LANDSCAPE;
+ return{x:p.x-Math.cos(b)*d,y:p.y+Math.sin(b)*d};
 }
-function dragonBeamEnd(t){const mw=dragonMouthWorld(t);return landscapeView?{x:-30,y:dragonMouthScreen(t).y}:{x:mw.x,y:-30}}
+// Breath axis = straight out of the jaws along the zigzag heading (identical angle to the sprite), extended to the map edge.
+// Near the end of the flight the head leaves the top edge, so a minimum reach keeps the cone streaming in the heading direction.
+const DRAGON_BEAM_MIN=320;
+function dragonBeamEnd(t){
+ if(landscapeView){const m=dragonMouthScreen(t),b=dragonScreenTilt(t),L=Math.max((m.x+30)/Math.cos(b),DRAGON_BEAM_MIN);return{x:m.x-Math.cos(b)*L,y:m.y+Math.sin(b)*L}}
+ const m=dragonMouthWorld(t),a=dragonTilt(t),L=Math.max((m.y+30)/Math.cos(a),DRAGON_BEAM_MIN);
+ return{x:m.x+Math.sin(a)*L,y:m.y-Math.cos(a)*L};
+}
 function dragonSweepX(t){return Math.max(18,Math.min(W-18,W*.5+Math.sin(t*2.6-.4)*W*.42))}
 function advanceDragon(dt){
  const d=dragonEvent;d.time+=dt;
@@ -1214,7 +1253,7 @@ function draw(){
  if(dragonEvent)drawDragonStorm(dragonEvent.time);
  for(const original of fx){const f=projectFx(original),a=1-f.t/f.max;ctx.globalAlpha=1-a;if(f.kind==='holiday'||f.kind==='sword'){drawHolidayFx(f,a)}else if(f.kind==='ring'){ctx.strokeStyle=f.color;ctx.lineWidth=3;ctx.beginPath();ctx.ellipse(f.x,f.y,8+a*40,4+a*27,0,0,Math.PI*2);ctx.stroke()}else if(f.kind==='healRing')drawHealRing(f,a);else if(f.kind==='healSpark')drawHealSpark(f,a);else if(f.kind==='burstWave')drawBurstWave(f,a);else if(f.kind==='burstCrack')drawBurstCrack(f,a);else if(f.kind==='burstSpark')drawBurstSpark(f,a);else if(f.kind==='freezeWave')drawFreezeWave(f,a);else if(f.kind==='freezeCrystal')drawFreezeCrystal(f,a);else if(f.kind==='santaSpark')drawSantaSpark(f,a);else if(f.kind==='clash')drawClash(f,a);else if(f.kind==='slashHit')drawSlashHit(f,a);else if(f.kind==='castleHit')drawCastleHit(f,a);else if(f.kind==='castleDmg')drawCastleDmg(f,a);else if(f.kind==='stepDust')drawStepDust(f,a);else if(f.kind==='flash')radialFlash(f.x,f.y,f.r*(.45+.55*a),1-a,f.color||'#ffd482');else label(f.text,f.x,f.y-a*26,15,f.color);ctx.globalAlpha=1}
  if(!active&&phase==='ready'&&autoTimer>0)drawGateCountdown(Math.ceil(autoTimer),elapsed);
- else if(!active&&wave===0){const e=viewObject(path[0]);label('적의 관문',e.x,Math.max(10,e.y-51*artScale()),12,'#fce6b6')}
+ else if(!active&&wave===0){const e=viewObject(path[0]);label('적의 관문',e.x,Math.max(8,e.y-58*artScale()),12,'#fce6b6')}
  const c=viewObject(path.at(-1)),a=artScale();ctx.fillStyle=selectedCastle?'#ffe09a':'#193b42';ctx.fillRect(c.x-33,c.y+29*a,66,17);label(`성채 Lv.${castleLevel}`,c.x,c.y+29*a+8.5,11,selectedCastle?'#25383c':'#e8e9d5');
  if(castleHpVisible())drawCastleHpBar(c.x,Math.min(viewHeight()-2*a,c.y+29*a+17+2*a+11*a),a);
  ctx.restore();

@@ -75,7 +75,7 @@ assert.equal(run('isChristmas(new Date(2026,11,23))'),false);assert.equal(run('i
  assert.ok(tb.includes('id="combatScroll"')||html.indexOf('id="combatScroll"')>html.indexOf('id="combatToolbar"'));
  assert.ok(/\.combat-toolbar\[data-mode=ready\][^{]*\{[^}]*display:none/.test(html)||/\[data-mode=ready\][^{]*\.skill\{display:none/.test(html),'ready state must hide speed/skill buttons');
  assert.ok(/\[data-mode=combat\][^{]*\.wave\{display:none/.test(html),'combat state must hide the wave button');
- assert.ok(html.includes('game.js?v=22'),'cache version must be v=22');
+ assert.ok(html.includes('game.js?v=23'),'cache version must be v=23');
  // HUD: compact group (성채·골드·공격) + larger score box + menu right
  assert.ok(/<div class="hud-group"[^>]*>[\s\S]*?id="castleSelect"[\s\S]*?id="gold"[\s\S]*?id="wave"[\s\S]*?<\/div>\s*<div class="hud-cell score-cell"/.test(html),'HUD must group 성채·골드·공격 and separate score box');
  assert.ok(html.indexOf('id="scoreBox"')<html.indexOf('id="menuToggle"'));
@@ -524,8 +524,8 @@ console.log('PASS: collapsed HUD menu opens/closes and holds sound, music and he
  const html=fs.readFileSync('index.html','utf8');
  for(const m of ['og:type','og:title','og:description','og:url','og:image'])assert.ok(html.includes(`property="${m}"`),`missing meta ${m}`);
  for(const m of ['twitter:card','twitter:title','twitter:description','twitter:image'])assert.ok(html.includes(`name="${m}"`),`missing meta ${m}`);
- assert.ok(html.includes('content="https://tomi-peter.github.io/ladder-game/play/og-preview.png?v=22"'),'og:image must point to deployed og-preview.png with v=22 cache busting');
- assert.ok(html.includes('name="twitter:image" content="https://tomi-peter.github.io/ladder-game/play/og-preview.png?v=22"'),'twitter:image must use the same v=22 thumbnail URL');
+ assert.ok(html.includes('content="https://tomi-peter.github.io/ladder-game/play/og-preview.png?v=23"'),'og:image must point to deployed og-preview.png with v=23 cache busting');
+ assert.ok(html.includes('name="twitter:image" content="https://tomi-peter.github.io/ladder-game/play/og-preview.png?v=23"'),'twitter:image must use the same v=23 thumbnail URL');
  assert.ok(html.includes('content="summary_large_image"'));
  assert.ok(html.includes('산타·루돌프·얼음 드래곤'));
  assert.equal(run('challengeScore'),0);assert.equal(run('challengeMap'),null);assert.equal(run('$("challengeTag").hidden'),true);
@@ -639,7 +639,13 @@ console.log('PASS: collapsed HUD menu opens/closes and holds sound, music and he
  assert.ok(br.length>=1,'breath cones are alive mid-flight');
  const b0=br[0];
  assert.ok(Math.abs(b0.bx-run('dragonMouthScreen(1.6).x'))<.01&&b0.bx>20&&b0.bx<404,'breath streams out of the moving zigzag mouth (head): '+b0.bx);
- assert.ok(b0.ty<0&&b0.tx===b0.bx,'breath target is straight up at the top of the map: '+JSON.stringify(b0));
+ assert.ok(b0.ty<0,'breath reaches the top edge of the map: '+JSON.stringify(b0));
+ {
+  // v23: the cone axis leaves the open jaws along the zigzag heading (identical to the sprite's tilt), not straight up.
+  const d0=run('(()=>{const t=dragonEvent.time,a=dragonTilt(t),b=dragonEvent.breaths[0],L=Math.hypot(b.tx-b.bx,b.ty-b.by);return{ax:(b.tx-b.bx)/L,ay:(b.ty-b.by)/L,sx:Math.sin(a),sy:-Math.cos(a),tilt:a}})()');
+  assert.ok(Math.abs(d0.ax-d0.sx)<1e-6&&Math.abs(d0.ay-d0.sy)<1e-6&&d0.ay<0,'breath cone aims along the dragon heading: '+JSON.stringify(d0));
+  assert.ok(Math.abs(d0.tilt)>.2,'sample frame has a visible zigzag tilt: '+d0.tilt);
+ }
  assert.ok(b0.by>b0.ty,'breath starts at the mouth below the target');
  const half=Math.tan(run('DRAGON_BREATH_SPREAD'))*(b0.by-b0.ty);
  assert.ok(half*2>=424*0.9,'breath cone covers the whole battlefield width: '+(half*2).toFixed(0));
@@ -668,11 +674,11 @@ console.log('PASS: collapsed HUD menu opens/closes and holds sound, music and he
 // --- v22: 12-sprite 3D atlas (browser-only preload + canvas fallback), 3D enemies/castle/towers/heroes, zigzag ice dragon ---
 {
  const html=fs.readFileSync('index.html','utf8'),js=fs.readFileSync('game.js','utf8');
- const paths=['grunt','runner','tank','boss','castle','dragon','santa','rudolph','tower-archer','tower-cannon','tower-frost','tower-sniper'];
+ const paths=['grunt','runner','tank','boss','castle','dragon','santa','rudolph','tower-archer','tower-cannon','tower-frost','tower-sniper','trees','rock','gate'];
  const table=run('SPRITE_PATHS');
- assert.deepEqual(Object.keys(table).sort(),paths.slice().sort(),'SPRITE_PATHS must list exactly the 12 sprites');
+ assert.deepEqual(Object.keys(table).sort(),paths.slice().sort(),'SPRITE_PATHS must list exactly the 15 sprites');
  for(const k of paths){assert.equal(table[k],`./sprites/${k}.png`);assert.ok(fs.existsSync(`sprites/${k}.png`),`missing sprite file sprites/${k}.png`);assert.ok(fs.statSync(`sprites/${k}.png`).size>20000,`sprite ${k}.png too small`)}
- assert.equal(run('SPRITE_VERSION'),22);assert.equal(run('SPRITE_QUERY'),'?v=22');
+ assert.equal(run('SPRITE_VERSION'),23);assert.equal(run('SPRITE_QUERY'),'?v=23');
  assert.equal(run('typeof preloadSprites'),'function');assert.equal(run('typeof spriteReady'),'function');assert.equal(run('typeof drawGroundSprite'),'function');assert.equal(run('typeof spriteTint'),'function');
  assert.equal(run('spriteReady("grunt")'),false,'Node fallback: no image loaded → canvas art');
  assert.equal(run('drawGroundSprite("grunt",10,10,50)'),false,'drawGroundSprite is a safe no-op without an image');
@@ -707,10 +713,67 @@ console.log('PASS: collapsed HUD menu opens/closes and holds sound, music and he
  assert.equal(run('DRAGON_FLIGHT'),4.2);
  assert.ok(dd.includes('1+.05*Math.sin(time*10)'),'dragon wing scale pulse 1 + 0.05·sin(10t)');
  assert.ok(dd.includes('ctx.rotate(p.ang)'),'dragon sprite rotates with the zigzag heading');
- assert.ok(run('Math.abs(dragonMouthWorld(2).y-(dragonPosition(2).y-Math.cos(dragonTilt(2))*164*.8))<1e-6'),'mouth (breath origin) sits at the dragon head');
+ assert.ok(run('Math.abs(dragonMouthWorld(2).y-(dragonPosition(2).y-Math.cos(dragonTilt(2))*DRAGON_MOUTH_V*.8))<1e-6'),'mouth (breath origin) sits at the dragon head');
  assert.ok(run('dragonMouthWorld(2).y<dragonPosition(2).y'),'breath origin is above the dragon body (head)');
  // node smoke: full scene with every sprite key unavailable falls back to the canvas renderers without throwing
  run('reset(0);christmasEnabled=true;gold=5000;for(const t of tiles){if(!t.road&&!t.deco&&towers.length<4)build(t,["arrow","cannon","frost","sniper"][towers.length])}startWave();makeEnemy("grunt");makeEnemy("runner");makeEnemy("tank");makeEnemy("boss");enemies.forEach(e=>{e.x=path[5].x;e.y=path[5].y});useSkill("santa");useSkill("rudolph");useSkill("dragon");for(let i=0;i<30;i++){advanceSanta(.03);advanceRudolph(.03);advanceDragon(.03)}draw()');
  assert.equal(run('enemies.length'),4);assert.equal(run('towers.length'),4);assert.ok(run('santaEvent!==null&&rudolphEvent!==null&&dragonEvent!==null'));
- console.log('PASS: v22 12-sprite 3D atlas (browser-only preload + v=22 query + automatic canvas fallback), 3D enemies (boss never flipped), 3D castle (hit shake/red flash), 3D towers (recoil + squash/stretch + level height), 3D Santa/Rudolph heroes, 4.2s zigzag ice dragon (W/2+sin(q·π·3)·W·0.28, ±25° tilt, wing pulse, head-anchored breath)');
+ console.log('PASS: v22 3D sprite atlas (browser-only preload + automatic canvas fallback), 3D enemies (boss never flipped), 3D castle (hit shake/red flash), 3D towers (recoil + squash/stretch + level height), 3D Santa/Rudolph heroes, 4.2s zigzag ice dragon (W/2+sin(q·π·3)·W·0.28, ±25° tilt, wing pulse, head-anchored breath)');
+}
+
+// --- v23: 15-sprite full 3D (map props trees/rock/gate) + dragon sprite head-first heading & mouth/breath alignment ---
+{
+ const html=fs.readFileSync('index.html','utf8');
+ const dt=run('drawTrees.toString()'),dr=run('drawRock.toString()'),dg=run('drawEntry.toString()'),dd=run('drawDragon.toString()');
+ // 15 sprites registered: 12 + trees/rock/gate, files present
+ const table=run('SPRITE_PATHS');assert.equal(Object.keys(table).length,15,'15 sprites in SPRITE_PATHS');
+ for(const k of ['trees','rock','gate']){assert.equal(table[k],`./sprites/${k}.png`);assert.ok(fs.existsSync(`sprites/${k}.png`)&&fs.statSync(`sprites/${k}.png`).size>50000,`sprite ${k}.png missing/too small`)}
+ assert.equal(run('SPRITE_VERSION'),23);assert.equal(run('SPRITE_QUERY'),'?v=23');
+ // trees: 3D sprite + soft elliptical shadow, biome canvas fallback kept
+ assert.ok(dt.includes("spriteReady('trees')")&&dt.includes("drawGroundSprite('trees'")&&dt.includes('ellipse('),'drawTrees: 3D pine forest + soft elliptical shadow');
+ assert.ok(dt.includes('drawPine(')&&dt.includes("b==='desert'")&&dt.includes("b==='ice'")&&dt.includes("b==='lava'"),'drawTrees keeps per-biome canvas fallback');
+ // rock: 3D sprite + shadow, canvas fallback kept
+ assert.ok(dr.includes("spriteReady('rock')")&&dr.includes("drawGroundSprite('rock'")&&dr.includes('ellipse('),'drawRock: 3D rock cluster + elliptical shadow');
+ assert.ok(dr.includes('crystal(x+8,y-10')&&!dr.slice(0,dr.indexOf("spriteReady('rock')")).includes('stoneBody'),'drawRock keeps canvas fallback');
+ // gate: 3D sprite on path[0] + shadow + red portal glow, canvas fallback kept
+ assert.ok(dg.includes("spriteReady('gate')")&&dg.includes("drawGroundSprite('gate'")&&dg.includes("globalCompositeOperation='screen'")&&dg.includes('#ff4a38'),'drawEntry: 3D gate + ground shadow + red portal glow');
+ assert.ok(dg.includes('stoneBody(')&&dg.includes('battlements(xx')&&dg.includes('poly([[x-24'),'drawEntry keeps canvas fallback');
+ // prop heights fit the 68px tile and widths fit the 86px tile
+ const th=run('TREES_SPRITE_H'),rh=run('ROCK_SPRITE_H'),gh=run('GATE_SPRITE_H');
+ assert.ok(th>=50&&th<=62&&rh>=36&&rh<=50&&gh>=54&&gh<=68,'prop sprite heights fit the tile: '+[th,rh,gh]);
+ assert.ok(Math.abs(th*209/220-53)<4&&Math.abs(rh*237/180-55)<4&&Math.abs(gh*231/260-53)<4,'prop sprite widths fit inside the 86px tile');
+ assert.ok(run('GATE_BASE_DY')>=14&&run('GATE_BASE_DY')<=24,'gate is anchored toward the bottom of the entry tile');
+ // Node fallback: no images loaded → every prop still draws on all 5 maps without throwing
+ assert.equal(run('spriteReady("trees")'),false);assert.equal(run('spriteReady("rock")'),false);assert.equal(run('spriteReady("gate")'),false);
+ for(let mi=0;mi<5;mi++){const c=run(`(()=>{reset(${mi});draw();return{trees:tiles.filter(t=>t.deco==='trees').length,rock:tiles.filter(t=>t.deco==='rock').length,entry:path[0].entry}})()`);assert.ok(c.trees+c.rock>0&&c.entry,'map '+mi+' draws deco props and the entry gate');}
+ // paid removal overlay (trees 25G / rock 35G) + particles unchanged
+ run('(()=>{reset(0);const t=tiles.find(t=>t.deco==="trees");gold=100;selectTile(t)})()');
+ assert.equal(run('$("controls").dataset.mode'),'deco');assert.ok(run('$("upgradeBtn").textContent').includes('25 G'),'trees removal costs 25G');
+ run('$("upgradeBtn").onclick()');assert.equal(run('gold'),75,'trees cleared for 25G');assert.ok(run('fx.some(f=>f.kind==="santaSpark")'),'trees removal particles kept');
+ run('(()=>{reset(0);const r2=tiles.find(t=>t.deco==="rock");gold=100;selectTile(r2)})()');
+ assert.ok(run('$("upgradeBtn").textContent').includes('35 G'),'rock removal costs 35G');run('$("upgradeBtn").onclick()');assert.equal(run('gold'),65,'rock cleared for 35G');
+ // dragon: top-view sprite flies head-first — portrait rotation = heading tilt, mouth at the open jaws, breath axis = heading
+ for(const tt of [0.4,1.0,1.6,2.4,3.3]){
+  const r=run(`(()=>{const t=${tt},p=dragonPosition(t),a=dragonTilt(t),s=screenDragon(t),m=dragonMouthWorld(t),e=dragonBeamEnd(t),L=Math.hypot(e.x-m.x,e.y-m.y);return{ang:s.ang,tilt:a,mx:m.x-p.x,my:m.y-p.y,dx:e.x-m.x,dy:e.y-m.y,L}})()`);
+  assert.ok(Math.abs(r.ang-r.tilt)<1e-12,'portrait dragon sprite rotation equals the heading tilt at t='+tt);
+  assert.ok(Math.abs(r.mx-Math.sin(r.tilt)*154*.8)<1e-6&&Math.abs(r.my+Math.cos(r.tilt)*154*.8)<1e-6,'mouth sits at the sprite jaws rotated with the heading at t='+tt);
+  assert.ok(Math.abs(r.dx/r.L-Math.sin(r.tilt))<1e-9&&Math.abs(r.dy/r.L+Math.cos(r.tilt))<1e-9,'breath axis equals the heading direction at t='+tt);
+ }
+ assert.ok(run('DRAGON_MOUTH_V')===154,'mouth anchor is the sprite jaw line');
+ const mv=run('(()=>{const t=.35,dt=.05,dx=dragonPosition(t+dt).x-dragonPosition(t).x,a=dragonTilt(t);return{dx,a}})()');
+ assert.ok(mv.dx>0&&mv.a>0,'tilt sign matches the horizontal travel direction');
+ assert.ok(run('(()=>{const t=1.2,p=dragonPosition(t),m=dragonMouthWorld(t),p2=dragonPosition(t+.01);return (m.x-p.x)*(p2.x-p.x)+(m.y-p.y)*(p2.y-p.y)>0})()'),'mouth leads the body along the travel direction');
+ assert.ok(run('(()=>{let ok=true;for(let i=0;i<=42;i++){const t=i*.1,p=dragonPosition(t),p2=dragonPosition(Math.min(4.2,t+.02)),m=dragonMouthWorld(t),a=dragonTilt(t);const ux=Math.sin(a),uy=-Math.cos(a);if((ux*(p2.x-p.x)+uy*(p2.y-p.y))<0)ok=false}return ok})()'),'head heading points forward for the whole flight');
+ // landscape: faces left toward the gate, breath runs to the left edge from the mouth
+ run('(()=>{setLandscape(true);reset(0);christmasEnabled=true;startWave();enemies=[];useSkill("dragon");advanceDragon(.8)})()');
+ const lr=run('(()=>{const t=dragonEvent.time,b=dragonEvent.breaths[0],s=screenDragon(t),m=dragonMouthScreen(t);return{sx:s.x,ang:s.ang,mx:m.x,my:m.y,tx:b.tx,ty:b.ty,bx:b.bx,by:b.by}})()');
+ assert.ok(lr.sx>lr.mx&&lr.ang<0,'landscape dragon faces left toward the gate');
+ assert.ok(lr.tx===-30&&Number.isFinite(lr.ty),'landscape breath end is on the left map edge');
+ assert.ok(Math.abs(lr.mx-lr.bx)<1e-6&&Math.abs(lr.my-lr.by)<1e-6,'landscape breath anchored at the sprite mouth');
+ run('draw();setLandscape(false)');
+ // canvas dragon fallback kept (Node has no images)
+ assert.ok(dd.includes('drawDragonHead(')&&dd.includes('drawDragonWing('),'canvas dragon fallback kept');
+ run('(()=>{reset(0);christmasEnabled=true;startWave();enemies=[];useSkill("dragon");for(let i=0;i<40;i++)advanceDragon(.03);draw()})()');
+ assert.ok(run('dragonEvent!==null&&dragonEvent.breaths.length>0'),'full-scene dragon draw smoke test');
+ console.log('PASS: v23 15-sprite full 3D (trees/rock/gate props with soft shadows + red portal glow, canvas fallback, 25G/35G removal kept), dragon flies head-first along the zigzag heading with the mouth at its jaws and the breath cone aimed along that heading (portrait + landscape), v=23 cache/OG');
 }
