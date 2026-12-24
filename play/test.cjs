@@ -35,3 +35,14 @@ for(const kind of ['grunt','runner','tank','boss']){
  assert.equal(run('enemies[0].kind'),kind);
 }
 console.log('PASS: all four enemy visuals and frost/impact status');
+
+run('reset(0);selectTile(tiles.find(t=>!t.road&&!t.deco))');assert.equal(run('$("controls").dataset.mode'),'build');assert.equal(run('$("buildPanel").style.display'),'block');
+run('$("cancelBuild").onclick()');assert.equal(run('$("controls").dataset.mode'),'battle');
+run('selectTile(tiles.find(t=>!t.road&&!t.deco));document.querySelectorAll("[data-tower]")[0].onclick();selectTile(towers[0].tile)');assert.equal(run('$("controls").dataset.mode'),'upgrade');
+run('$("closeUpgrade").onclick()');assert.equal(run('$("controls").dataset.mode'),'battle');assert.equal(run('$("upgrade").style.display'),'none');
+for(const type of ['arrow','cannon','frost','sniper']){
+ run(`reset(0);gold=10000;build(tiles.find(t=>!t.road&&!t.deco),'${type}');makeEnemy('tank');enemies[0].hp=500;shoot(towers[0],enemies[0]);draw();`);
+ assert.equal(run('shots[0].type'),type);
+ assert.ok(run('Math.hypot(shots[0].x-weaponMount(towers[0]).x,shots[0].y-weaponMount(towers[0]).y)<=weaponMount(towers[0]).length+0.001'));
+}
+console.log('PASS: battle/build/upgrade dock state, medieval art, projectile mount alignment');
