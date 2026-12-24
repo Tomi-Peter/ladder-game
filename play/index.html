@@ -56,11 +56,12 @@ button:focus-visible{outline:3px solid #ffcf71;outline-offset:2px}
 .game-area canvas{position:absolute;inset:0;display:block;width:100%;height:100%;min-height:0;object-fit:contain;touch-action:none}
 .bossbar{position:absolute;top:4px;left:22%;right:22%;background:#112c38ed;border:1px solid #7fbbaf66;padding:5px 9px;border-radius:10px;text-align:center;font-weight:800;font-size:11px;display:none;pointer-events:none;z-index:3}
 .bossbar i{display:block;margin-top:4px;height:6px;background:#ffb38c;border-radius:5px}
-.statusline{display:flex;align-items:center;justify-content:center;gap:6px;flex:0 0 21px;min-width:0;min-height:21px;margin:1px 1px 1px;text-align:center;overflow:hidden}
-.statusline .maptag{flex:0 0 auto;font-size:12px;font-weight:850;letter-spacing:-.25px;padding:2px 6px;border-radius:6px;line-height:1.1;background:#122b35e8;border:1px solid #a9cac88a;color:#ffffff;white-space:nowrap;text-shadow:0 1px 1px #04141a}
-.statusline .challenge{flex:0 1 auto;min-width:0;font-size:11.5px;font-weight:850;letter-spacing:-.25px;padding:2px 7px;border-radius:6px;line-height:1.1;background:#463410ee;border:1px solid #f6d488d1;color:#ffe9a6;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.statusline{position:relative;display:block;flex:0 0 21px;min-width:0;min-height:21px;height:21px;margin:1px 0;text-align:center;overflow:hidden}
+.statusline .maptag{position:absolute;left:4px;top:50%;transform:translateY(-50%);z-index:2;font-size:10px;font-weight:850;letter-spacing:-.3px;padding:1px 5px;border-radius:5px;line-height:1.15;background:#122b35e8;border:1px solid #a9cac88a;color:#ffffff;white-space:nowrap;text-shadow:0 1px 1px #04141a}
+.statusline .challenge{position:absolute;right:4px;top:50%;transform:translateY(-50%);z-index:2;max-width:46%;font-size:10.5px;font-weight:850;letter-spacing:-.25px;padding:1px 6px;border-radius:5px;line-height:1.15;background:#463410ee;border:1px solid #f6d488d1;color:#ffe9a6;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .statusline .challenge[hidden]{display:none}
-.statusline .notice{flex:0 1 auto;min-width:0;font-size:13px;font-weight:800;letter-spacing:-.15px;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#f5fbf1;text-shadow:0 1px 1px #04141a}
+.statusline .challenge:not([hidden])~.notice{padding-left:126px;padding-right:126px}
+.statusline .notice{position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);box-sizing:border-box;padding:0 74px;margin:0;min-width:0;font-size:14px;font-weight:900;letter-spacing:-.2px;line-height:1.1;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#fbfff4;text-shadow:0 1px 2px #031217,0 0 6px #03121788}
 
 /* ── Contextual upgrade strip (only while a tower/castle is selected) ── */
 .upgrade{position:absolute;inset:0;z-index:5;display:none;align-items:center;gap:6px;padding:7px;border:1px solid #e1c0808c;border-radius:10px;background:#173941;box-shadow:0 8px 22px #04141fc4}
@@ -71,8 +72,8 @@ button:focus-visible{outline:3px solid #ffcf71;outline-offset:2px}
 .upgrade .sell{background:#5b4a33;color:#ffe09b;border:1px solid #dbbd7c85;padding:4px;width:74px;flex:0 0 74px;height:38px;min-height:38px;display:flex;align-items:center;justify-content:center;text-align:center;white-space:pre-line;line-height:1.12;font-size:11px;letter-spacing:-.2px;overflow:hidden}
 .upgrade .sell.confirm{background:#7d3630;color:#fff1d0;border-color:#ffb279;box-shadow:0 0 0 1px #ffb27999,inset 0 0 14px #ff9c6a66;font-size:10px}
 .upgrade .mini:disabled{opacity:.45}
-.up{--fill:1;--up-top:#e8c179;--up-bottom:#d6aa5c;position:relative;overflow:hidden;background:linear-gradient(0deg,#fff6d400 0,#fff6d400 calc(100% - 3px),#fff6d4 calc(100% - 3px),#fff6d4 100%) left bottom/100% calc(var(--fill)*100%) no-repeat,linear-gradient(0deg,#fff0bc 0,#fff0bc 100%) left bottom/100% calc(var(--fill)*100%) no-repeat,linear-gradient(var(--up-top),var(--up-bottom));color:#27312e;transition:--fill .3s cubic-bezier(.22,.8,.3,1),box-shadow .2s ease,filter .2s ease}
-.up[data-affordable=false]{--up-top:#244752;--up-bottom:#173541;color:#dcebe4;box-shadow:inset 0 0 0 1px #86a9a266,inset 0 0 0 2px #0b232d}
+.up{--fill:1;--up-top:#e8c179;--up-bottom:#d6aa5c;position:relative;overflow:hidden;background:linear-gradient(90deg,#fff6d400 0,#fff6d400 calc(100% - 3px),#fff6d4 calc(100% - 3px),#fff6d4 100%) left bottom/calc(var(--fill)*100%) 100% no-repeat,linear-gradient(90deg,#fff0bc 0,#fff0bc 100%) left bottom/calc(var(--fill)*100%) 100% no-repeat,linear-gradient(var(--up-top),var(--up-bottom));color:#27312e;transition:--fill .3s cubic-bezier(.22,.8,.3,1),box-shadow .2s ease,filter .2s ease}
+.up[data-affordable=false]{--up-top:#244752;--up-bottom:#173541;color:#dcebe4;box-shadow:inset 0 0 0 1px #86a9a266,inset 0 0 0 2px #0b232d;background:linear-gradient(90deg,#8fd9b000 0,#8fd9b000 calc(100% - 3px),#a9e6c9 calc(100% - 3px),#a9e6c9 100%) left bottom/calc(var(--fill)*100%) 100% no-repeat,linear-gradient(90deg,#3f7d7a 0,#3f7d7a 100%) left bottom/calc(var(--fill)*100%) 100% no-repeat,linear-gradient(var(--up-top),var(--up-bottom))}
 .up[data-affordable=true]{box-shadow:0 0 0 1px #fff0bd,0 2px 0 #8a5d2c;filter:brightness(1.04)}
 .upgrade .mini.up:disabled{opacity:1}
 .upgrade .mini.up[data-max=true]:disabled{opacity:.55}
@@ -209,6 +210,9 @@ button:focus-visible{outline:3px solid #ffcf71;outline-offset:2px}
  .result-actions .modalbtn{font-size:12px}
 }
 @media (max-width:340px){
+ .statusline .maptag{font-size:9.5px;padding:1px 4px}
+ .statusline .notice{font-size:13px;padding:0 70px}
+ .statusline .challenge:not([hidden])~.notice{padding-left:124px;padding-right:124px}
  .combat-toolbar[data-mode=combat] .combat-scroll .speed{flex-basis:42px;width:42px}
  .combat-toolbar[data-mode=combat] .combat-scroll .skill{flex-basis:56px;min-width:56px}
  .combat-toolbar .skill .skill-label .long{display:none}
@@ -254,10 +258,11 @@ button:focus-visible{outline:3px solid #ffcf71;outline-offset:2px}
  .menu-btn{width:28px;height:100%;min-height:26px;font-size:15px;border-radius:6px}
  .menu-item{padding:6px 9px;font-size:12px}
  .game-area{grid-area:board;margin:0;min-height:0;width:100%;height:100%;align-self:stretch}
- .statusline{grid-area:status;margin:0;height:100%;min-height:0;align-self:stretch;gap:3px;flex-basis:auto;overflow:hidden}
- .statusline .maptag{font-size:10.5px;padding:1px 5px;letter-spacing:-.35px}
- .statusline .challenge{font-size:10px;padding:1px 5px}
- .statusline .notice{font-size:11px;line-height:1.15;letter-spacing:-.25px}
+ .statusline{grid-area:status;margin:0;height:auto;min-height:16px;align-self:center;flex-basis:auto;overflow:hidden}
+ .statusline .maptag{font-size:9px;padding:1px 4px;letter-spacing:-.35px}
+ .statusline .challenge{font-size:9.5px;padding:1px 4px}
+ .statusline .notice{font-size:12px;line-height:1.1;letter-spacing:-.25px;padding:0 62px}
+ .statusline .challenge:not([hidden])~.notice{padding-left:100px;padding-right:100px}
  .upgrade{margin:0;padding:4px 6px;gap:4px}
  .upgrade .desc{font-size:11.5px;line-height:1.2}
  .upgrade .desc small{font-size:9px;line-height:1.25}
@@ -331,7 +336,7 @@ button:focus-visible{outline:3px solid #ffcf71;outline-offset:2px}
 <button class="menu-btn" id="menuToggle" aria-label="메뉴" aria-expanded="false">⋯</button>
 <nav class="menu-pop" id="menuPop" hidden aria-label="게임 메뉴"><button class="menu-item audio-btn" id="soundToggle" aria-pressed="true" title="효과음"><span class="menu-ico">🔊</span>효과음</button><button class="menu-item audio-btn" id="musicToggle" aria-pressed="true" title="배경음악"><span class="menu-ico">♪</span>배경음악</button><button class="menu-item" id="help"><span class="menu-ico">?</span>게임 방법</button></nav>
 </header>
-<section class="game-area"><canvas id="board" width="848" height="1312" aria-label="육각형 타일 전장. 빈 타일을 누른 뒤 건설할 타워를 선택하세요."></canvas><div class="bossbar" id="bossbar">고대 수호자<i id="bossFill"></i></div></section>
+<section class="game-area"><canvas id="board" width="848" height="1312" aria-label="육각형 타일 전장. 빈 타일을 누른 뒤 건설할 타워를 선택하세요."></canvas><div class="bossbar" id="bossbar">BOSS · JAEYEONG84<i id="bossFill"></i></div></section>
 <div class="statusline"><div class="maptag" id="region">01 · 녹빛 협곡</div><div class="challenge" id="challengeTag" hidden></div><div class="notice" id="notice" role="status">빈 타일을 눌러 타워를 건설하세요</div></div>
 <section class="combat-toolbar" id="combatToolbar" data-mode="ready" aria-label="전투 조작">
 <div class="combat-scroll" id="combatScroll">
@@ -366,4 +371,4 @@ button:focus-visible{outline:3px solid #ffcf71;outline-offset:2px}
 <button class="stage-choice" id="stage4"><span class="stage-swatch desert"></span><span><b>5단계 · 태양의 유적</b><small>사막과 고대 석조 유적</small></span><span>›</span></button></div><button id="closeStagePicker" class="modalbtn secondary">돌아가기</button></div></div>
 <div class="overlay" id="helpOverlay"><div class="modal"><h1>성채를 지켜라</h1><p>5개의 전장에서 각 12웨이브를 막아 성채를 지키세요.</p><ol class="help-list"><li>길이 아닌 빈 육각 타일을 누르고 하단 타워 바에서 건설할 타워를 선택하세요. 바위(35G)와 숲(25G) 타일은 누르면 열리는 하단 창에서 골드를 내고 제거하면 바로 건설할 수 있습니다.</li><li>건설된 타워나 성채를 누르면 강화 창이 열립니다. 성채 강화는 최대 내구도를 늘리고 내구도를 일부 회복합니다. 타워는 제거할 수 없습니다.</li><li>첫 전투만 시작하면 이후 웨이브는 3초 준비 시간 뒤 자동 진행됩니다. 적을 처치하면 골드를 얻습니다.</li><li>맵 아래 전투 바에서 배속을 바꾸고, 위험할 때 충격파·시간 정지·얼음 드래곤을 한 번씩 사용하세요. 얼음 드래곤은 계절과 관계없이 언제나 출격하며, 지나가며 얼음 브레스로 적을 광역 냉기 공격하고 51% 둔화시킵니다. 건설·강화 중에도 사용할 수 있습니다. 성채를 강화하면 내구도도 회복됩니다. 크리스마스 기간에는 산타 폭격과 루돌프 쌍검기를 추가로 각각 한 번씩 쓸 수 있습니다.</li><li>4·8·12웨이브에는 강력한 보스가 나타납니다. 룬 저격탑은 일반 타워보다 먼 적까지 공격합니다.</li></ol><button id="closeHelp" class="modalbtn">전투로 돌아가기</button><button id="restart" class="modalbtn secondary">현재 전장 다시 시작</button></div></div>
 </main>
-<audio id="bgmAudio" src="audio/bgm.mp3" preload="none" loop></audio><script src="game.js?v=19"></script></body></html>
+<audio id="bgmAudio" src="audio/bgm.mp3" preload="none" loop></audio><script src="game.js?v=20"></script></body></html>

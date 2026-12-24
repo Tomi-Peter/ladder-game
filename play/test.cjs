@@ -75,7 +75,7 @@ assert.equal(run('isChristmas(new Date(2026,11,23))'),false);assert.equal(run('i
  assert.ok(tb.includes('id="combatScroll"')||html.indexOf('id="combatScroll"')>html.indexOf('id="combatToolbar"'));
  assert.ok(/\.combat-toolbar\[data-mode=ready\][^{]*\{[^}]*display:none/.test(html)||/\[data-mode=ready\][^{]*\.skill\{display:none/.test(html),'ready state must hide speed/skill buttons');
  assert.ok(/\[data-mode=combat\][^{]*\.wave\{display:none/.test(html),'combat state must hide the wave button');
- assert.ok(html.includes('game.js?v=19'),'cache version must be v=19');
+ assert.ok(html.includes('game.js?v=20'),'cache version must be v=20');
  // HUD: compact group (성채·골드·공격) + larger score box + menu right
  assert.ok(/<div class="hud-group"[^>]*>[\s\S]*?id="castleSelect"[\s\S]*?id="gold"[\s\S]*?id="wave"[\s\S]*?<\/div>\s*<div class="hud-cell score-cell"/.test(html),'HUD must group 성채·골드·공격 and separate score box');
  assert.ok(html.indexOf('id="scoreBox"')<html.indexOf('id="menuToggle"'));
@@ -433,10 +433,14 @@ console.log('PASS: collapsed HUD menu opens/closes and holds sound, music and he
  assert.ok(dd.includes('horn')&&dd.includes('eye')&&dd.includes('flap'),'dragon needs horns, glowing eye and flapping wings');
  assert.ok(dd.includes('crystal scales')||dd.includes('crystal'),'dragon needs angular crystal scales');
  assert.ok(db.includes('❄')&&db.includes('poly(')&&db.includes('frostMark'),'breath must render cone + frost crystals + impact frost');
- // Flight path sweeps across the map
- const p0=run('dragonPosition(0)'),pm=run('dragonPosition(1.7)'),p1=run('dragonPosition(3.3)');
- assert.ok(p0.x<0&&p1.x>410&&pm.x>180&&pm.x<250,'dragon must fly left→right across the battlefield: '+JSON.stringify([p0,pm,p1]));
- assert.ok(pm.y>656*.4&&pm.y<656*.56,'dragon dives through the middle band: '+pm.y);
+ // v20: longer flight diving from the top of the map to the bottom with a side-to-side S sweep
+ const flight=run('DRAGON_FLIGHT');assert.ok(flight>=3.5&&flight<=4.2,'dragon flight must last 3.5–4.2s: '+flight);
+ const p0=run('dragonPosition(0)'),pm=run(`dragonPosition(${flight/2})`),p1=run(`dragonPosition(${flight})`);
+ assert.ok(p0.y<0&&p1.y>656,'dragon must dive top→bottom across the whole map: '+JSON.stringify([p0,pm,p1]));
+ assert.ok(pm.y>656*.4&&pm.y<656*.56,'dragon crosses the middle band halfway down: '+pm.y);
+ const pa=run(`dragonPosition(${flight*.25})`),pb=run(`dragonPosition(${flight*.75})`);
+ assert.ok(Math.abs(pa.x-pb.x)>60&&pa.x>12&&pa.x<412&&pb.x>12&&pb.x<412,'dragon sweeps side to side inside the map: '+JSON.stringify([pa,pb]));
+ assert.ok(run(`[0,${flight/2},${flight}].every(t=>Number.isFinite(dragonAngle(t)))`),'dragon tilt angle must be finite');
  // Breaths: damage 120+wave*18, 51% slow (e.slow=1.6), hit flash + fx
  let breathSeen=false,hpAfter=null;
  for(let i=0;i<200;i++){
@@ -451,10 +455,18 @@ console.log('PASS: collapsed HUD menu opens/closes and holds sound, music and he
  assert.ok(run('fx.some(f=>f.kind==="freezeCrystal")&&fx.some(f=>f.kind==="ring"&&f.color==="#9fe8ff")&&fx.some(f=>f.kind==="santaSpark"&&f.color==="#bff0ff")'),'breath hit must spawn frost crystals, ice ring and snow particles');
  assert.ok(run('screenShake.t>0'),'breath must trigger a subtle shake');
  assert.ok(run('!fx.some(f=>f.kind==="holiday"||f.kind==="sword"||f.kind==="slashHit"||f.kind==="clash"||f.kind==="stepDust")'),'dragon alone must not spawn Santa/Rudolph fx');
+ // v20: continuous sweeping breath stream across the whole dive
+ run('reset(0);christmasEnabled=true;startWave();makeEnemy("tank");enemies[0].hp=100000;enemies[0].maxHP=100000;useSkill("dragon")');
+ let streamed=0;
+ for(let i=0;i<70;i++){run('advanceDragon(.05);draw()');if(run('dragonEvent&&dragonEvent.breaths.length>=1'))streamed++;}
+ assert.ok(streamed>=65,'continuous breath stream must stay alive through the dive: '+streamed+'/70 frames');
+ assert.ok(run('dragonEvent.breaths.every(b=>b.life<=.5)'),'breath cones stay short-lived so the stream keeps sweeping');
+ assert.ok(run('enemies[0].slow>=1.6&&enemies[0].hp<=100000-4*(120+18)'),'whole-map pulses hit the far enemy 4 times with 51% slow');
+ assert.ok(run('typeof drawDragonStorm==="function"'),'storm particle layer exists');
  // Landscape-safe projection & drawing
- run('setLandscape(true);draw();dragonEvent.breaths.length=0;advanceDragon(1.2)');
+ run('setLandscape(true);draw();dragonEvent.time=1;dragonEvent.breathTimer=0;dragonEvent.fired=0;dragonEvent.breaths.length=0;advanceDragon(.3)');
  assert.ok(run('dragonEvent.breaths.every(b=>[b.bx,b.by,b.tx,b.ty,b.age,b.life].every(Number.isFinite))'),'landscape breath coords must be finite');
- assert.ok(run('(p=>[p.x,p.y,p.scale].every(Number.isFinite))(screenDragon(1.7))'));
+ assert.ok(run('(p=>[p.x,p.y,p.ang,p.scale].every(Number.isFinite))(screenDragon(1.7))'));
  run('setLandscape(false);draw()');
  // Flight completes and clears without restoring the charge
  run('for(let i=0;i<400&&dragonEvent;i++)advanceDragon(.03)');assert.equal(run('dragonEvent'),null);assert.equal(run('skills.dragon'),0);
@@ -476,30 +488,29 @@ console.log('PASS: collapsed HUD menu opens/closes and holds sound, music and he
 // --- v19: centered high-contrast status line, bottom→top gold gauge, score box label hidden ---
 {
  const html=fs.readFileSync('index.html','utf8');
- assert.ok(/\.statusline\{[^}]*justify-content:center/.test(html),'status line must center its content');
+ // v20: region pinned left, notice truly centered and larger
+ assert.ok(/\.statusline\{[^}]*position:relative/.test(html),'status line is a positioning context');
  assert.ok(/\.statusline\{[^}]*text-align:center/.test(html),'status line text centered');
- assert.ok(/\.statusline \.notice\{[^}]*text-align:center/.test(html)&&!/\.statusline \.notice\{[^}]*text-align:right/.test(html),'notice text must be centered (no longer right-aligned)');
- const nm=html.match(/\.statusline \.notice\{[^}]*font-size:([0-9.]+)px/);assert.ok(nm&&Number(nm[1])>=13,'status notice font must be 13px+ (was 10.5px): '+(nm&&nm[1]));
+ assert.ok(/\.statusline \.notice\{[^}]*position:absolute;[^}]*left:0;right:0/.test(html)&&/\.statusline \.notice\{[^}]*text-align:center/.test(html),'notice is absolutely centered across the full screen width');
+ assert.ok(/\.statusline \.notice\{[^}]*padding:0 74px/.test(html),'notice has symmetric padding so it never overlaps the left region tag');
+ const nm=html.match(/\.statusline \.notice\{[^}]*font-size:([0-9.]+)px/);assert.ok(nm&&Number(nm[1])>=14,'v20 notice font must be 14px+: '+(nm&&nm[1]));
  assert.ok(/\.statusline \.notice\{[^}]*font-weight:(800|900)/.test(html)&&/\.statusline \.notice\{[^}]*color:#f/.test(html),'notice must be bold and bright');
- const mm=html.match(/\.statusline \.maptag\{[^}]*font-size:([0-9.]+)px/);assert.ok(mm&&Number(mm[1])>=12,'map tag font enlarged too: '+(mm&&mm[1]));
- assert.ok(/\.statusline \.challenge\{[^}]*font-size:1[01]/.test(html),'challenge tag legible');
+ const mtRule=html.match(/\.statusline \.maptag\{[^}]*\}/)[0];assert.ok(mtRule.includes('position:absolute')&&mtRule.includes('left:4px'),'region tag pinned to the left edge');
+ const mm=html.match(/\.statusline \.maptag\{[^}]*font-size:([0-9.]+)px/);assert.ok(mm&&Number(mm[1])<=10.5,'region tag compact so the centered notice has room: '+(mm&&mm[1]));
+ assert.ok(/\.statusline \.challenge\{[^}]*font-size:1[01]/.test(html)&&/\.statusline \.challenge\{[^}]*right:4px/.test(html),'challenge tag pinned right and legible');
+ assert.ok(/\.statusline \.challenge:not\(\[hidden\]\)~\.notice\{[^}]*padding-left/.test(html),'notice padding widens when the right challenge tag shows');
  assert.ok(/\.statusline\{[^}]*flex:0 0 21px/.test(html)&&/\.statusline\{[^}]*min-height:21px/.test(html)&&/\.statusline\{[^}]*overflow:hidden/.test(html),'status line stays one fixed 21px row so the map never shifts');
- // bottom→top gold gauge
+ // v20: tower cards fill bottom→top; the wide upgrade button fills left→right
  const tb=html.match(/\.towerbtn\{[^}]*\}/)[0],up=html.match(/\.up\{[^}]*\}/)[0];
- for(const [name,rule] of [['tower card',tb],['upgrade button',up]]){
-  assert.ok(rule.includes('0deg'),`${name} gauge must rise vertically (0deg gradient)`);
-  assert.ok(/left bottom\/100% calc\(var\(--fill\)\*100%\)/.test(rule),`${name} gauge must be anchored to bottom with fill height (bottom→top)`);
-  assert.ok(!/left bottom\/calc\(var\(--fill\)\*100%\)/.test(rule),`${name} gauge must no longer fill left→right`);
-  assert.ok(/calc\(100% - 3px\)/.test(rule),`${name} gauge must draw a bright surface line at the top of the fill`);
-  assert.ok(/transition:[^;]*--fill/.test(rule),`${name} gauge keeps its smooth --fill transition`);
- }
+ assert.ok(tb.includes('0deg')&&/left bottom\/100% calc\(var\(--fill\)\*100%\)/.test(tb)&&/calc\(100% - 3px\)/.test(tb)&&/transition:[^;]*--fill/.test(tb),'tower cards keep the bottom→top gold gauge');
+ assert.ok(up.includes('90deg')&&/left bottom\/calc\(var\(--fill\)\*100%\) 100%/.test(up)&&/calc\(100% - 3px\)/.test(up)&&!/left bottom\/100% calc\(var\(--fill\)\*100%\)/.test(up)&&/transition:[^;]*--fill/.test(up),'upgrade button gauge fills left→right');
  assert.ok(/\.towerbtn\[data-affordable=false\]/.test(html)&&/\.towerbtn\[data-affordable=true\]/.test(html),'affordable tones kept');
  // score box: label visually hidden, aria-label kept, number bigger and centered
  assert.ok(/<div class="hud-cell score-cell" id="scoreBox" aria-label="점수">/.test(html),'score box keeps aria-label=점수');
  const scLabel=html.match(/\.score-cell \.hud-label\{([^}]*)\}/);assert.ok(scLabel&&scLabel[1].includes('clip')&&scLabel[1].includes('width:1px'),'점수 label must be visually hidden (sr-only)');
  const scb=html.match(/\.score-cell b\{font-size:clamp\((\d+)px/);assert.ok(scb&&Number(scb[1])>=24,'score digits must be larger and centered: '+(scb&&scb[1]));
  assert.ok(/\.score-cell\{[^}]*justify-content:center/.test(html),'score digits centered in the box');
- console.log('PASS: status line centered with 13px bold bright text in a fixed 21px row; tower/upgrade gold gauges fill bottom→top with surface line; score box hides 점수 label (aria-label kept) with larger centered digits');
+ console.log('PASS: status line fixed 21px row with region pinned left and 14px bold bright notice centered on the full screen; tower cards fill bottom→top, upgrade button fills left→right; score box hides 점수 label (aria-label kept) with larger centered digits');
 }
 
 // --- v19: challenge URL (?s=&m=), 3-branch share copy, OG/Twitter preview meta ---
@@ -537,4 +548,61 @@ console.log('PASS: collapsed HUD menu opens/closes and holds sound, music and he
  rr('challengeScore=49210;score=50000;endless=true;completed=13');txt=rr('buildShareText()');assert.ok(txt.includes('네 기록 49,210점 깨버렸다'));
  rr('showResult("win");sync()');assert.ok(String(rr('$("resultStage").textContent')).includes('🎯 도전 목표 49,210점'),'result screen shows challenge goal');
  console.log('PASS: ?s=&m= challenge parsing (map start, 🎯 도전 목표 tag, invalid fallback), 3-branch share copy (breakthrough/failed/equal/general) with ?s=&m= URL, result screen goal, OG/Twitter preview meta');
+}
+
+// --- v20: 3D enemy art, JAEYEONG84 boss, castle hit HP bar + -N damage, dragon top→bottom sweep, typo 괴→꼭 ---
+{
+ const html=fs.readFileSync('index.html','utf8'),js=fs.readFileSync('game.js','utf8');
+ assert.ok(!js.includes('괴'),'share copy must not contain the 괴 typo');
+ assert.ok(js.includes('다음엔 꼭 넘을게'),'share copy says 다음엔 꼭 넘을게');
+ assert.ok(html.includes('BOSS · JAEYEONG84'),'boss bar named BOSS · JAEYEONG84');
+ const de=run('drawEnemy.toString()');
+ assert.ok(de.includes('enemyGrad'),'enemies use gradient shading');
+ assert.ok(de.includes('JAEYEONG84')&&de.includes('sunglasses')&&de.includes('white stripes'),'boss art: JAEYEONG84 cap, sunglasses, 3 white stripes');
+ assert.ok(de.includes('RUNNER')&&de.includes('scarf')&&de.includes('afterimage'),'runner: scarf + speed afterimages');
+ assert.ok(de.includes('TANK')&&de.includes('tower shield')&&de.includes('horned')&&de.includes('hammer'),'tank: horned helm + tower shield + hammer');
+ assert.ok(de.includes('GRUNT')&&de.includes('plumed')&&de.includes('pauldron'),'grunt: plumed helm + pauldrons');
+ assert.ok(de.includes("fitText('BOSS · JAEYEONG84'"),'boss name tag drawn on canvas');
+ assert.ok(de.includes("'#ffd166'")&&de.includes('boss'),'boss golden/red aura ring');
+ assert.ok(js.includes('function fitText(')&&js.includes('function enemyGrad('),'gradient + fitted text helpers exist');
+ // boss stats, reward and spawn timing unchanged
+ run('reset(0); wave=1; makeEnemy("boss");');
+ assert.equal(run('enemies[0].boss'),true);assert.equal(run('enemies[0].damage'),4);assert.equal(run('enemies[0].maxHP'),430);assert.equal(run('enemies[0].gold'),36+Math.floor(1*.5));
+ run('reset(0); wave=3; startWave()');assert.ok(run('spawnQueue.includes("boss")'),'wave % 4 === 0 includes a boss');
+ run('reset(0); startWave()');assert.ok(!run('spawnQueue.includes("boss")'),'wave 1 has no boss');
+ run('reset(0); makeEnemy("grunt"); makeEnemy("runner"); makeEnemy("tank"); makeEnemy("boss"); enemies.forEach(e=>e.hit=.1); draw(); enemies.forEach(e=>e.slow=1); draw();');
+ assert.equal(run('enemies.length'),4);
+ // castle hit: HP bar, red -N text, ring, flash, shake
+ run('reset(0); makeEnemy("tank"); const er=enemies[0]; er.segment=path.length-2; er.progress=0; er.x=path.at(-2).x; er.y=path.at(-2).y; er.speed=500; er.damage=3;');
+ assert.equal(run('castleHpVisible()'),false,'full HP hides the castle HP bar');
+ run('for(let i=0;i<8&&hp===20;i++)tick(.033)');
+ assert.equal(run('hp'),17,'castle takes enemy damage');
+ assert.equal(run('castleHpVisible()'),true,'damaged castle shows its HP bar');
+ assert.ok(run('castleHitT>0&&castleFlashT>0'),'castle hit starts HP bar and flash timers');
+ assert.ok(run('fx.some(f=>f.kind==="castleDmg"&&f.text==="-3")'),'red -N floating damage text');
+ assert.ok(run('fx.some(f=>f.kind==="castleHit")'),'castle shock ring fx');
+ assert.ok(run('fx.some(f=>f.kind==="flash"&&f.color==="#ff5b48")'),'red castle hit flash');
+ assert.ok(run('screenShake.t>0'),'castle hit shakes the screen');
+ run('draw();sync()');
+ assert.ok(run('drawCastleHpBar.toString().includes("castleMaxHP()")&&drawCastleHpBar.toString().includes("ratio>.5?")'),'castle HP bar colors reflect HP ratio');
+ run('hp=castleMaxHP();castleHitT=0');assert.equal(run('castleHpVisible()'),false,'healed castle hides the HP bar again');
+ run('hp=10;castleHitT=0');assert.equal(run('castleHpVisible()'),true,'below-max HP keeps the bar visible');
+ run('draw()');
+ run('reset(0)');assert.equal(run('castleHitT'),0);assert.equal(run('castleFlashT'),0);
+ run('reset(0); castleHitT=1; castleFlashT=.4; makeEnemy("grunt"); tick(.5);');
+ assert.ok(run('castleHitT<=.5')&&run('castleFlashT<.01'),'castle hit timers decay in tick');
+ run('reset(0); draw(); sync()');
+ // v20: next-wave countdown badge above the entry gate line, centered on the screen width
+ assert.ok(js.includes('function drawGateCountdown(')&&js.includes('drawGateCountdown(Math.ceil(autoTimer),elapsed)'),'draw() calls the gate countdown badge when autoTimer > 0');
+ const gc=run('drawGateCountdown.toString()'),drw=run('draw.toString()');
+ assert.ok(gc.includes('초 후')&&gc.includes('roundRect')&&gc.includes('Math.sin'),'badge shows N초 후 on a rounded dark plate with a pulse');
+ assert.ok(gc.includes('vw/2')&&gc.includes('viewWidth()'),'badge is horizontally centered on the view width (screen center, not gate x)');
+ assert.ok(drw.includes("!active&&phase==='ready'&&autoTimer>0")&&drw.includes('drawGateCountdown'),'badge shows only during the ready countdown');
+ run('reset(0); autoTimer=3; draw(); autoTimer=2; draw(); autoTimer=1; draw(); sync();');
+ assert.equal(run('$("combatToolbar").dataset.mode'),'ready');
+ run('startWave(); spawnQueue=[]; enemies.forEach(e=>e.alive=false); tick(.033); sync();');
+ assert.ok(run('autoTimer>0&&!active&&phase==="ready"'),'wave clear starts the 3s countdown');
+ assert.equal(run('$("combatToolbar").dataset.mode'),'combat','combat bar stays during the countdown');
+ run('draw(); reset(0); draw()');
+ console.log('PASS: v20 3D grunt/runner/tank + JAEYEONG84 boss (gradient shading, cap text, gold sunglasses, 3 stripes, aura, name tag), castle hit HP bar/-N/ring/flash/shake, gate-line N초 후 countdown badge centered on screen, typo 꼭 fixed, boss stats/spawn unchanged');
 }
