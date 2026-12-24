@@ -50,7 +50,7 @@ function skillCost(key){const base=HERO_COST[key]||0;if(!base)return 0;const n=s
 let heroCd={burst:0,freeze:0,rudolph:0,santa:0,dragon:0},lastHeroSkill=null,heroComboTimer=0;
 const HERO_COMBO_WINDOW=10,HERO_COMBO_EXIT_WINDOW=6,HERO_COMBO_SCORE=1000,HERO_COMBO_GOLD=35;
 const COMBO_WINDOW=4.0,SHATTER_MULT=1.8,SHATTER_TEXT_CD=1.2;
-let combo=0,comboTimer=0,comboPopSeq=0,shatterTextCd=0;
+let combo=0,comboTimer=0,comboPopSeq=0,shatterTextCd=0,comboTier=0,comboBannerT=0,comboBannerSeq=0;
 // v32: kill score by enemy kind + combo score tiers (<5 ×1.0 / 5 ×1.3 / 10 ×1.8 / 20 ×2.5 / 30+ ×3.5)
 // and combo gold bonus (+0% / +15% / +30% / +50% / +75%), wave-clear / perfect / stage HP bonuses
 const KILL_SCORE={grunt:100,runner:120,tank:250,boss:2000};
@@ -60,6 +60,14 @@ function comboGoldMult(c){return c>=30?1.75:c>=20?1.5:c>=10?1.3:c>=5?1.15:1}
 function comboGoldPct(c){return Math.round((comboGoldMult(c)-1)*100)}
 function comboBadgeText(c){return `🔥 ${c}연속`}
 const comboReady=c=>c>=3;
+// ── v37: 콤보 발동·단계 상승(3/5/10/20/30연속) 또는 HERO COMBO! 때 골드·점수 박스 위에 'COMBO!'를 1초간 팝업 ──
+// position:absolute · pointer-events:none 오버레이라 레이아웃 흔들림 0px. 실제 팝업 애니메이션은 el.animate(1,000ms).
+const COMBO_BANNER_TIME=1.0;
+function comboTierOf(c){return c>=30?5:c>=20?4:c>=10?3:c>=5?2:c>=3?1:0}
+function hideComboBanner(){comboBannerT=0;const el=$('comboBanner');if(el){el.hidden=true;if(el.dataset)el.dataset.on='0'}}
+function showComboBanner(){comboBannerT=COMBO_BANNER_TIME;comboBannerSeq++;const el=$('comboBanner');if(!el)return;el.hidden=false;el.textContent='COMBO!';if(el.dataset){el.dataset.seq=String(comboBannerSeq);el.dataset.on='1'}
+ if(typeof el.animate==='function'){try{el.animate([{opacity:0,transform:'translate(-50%,-28%) scale(.72)'},{opacity:1,transform:'translate(-50%,-58%) scale(1.14)',offset:.22},{opacity:1,transform:'translate(-50%,-62%) scale(1)',offset:.6},{opacity:0,transform:'translate(-50%,-98%) scale(.96)'}],{duration:COMBO_BANNER_TIME*1000,easing:'cubic-bezier(.2,.9,.3,1)'})}catch{}}}
+function tickComboBanner(dt){if(comboBannerT<=0)return;comboBannerT=Math.max(0,comboBannerT-dt);if(comboBannerT===0){const el=$('comboBanner');if(el){el.hidden=true;if(el.dataset)el.dataset.on='0'}}}
 function parseChallenge(search){const out={score:0,map:null};if(!search)return out;for(const part of String(search).replace(/^\?/,'').split('&')){const [k,v='']=part.split('=');const val=Number(decodeURIComponent(v));if(k==='s'&&Number.isFinite(val)&&val>0)out.score=Math.floor(val);if(k==='m'&&v!==''&&Number.isInteger(val)&&val>=0&&val<MAPS.length)out.map=val}return out}
 function shareUrl(){const web=typeof location!=='undefined'&&location.origin&&location.pathname&&(!location.protocol||/^https?:$/.test(location.protocol));const base=web?location.origin+location.pathname:'https://tomi-peter.github.io/ladder-game/play/';return `${base}?s=${Math.round(score)}&m=${mapIndex}`}
 function buildShareText(){const url=shareUrl();if(challengeScore>0&&score>challengeScore)return `😎 네 기록 ${fmt(challengeScore)}점 깨버렸다! 내 점수 ${fmt(score)}점 🏆\n기록 다시 세워 볼래? 🔥\n${url}`;if(challengeScore>0)return `😤 ${fmt(challengeScore)}점 깨려다 ${fmt(score)}점에서 막혔다...\n다음엔 꼭 넘을게! 같이 해 볼래? 🔥\n${url}`;return `🏰 룬의 성채에서 ${fmt(score)}점 찍었다! 🏆\n${completed}/${endless?'∞':MAX_WAVES} 웨이브 방어 · 내 기록 넘을 수 있어? 🔥\n${url}`}
@@ -221,7 +229,7 @@ function setupMap(){
  }
  placeRandomDecor(rand);tiles.sort((a,b)=>a.y-b.y);path=route.map(p=>find(...p));$('region').textContent=`0${mapIndex+1} · ${m.name}`;
 }
-function reset(index=mapIndex){mapIndex=((index%MAPS.length)+MAPS.length)%MAPS.length;setupMap();resultKind=null;endless=false;waveBonus=0;waveHit=false;autoTimer=0;autoTick=0;autoIdle=0;towers=[];enemies=[];shots=[];fx=[];castleLevel=1;selectedCastle=false;selectedDeco=null;santaEvent=null;rudolphEvent=null;dragonEvent=null;sellConfirm=0;heroCd={burst:0,freeze:0,rudolph:0,santa:0,dragon:0};lastHeroSkill=null;heroComboTimer=0;combo=0;comboTimer=0;comboPopSeq=0;shatterTextCd=0;skillUses={burst:0,freeze:0,rudolph:0,santa:0,dragon:0};hp=MAX_HP;gold=180;wave=0;completed=0;kills=0;score=0;phase='ready';active=false;selectedType='arrow';selectedTower=null;selectedTile=null;spawnQueue=[];spawnDelay=0;skills={burst:1,freeze:1,santa:christmasEnabled?1:0,rudolph:christmasEnabled?1:0,dragon:1};elapsed=0;paused=false;freezeTimer=0;noticeTimer=0;notice='빈 타일을 눌러 타워를 건설하세요';screenShake.t=0;screenShake.amp=0;castleHitT=0;castleFlashT=0;bossKillFx=null;const sc=$('combatScroll');if(sc)sc.scrollLeft=0;$('result').style.display='none';$('stagePicker').style.display='none';$('helpOverlay').style.display='none';if($('historyOverlay'))$('historyOverlay').style.display='none';sync();}
+function reset(index=mapIndex){mapIndex=((index%MAPS.length)+MAPS.length)%MAPS.length;setupMap();resultKind=null;endless=false;waveBonus=0;waveHit=false;autoTimer=0;autoTick=0;autoIdle=0;autoReadyT=0;clearNextStageCountdown();towers=[];enemies=[];shots=[];fx=[];castleLevel=1;selectedCastle=false;selectedDeco=null;santaEvent=null;rudolphEvent=null;dragonEvent=null;sellConfirm=0;heroCd={burst:0,freeze:0,rudolph:0,santa:0,dragon:0};lastHeroSkill=null;heroComboTimer=0;combo=0;comboTimer=0;comboPopSeq=0;shatterTextCd=0;comboTier=0;comboBannerSeq=0;hideComboBanner();skillUses={burst:0,freeze:0,rudolph:0,santa:0,dragon:0};hp=MAX_HP;gold=180;wave=0;completed=0;kills=0;score=0;phase='ready';active=false;selectedType='arrow';selectedTower=null;selectedTile=null;spawnQueue=[];spawnDelay=0;skills={burst:1,freeze:1,santa:christmasEnabled?1:0,rudolph:christmasEnabled?1:0,dragon:1};elapsed=0;paused=false;freezeTimer=0;noticeTimer=0;notice='빈 타일을 눌러 타워를 건설하세요';screenShake.t=0;screenShake.amp=0;castleHitT=0;castleFlashT=0;bossKillFx=null;const sc=$('combatScroll');if(sc)sc.scrollLeft=0;$('result').style.display='none';$('stagePicker').style.display='none';$('helpOverlay').style.display='none';if($('historyOverlay'))$('historyOverlay').style.display='none';sync();}
 function say(s,sec=2.4,hot=false){notice=s;noticeTimer=sec;const el=$('notice');el.textContent=s;if(el.dataset)el.dataset.hot=hot?'1':''}
 function costToUpgrade(t){return Math.floor(TYPES[t.type].cost*(.75+.35*t.level))}
 function towerDamage(t){return TYPES[t.type].damage*(1+.67*(t.level-1))}
@@ -251,7 +259,7 @@ function renderBestUi(){
  for(let i=0;i<MAPS.length;i++){const el=$('stageBest'+i);if(!el)continue;const b=bestByMap[i]||0;el.textContent=b>0?`최고 ${fmt(b)}점`:'기록 없음';el.dataset.empty=b>0?'0':'1'}
 }
 // v36: 전체 오토모드 토글 — 기본 OFF, localStorage 저장 없음, 게임 도중 언제든 ON/OFF
-function setAutoMode(on){autoMode=!!on;autoTick=0;autoIdle=0;say(autoMode?'🤖 전체 오토모드 ON · 자동 건설·강화·스킬':'🤖 전체 오토모드 OFF',1.8,autoMode);sync()}
+function setAutoMode(on){autoMode=!!on;autoTick=autoMode?AUTO_INTERVAL:0;autoIdle=0;autoReadyT=0;say(autoMode?'🤖 전체 오토모드 ON · 자동 건설·강화·스킬':'🤖 전체 오토모드 OFF',1.8,autoMode);if(autoMode&&!paused&&canPlay()){autoPlayTick();autoTick=AUTO_INTERVAL}sync()}
 function toggleAutoMode(){setAutoMode(!autoMode)}
 function sync(){
  $('hp').textContent=`${hp}/${castleMaxHP()}`;$('castleLevel').textContent=`Lv.${castleLevel}`;$('castleSelect').setAttribute?.('aria-pressed',String(selectedCastle));
@@ -324,7 +332,7 @@ function removeDeco(tile=selectedDeco){if(!tile||!canPlay()||!tile.deco)return f
 function build(tile,type=selectedType){if(!tile||!canPlay()||!TYPES[type])return false;sellConfirm=0;let t=towers.find(v=>v.tile===tile);if(t){selectTile(tile);return false}if(tile.road||tile.deco){say(tile.road?'적의 길에는 건설할 수 없습니다':'바위와 나무를 먼저 제거하세요');sync();return false}let cost=TYPES[type].cost;if(gold<cost){say(`골드가 ${cost-gold} 더 필요합니다`);sync();return false}gold-=cost;t={tile,type,level:1,cooldown:0,aim:0,invested:cost};towers.push(t);selectedTile=null;selectedTower=null;selectedCastle=false;selectedDeco=null;fx.push({kind:'ring',x:tile.x,y:tile.y,t:.52,max:.52,color:TYPES[type].color});fxSound('build',.32);say(`${TYPES[type].name} 건설 완료`);sync();return true;}
 function startWave(){if(active||phase!=='ready'||(!endless&&wave>=MAX_WAVES))return;autoTimer=0;waveBonus=0;waveHit=false;wave++;active=true;phase='combat';spawnQueue=[];let count=Math.min(60,8+wave*2);for(let i=0;i<count;i++){let kind=i%7===5&&wave>2?'tank':i%4===3&&wave>1?'runner':'grunt';spawnQueue.push(kind)}if(wave%4===0)spawnQueue.push('boss');spawnDelay=.1;fxSound('blast',.15);say(wave%4===0?`웨이브 ${wave} · ${BOSS_NAMES[bossVariantForWave(wave)]} 출현!`:`웨이브 ${wave} · 적이 몰려옵니다`);sync()}
 function makeEnemy(kind){let factor=Math.pow(1.225,wave-1)*(1+mapIndex*.1),base={grunt:[43,48,5,1],runner:[28,85,6,1],tank:[96,31,10,2],boss:[430,28,36,4]}[kind];let maxHP=Math.round(base[0]*factor);let e={kind,boss:kind==='boss',hp:maxHP,maxHP,speed:base[1]+wave*.55,gold:base[2]+Math.floor(wave*.5),damage:base[3],segment:0,progress:0,x:path[0].x,y:path[0].y,slow:0,slowTimer:0,stunTimer:0,hit:0,alive:true,walk:0,face:1};if(kind==='boss')e.bossVariant=bossVariantForWave(wave);enemies.push(e);}
-function damage(e,amt,slow=0){if(!e.alive)return;e.hp-=amt;e.hit=.12;e.slow=Math.max(e.slow,slow);e.slowTimer=Math.max(e.slowTimer||0,slow);if(e.hp<=0){e.alive=false;kills++;combo++;comboTimer=COMBO_WINDOW;comboPopSeq++;fxSound('reward',.19);{const gainGold=Math.round(e.gold*comboGoldMult(combo));gold+=gainGold;score+=Math.round((KILL_SCORE[e.kind]||100)*comboMult(combo));fx.push({kind:'pop',x:e.x,y:e.y-25,t:.7,max:.7,color:'#ffe5a1',text:`+${gainGold}`})}if(e.boss)triggerBossKill(e);}}
+function damage(e,amt,slow=0){if(!e.alive)return;e.hp-=amt;e.hit=.12;e.slow=Math.max(e.slow,slow);e.slowTimer=Math.max(e.slowTimer||0,slow);if(e.hp<=0){e.alive=false;kills++;combo++;comboTimer=COMBO_WINDOW;comboPopSeq++;{const ct=comboTierOf(combo);if(ct>comboTier){comboTier=ct;showComboBanner()}}fxSound('reward',.19);{const gainGold=Math.round(e.gold*comboGoldMult(combo));gold+=gainGold;score+=Math.round((KILL_SCORE[e.kind]||100)*comboMult(combo));fx.push({kind:'pop',x:e.x,y:e.y-25,t:.7,max:.7,color:'#ffe5a1',text:`+${gainGold}`})}if(e.boss)triggerBossKill(e);}}
 // v29/v31: 둔화·빙결(e.slowTimer>0) 적에게 루돌프(칼)·산타(폭탄) 피해 ×1.8 — 루돌프는 시안/금색 '빙결 분쇄!', 산타는 주황/금색 '열충격!'(플로팅 글씨는 1.2초 스로틀 + 다른 큰 스킬 텍스트가 떠 있으면 생략)
 function isChilled(e){return (e.slowTimer||0)>0||e.slow>0||freezeTimer>0}
 function heroDamage(e,amt,source){if(!e.alive)return 0;let dmg=amt;if(isChilled(e)&&(source==='rudolph'||source==='santa')){const rud=source==='rudolph';dmg=Math.max(1,Math.round(amt*SHATTER_MULT));for(let k=0;k<7;k++){const a=k*.8976+(Math.round(e.x*7)%10)*.1,life=.32+(k%2)*.08;fx.push({kind:'santaSpark',x:e.x,y:e.y-10,ang:a,dist:18+(k%3)*11,t:life,max:life,sym:k%2?'✦':(rud?'❄':'✧'),color:rud?(k%2?'#ffe08a':'#bff4ff'):(k%2?'#ffe08a':'#ffb15a')})}fx.push({kind:'ring',x:e.x,y:e.y,t:.38,max:.38,color:rud?'#bff4ff':'#ffb15a'});if(shatterTextCd<=0&&!fx.some(f=>f.kind==='skillText'||f.kind==='flurryText')){fx.push({kind:'skillText',style:rud?'shatter':'heat',size:SKILL_TEXT_SIZE,x:e.x,y:e.y-10,t:.8,max:.8,text:rud?'빙결 분쇄!':'열충격!'});shatterTextCd=SHATTER_TEXT_CD}}damage(e,dmg);return dmg}
@@ -346,52 +354,63 @@ function nearestTileToPoint(x,y){let bestTile=null,min=Infinity;for(const t of t
 function enemyInRange(t,e){if(!e||!e.alive)return false;const tile=nearestTileToPoint(e.x,e.y);return !!tile&&hexDist(t.tile,tile)<=towerRange(t)}
 function findTarget(t){let target=null;for(const e of enemies){if(!enemyInRange(t,e))continue;if(!target||e.segment>target.segment||(e.segment===target.segment&&e.progress>target.progress))target=e}return target}
 // ── v36: 전체 오토모드 (AI 자동 플레이) ─────────────────────────────
-// 0.55초마다 autoPlayTick이 빈 명당 건설 → 타워 4기 이상(또는 빈 명당이 줄면) 강화 → 보스·적 밀림 스킬 순으로 판단한다.
+// v37: 0.3초마다 autoPlayTick이 스킬 즉시 판단 → 빈 명당 즉시 건설 → 강화(성채·저레벨 주력) → 웨이브 0 자동 시작 순으로 적극 가동한다.
 // 기존 build() / upgradeTower() / upgradeCastle(true) / useSkill() / startWave()를 그대로 재사용하므로 수동 클릭과 충돌하지 않는다.
-let autoMode=false,autoTick=0,autoIdle=0;
-const AUTO_INTERVAL=.55,AUTO_CYCLE=['arrow','frost','cannon','sniper'],AUTO_UPGRADE_FROM=4,AUTO_NEAR_CASTLE=.75,AUTO_SKILL_MIN_ENEMIES=5;
+let autoMode=false,autoTick=0,autoIdle=0,autoReadyT=0;
+const AUTO_INTERVAL=.3,AUTO_CYCLE=['arrow','frost','cannon','sniper'],AUTO_UPGRADE_FROM=4,AUTO_PRIME_COV=1,AUTO_READY_MAX=.8,
+ AUTO_HERO_MIN_ENEMIES=2,AUTO_HERO_PATH_RATIO=.45,AUTO_BURST_MIN_ENEMIES=6,AUTO_BURST_PATH_RATIO=.55;
 // 사거리(육각 칸 수) 안에 들어오는 길 타일 수 — 클수록 적이 오래 머무는 명당
 function roadCoverage(tile,type='arrow'){const range=typeof type==='number'?type:TYPES[type].range;let n=0;for(const p of path)if(hexDist(tile,p)<=range)n++;return n}
 function emptyBuildTiles(){return tiles.filter(t=>!t.road&&!t.deco&&!towers.some(w=>w.tile===t))}
-// 균형 조합: 가장 적게 지은 타입 하나를 고른다(동률이면 arrow → frost → cannon → sniper 순). 골드가 모자라면 null.
-function autoNextType(){const counts={arrow:0,frost:0,cannon:0,sniper:0};for(const t of towers)counts[t.type]=(counts[t.type]||0)+1;let best=AUTO_CYCLE[0];for(const type of AUTO_CYCLE)if(counts[type]<counts[best])best=type;return gold>=TYPES[best].cost?best:null}
+// v37 균형 조합: 지금 골드로 지을 수 있는 타입 중 가장 적게 지은 것(동률이면 arrow → frost → cannon → sniper). 하나도 못 지으면 null.
+function autoNextType(){const counts={arrow:0,frost:0,cannon:0,sniper:0};for(const t of towers)counts[t.type]=(counts[t.type]||0)+1;let best=null;for(const type of AUTO_CYCLE){if(gold<TYPES[type].cost)continue;if(!best||counts[type]<counts[best])best=type}return best}
 function bestAutoTile(type){let best=null,bestCov=0;for(const tile of emptyBuildTiles()){const cov=roadCoverage(tile,type);if(cov>bestCov){bestCov=cov;best=tile}}return best}
-function autoPrimeSpots(){return emptyBuildTiles().filter(t=>roadCoverage(t,'arrow')>=2).length}
+// v37 명당 = 사거리 안에 길 타일이 1칸 이상(roadCoverage ≥ 1) 들어오는 빈 건설 타일
+function autoPrimeSpots(){return emptyBuildTiles().filter(t=>roadCoverage(t,'arrow')>=AUTO_PRIME_COV).length}
 function autoUpgradeTarget(){let best=null;for(const t of towers){if(t.level>=3)continue;if(!best||t.level<best.level||(t.level===best.level&&towerDamage(t)>towerDamage(best)))best=t}return best}
 function enemyPathRatio(e){const last=path.length-1;if(last<=0)return 0;const a=path[e.segment],b=path[e.segment+1];if(!a||!b)return 1;const d=Math.hypot(b.x-a.x,b.y-a.y)||1;return Math.min(1,(e.segment+Math.max(0,Math.min(1,e.progress/d)))/last)}
 function autoSkillReady(k){if(!skills[k]||heroCd[k]>0)return false;if((k==='santa'||k==='rudolph')&&!christmasEnabled)return false;return gold>=skillCost(k)}
 function autoEconomyTick(){
- const ready0=!active&&phase==='ready'&&wave===0;
+ const prime=autoPrimeSpots();
  const allMax=towers.length>0&&towers.every(t=>t.level>=3);
- const upgradePhase=towers.length>0&&(towers.length>=AUTO_UPGRADE_FROM||autoPrimeSpots()<=1)&&!allMax;
- if(upgradePhase){
-  if(castleLevel<3&&gold>=castleUpgradeCost()&&(hp<=castleMaxHP()*.6||wave>=4)){if(upgradeCastle(true))return true}
-  const target=autoUpgradeTarget();
-  if(target&&gold>=costToUpgrade(target))return upgradeTower(target);
- }else{
-  const nextType=autoNextType();
-  if(nextType){const spot=bestAutoTile(nextType);if(spot)return build(spot,nextType)}
+ // v37 건설: 빈 명당(roadCoverage ≥ 1)이 있고, 타워 4기 미만이거나(명당이 충분) 모두 Lv.3이면 → 지을 수 있는 타워를 즉시 건설
+ const buildMode=prime>0&&(towers.length<AUTO_UPGRADE_FROM||allMax);
+ let acted=false;
+ if(buildMode){const nextType=autoNextType();if(nextType){const spot=bestAutoTile(nextType);if(spot&&build(spot,nextType))acted=true}}
+ // v37 강화: 타워 4기 이상·빈 명당 없음·건설할 타워 없음 → 성채(HP 60%↓·웨이브 4+) → 저레벨 주력 타워 즉시 강화
+ if(!acted&&towers.length>0&&!allMax){
+  if(castleLevel<3&&gold>=castleUpgradeCost()&&(hp<=castleMaxHP()*.6||wave>=4)){if(upgradeCastle(true))acted=true}
+  if(!acted){const target=autoUpgradeTarget();if(target&&gold>=costToUpgrade(target))acted=upgradeTower(target)}
  }
- if(ready0&&autoIdle>=1){startWave();return true}
- return false;
+ return acted;
 }
 function autoSkillTick(){
  if(!active||phase!=='combat')return false;
  const alive=enemies.filter(e=>e.alive);
  if(!alive.length)return false;
- // 적이 성채 근처(경로 후반 75% 이상)까지 밀리면 freeze → burst
- if(alive.some(e=>enemyPathRatio(e)>=AUTO_NEAR_CASTLE)){
+ const maxRatio=alive.reduce((m,e)=>Math.max(m,enemyPathRatio(e)),0);
+ // v37 비상: 적이 경로 55% 이상 진행하거나 6마리 이상 몰리면 freeze → burst 즉시 발동
+ if(maxRatio>=AUTO_BURST_PATH_RATIO||alive.length>=AUTO_BURST_MIN_ENEMIES){
   for(const k of ['freeze','burst'])if(autoSkillReady(k)){useSkill(k);return true}
  }
- // 보스 등장 또는 적 5마리 이상: 출격 중인 영웅이 없으면 rudolph → santa → dragon 순서로 자동 발동
- if(!activeHero()&&(alive.some(e=>e.boss)||alive.length>=AUTO_SKILL_MIN_ENEMIES)){
+ // v37 영웅: 보스 등장 또는 적 2마리 이상(또는 경로 45% 이상 진행) → 출격 중 영웅이 없으면 rudolph → santa → dragon 순차 발동
+ if(!activeHero()&&(alive.some(e=>e.boss)||alive.length>=AUTO_HERO_MIN_ENEMIES||maxRatio>=AUTO_HERO_PATH_RATIO)){
   for(const k of ['rudolph','santa','dragon'])if(autoSkillReady(k)){useSkill(k);return true}
  }
  return false;
 }
-function autoPlayTick(dt){
+function autoPlayTick(){
  if(!autoMode||paused||!canPlay())return false;
- const acted=autoEconomyTick()||autoSkillTick();
+ // v37: 스킬 조건을 먼저 보고(골드가 밀려도 조건이 맞으면 즉시 발동) 이어서 건설·강화를 본다.
+ const skilled=autoSkillTick();
+ const econ=autoEconomyTick();
+ let acted=skilled||econ;
+ // v37: 웨이브 0 준비 중에는 건설 후 0.8초 안에 바로 첫 웨이브를 시작한다.
+ if(!active&&phase==='ready'&&wave===0){
+  const buildable=autoPrimeSpots()>0&&autoNextType()!==null&&(towers.length<AUTO_UPGRADE_FROM||towers.every(t=>t.level>=3));
+  if(!buildable||autoReadyT>=AUTO_READY_MAX-AUTO_INTERVAL){startWave();acted=true}
+  autoReadyT+=AUTO_INTERVAL;
+ }else autoReadyT=0;
  if(acted)autoIdle=0;else autoIdle++;
  return acted;
 }
@@ -399,9 +418,9 @@ function tick(dt){if(paused||!canPlay())return;
  // v29: hero cooldowns, hero-combo window, kill-combo timer & shatter text throttle run on real game time (paused stops)
  for(const k of COOLDOWN_KEYS){if(heroCd[k]>0){heroCd[k]=Math.max(0,heroCd[k]-dt);if(heroCd[k]===0&&(skills[k]||0)<1)skills[k]=Math.min(1,(skills[k]||0)+1)}}
  if(heroComboTimer>0)heroComboTimer=Math.max(0,heroComboTimer-dt);
- if(comboTimer>0){comboTimer=Math.max(0,comboTimer-dt);if(comboTimer===0)combo=0}
+ if(comboTimer>0){comboTimer=Math.max(0,comboTimer-dt);if(comboTimer===0){combo=0;comboTier=0}}
  if(shatterTextCd>0)shatterTextCd=Math.max(0,shatterTextCd-dt);
- // v36: 전체 오토모드 — 0.55초마다 자동 건설·강화·스킬. 일시정지·결과 화면에서는 tick()이 먼저 빠져나가 멈춘다.
+ // v37: 전체 오토모드 — 0.3초마다 자동 스킬·건설·강화. 일시정지·결과 화면에서는 tick()이 먼저 빠져나가 멈춘다.
  if(autoMode){autoTick-=dt;if(autoTick<=0){autoTick=AUTO_INTERVAL;autoPlayTick(dt)}}
  if(!active&&phase==='ready'&&autoTimer>0){autoTimer=Math.max(0,autoTimer-dt/speed);if(autoTimer===0){startWave();return}}elapsed+=dt;noticeTimer-=dt;if(noticeTimer<=0)notice=selectedCastle?'성채 강화 또는 선택 해제':selectedDeco?'바위·나무 제거 또는 선택 해제':selectedTile?'건설할 타워를 선택하세요':selectedTower?'타워 강화 또는 선택 해제':active?'전투 중 · 빈 타일을 눌러 타워 추가':wave===0?'빈 타일을 눌러 타워를 건설하세요':'전투 준비 · 타워를 정비하세요';freezeTimer=Math.max(0,freezeTimer-dt);if(active&&spawnQueue.length){spawnDelay-=dt;if(spawnDelay<=0){makeEnemy(spawnQueue.shift());spawnDelay=Math.max(.34,.75-wave*.025)}}
 screenShake.t=Math.max(0,screenShake.t-dt/speed);
@@ -414,7 +433,7 @@ if(hp<=0){finish(false);return}if(active&&spawnQueue.length===0&&enemies.length=
 function recordBest(){let rec=false;if(score>(bestByMap[mapIndex]||0)){bestByMap[mapIndex]=score;saveBestByMap();rec=true}if(score>best){best=score;try{localStorage.setItem('rune-bastion-best',String(best))}catch{}}return rec}
 function finish(win){if(phase==='over')return;active=false;if(win)score+=hp*STAGE_HP_SCORE;const record=recordBest();addHistoryEntry(win,record);showResult(win?'win':'loss',record)}
 function showResult(kind,newBest=false){
- resultKind=kind;phase='over';active=false;autoTimer=0;santaEvent=null;rudolphEvent=null;dragonEvent=null;bossKillFx=null;sellConfirm=0;combo=0;comboTimer=0;selectedTile=null;selectedTower=null;selectedCastle=false;selectedDeco=null;paused=false;
+ resultKind=kind;phase='over';active=false;autoTimer=0;santaEvent=null;rudolphEvent=null;dragonEvent=null;bossKillFx=null;sellConfirm=0;combo=0;comboTimer=0;selectedTile=null;selectedTower=null;selectedCastle=false;selectedDeco=null;paused=false;clearNextStageCountdown();
  const win=kind==='win',loss=kind==='loss';
  $('resultCard').dataset.kind=kind;$('resultStage').textContent=`${mapIndex+1}단계 · ${MAPS[mapIndex].name}${endless?' · 무한 방어':''}${challengeScore>0?` · 🎯 도전 목표 ${fmt(challengeScore)}점`:''}`;
  $('resultEmblem').textContent=loss?'◆':'★'.repeat(survivingHP()>=15?3:survivingHP()>=7?2:1);
@@ -424,12 +443,38 @@ function showResult(kind,newBest=false){
  $('rewardRow').style.display=win?'flex':'none';$('rewardAmount').textContent=`${fmt(gold)} G`;
  $('resultPrimary').textContent=win?(mapIndex<MAPS.length-1?`${mapIndex+2}단계로 가기`:'무한 방어 시작'):'다시 도전';
  $('retry').style.display=win?'block':'none';$('endlessBtn').style.display=win&&mapIndex<MAPS.length-1?'block':'none';
- $('shareStatus').textContent='';$('stagePicker').style.display='none';$('result').style.display='flex';sync();
+ $('shareStatus').textContent='';$('stagePicker').style.display='none';$('result').style.display='flex';if(win)startNextStageCountdown();sync();
 }
-function beginEndless(){if(resultKind!=='win')return;endless=true;resultKind=null;phase='ready';$('result').style.display='none';$('stagePicker').style.display='none';autoTimer=3;say('무한 방어 · 3초 뒤 다음 웨이브가 시작됩니다',3);sync()}
-function primaryResult(){if(resultKind==='win'){if(mapIndex<MAPS.length-1)reset(mapIndex+1);else beginEndless()}else if(resultKind==='loss')reset()}
-function openStagePicker(){if(!resultKind)return;$('result').style.display='none';$('stagePicker').style.display='flex'}
-function closeStagePicker(){$('stagePicker').style.display='none';if(resultKind)$('result').style.display='flex'}
+function beginEndless(){if(resultKind!=='win')return;clearNextStageCountdown();endless=true;resultKind=null;phase='ready';$('result').style.display='none';$('stagePicker').style.display='none';autoTimer=3;say('무한 방어 · 3초 뒤 다음 웨이브가 시작됩니다',3);sync()}
+function primaryResult(){clearNextStageCountdown();if(resultKind==='win'){if(mapIndex<MAPS.length-1)reset(mapIndex+1);else beginEndless()}else if(resultKind==='loss')reset()}
+function openStagePicker(){if(!resultKind)return;clearNextStageCountdown();$('result').style.display='none';$('stagePicker').style.display='flex'}
+function closeStagePicker(){clearNextStageCountdown();$('stagePicker').style.display='none';if(resultKind)$('result').style.display='flex'}
+// ── v37: 중간 단계 승리 → 5초 카운트다운 후 자동으로 다음 단계 진입 (오토모드 유지) ──
+// 마지막 단계(5단계) 승리·패배·무한 방어에서는 자동 전환하지 않는다. 다른 조작·일시정지·새 판 시작 시 즉시 취소한다.
+const NEXT_STAGE_DELAY=5;
+let nextStageTimer=null,nextStageLeft=0;
+function nextStageEligible(){return resultKind==='win'&&!endless&&mapIndex<MAPS.length-1}
+function clearNextStageCountdown(){if(nextStageTimer!==null){clearInterval(nextStageTimer);nextStageTimer=null}nextStageLeft=0;const el=$('nextCountdown');if(el){el.hidden=true;el.textContent='';if(el.dataset)el.dataset.left='0'}}
+function paintNextStageCountdown(){const el=$('nextCountdown');if(!el)return;el.hidden=false;el.textContent=`${nextStageLeft}초 후 다음 단계로 이동`;if(el.dataset)el.dataset.left=String(nextStageLeft)}
+function startNextStageCountdown(){
+ clearNextStageCountdown();
+ if(!nextStageEligible())return;
+ nextStageLeft=NEXT_STAGE_DELAY;paintNextStageCountdown();
+ nextStageTimer=setInterval(()=>{
+  nextStageLeft--;
+  if(nextStageLeft<=0){clearNextStageCountdown();if(nextStageEligible())advanceNextStage();return}
+  paintNextStageCountdown();
+ },1000);
+}
+function advanceNextStage(){
+ clearNextStageCountdown();
+ if(!nextStageEligible())return;
+ const keepAuto=autoMode;
+ reset(mapIndex+1);
+ autoMode=keepAuto;
+ if(autoMode){autoTick=AUTO_INTERVAL;autoPlayTick()}
+ sync();
+}
 // v31: one hero on the field at a time — activeHero() returns the hero currently out (or null)
 function activeHero(){return rudolphEvent?'rudolph':santaEvent?'santa':dragonEvent?'dragon':null}
 // v31: the HERO COMBO! window keeps at least 6s after the previous hero leaves the field
@@ -437,7 +482,7 @@ function onHeroExit(){if(lastHeroSkill&&heroComboTimer<HERO_COMBO_EXIT_WINDOW)he
 // v31: only one big skill pill stays on screen — a new skill text replaces every previous skill/flurry text
 function pushSkillText(f){fx=fx.filter(v=>v.kind!=='skillText'&&v.kind!=='flurryText');fx.push({...f,max:f.t});return f}
 // v29/v31: hero use starts its cooldown right away; using a different hero within the combo window (10s from use, >=6s after exit) fires HERO COMBO! (+1,000 score, +35G)
-function startHeroUse(k){heroCd[k]=HERO_COOLDOWN[k];if(heroComboTimer>0&&lastHeroSkill&&lastHeroSkill!==k){score+=HERO_COMBO_SCORE;gold+=HERO_COMBO_GOLD;const cc=path.at(-1);pushSkillText({kind:'skillText',style:'hero',size:SKILL_TEXT_SIZE,x:cc.x,y:cc.y-10,t:1.15,text:'HERO COMBO!'});fx.push({kind:'ring',x:cc.x,y:cc.y-10,t:.6,max:.6,color:'#ffe58a'});say(`HERO COMBO! +${HERO_COMBO_GOLD}G`,2.4,true);fxSound('reward',.3)}lastHeroSkill=k;heroComboTimer=HERO_COMBO_WINDOW}
+function startHeroUse(k){heroCd[k]=HERO_COOLDOWN[k];if(heroComboTimer>0&&lastHeroSkill&&lastHeroSkill!==k){score+=HERO_COMBO_SCORE;gold+=HERO_COMBO_GOLD;const cc=path.at(-1);pushSkillText({kind:'skillText',style:'hero',size:SKILL_TEXT_SIZE,x:cc.x,y:cc.y-10,t:1.15,text:'HERO COMBO!'});fx.push({kind:'ring',x:cc.x,y:cc.y-10,t:.6,max:.6,color:'#ffe58a'});say(`HERO COMBO! +${HERO_COMBO_GOLD}G`,2.4,true);fxSound('reward',.3);showComboBanner()}lastHeroSkill=k;heroComboTimer=HERO_COMBO_WINDOW}
 function useSkill(which){if(!active||phase==='over')return;const c=path.at(-1);
  // v29/v31/v33: skills answer with the remaining cooldown first (no gold spent)
  if(HERO_COOLDOWN[which]!==undefined&&heroCd[which]>0){say(`${HERO_NAMES[which]} 쿨타임 ${Math.ceil(heroCd[which])}초 남음`,1.6);sync();return}
@@ -2003,8 +2048,8 @@ canvas.addEventListener('pointerup',e=>{
  if(paused||!canPlay())return;const b=canvas.getBoundingClientRect(),vw=viewWidth(),vh=viewHeight(),scale=Math.min(b.width/vw,b.height/vh),offx=(b.width-vw*scale)/2,offy=(b.height-vh*scale)/2;
  clickViewTile((e.clientX-b.left-offx)/scale,(e.clientY-b.top-offy)/scale)
 });
-document.querySelectorAll('[data-tower]').forEach(b=>b.onclick=()=>{if(selectedTile){build(selectedTile,b.dataset.tower);return}const type=b.dataset.tower;selectedType=type;say(`${TYPES[type].name} · 빈 타일을 눌러 건설하세요`);sync()});$('castleSelect').onclick=selectCastle;const cancelBuildBtn=$('cancelBuild');if(cancelBuildBtn)cancelBuildBtn.onclick=()=>{selectedTile=null;say('건설을 취소했습니다');sync()};$('nextWave').onclick=startWave;$('autoBtn').onclick=toggleAutoMode;$('autoToggle').onclick=toggleAutoMode;$('speed').onclick=()=>{speed=speed===1?2:speed===2?3:1;try{localStorage.setItem('rune-bastion-speed',String(speed))}catch{};sync()};$('upgradeBtn').onclick=()=>{if(selectedCastle){upgradeCastle();return}if(selectedDeco){removeDeco(selectedDeco);return}upgradeTower(selectedTower)};$('sellTower').onclick=requestSellTower;$('closeUpgrade').onclick=()=>{selectedTower=null;selectedCastle=false;selectedDeco=null;sellConfirm=0;say('선택을 해제했습니다');sync()};for(const k of ['burst','freeze','santa','rudolph','dragon']){const b=$(k);if(b)b.onclick=()=>useSkill(k)}$('help').onclick=()=>{closeMenu();paused=true;$('helpOverlay').style.display='flex'};$('closeHelp').onclick=()=>{paused=false;$('helpOverlay').style.display='none'};$('historyBtn').onclick=()=>{closeMenu();paused=true;renderHistory();$('historyOverlay').style.display='flex'};$('closeHistory').onclick=()=>{paused=false;$('historyOverlay').style.display='none'};$('restart').onclick=()=>reset();$('resultPrimary').onclick=primaryResult;$('retry').onclick=()=>reset();$('endlessBtn').onclick=beginEndless;$('stagePickerBtn').onclick=openStagePicker;$('closeStagePicker').onclick=closeStagePicker;for(let i=0;i<MAPS.length;i++)$('stage'+i).onclick=()=>reset(i);$('share').onclick=async()=>{let text=buildShareText();try{if(navigator.share){await navigator.share({title:'룬의 성채',text});$('shareStatus').textContent=''}else if(navigator.clipboard){await navigator.clipboard.writeText(text);$('shareStatus').textContent='기록을 복사했습니다'}else{$('shareStatus').textContent=text}}catch{if(!navigator.share)$('shareStatus').textContent=text}};
-let uiTimer=0;function loop(time){let frame=Math.min(.05,Math.max(0,(time-(lastFrame||time))/1000));lastFrame=time;if(bossKillFx)advanceBossKill(frame);if(!paused){const ts=bossKillFx?bossKillTimeScale(bossKillFx.t):speed;let dt=frame*ts;while(dt>0){let step=Math.min(dt,.033);tick(step);dt-=step}}draw();uiTimer+=frame;if(uiTimer>.12){sync();uiTimer=0}requestAnimationFrame(loop)}
+document.querySelectorAll('[data-tower]').forEach(b=>b.onclick=()=>{if(selectedTile){build(selectedTile,b.dataset.tower);return}const type=b.dataset.tower;selectedType=type;say(`${TYPES[type].name} · 빈 타일을 눌러 건설하세요`);sync()});$('castleSelect').onclick=selectCastle;const cancelBuildBtn=$('cancelBuild');if(cancelBuildBtn)cancelBuildBtn.onclick=()=>{selectedTile=null;say('건설을 취소했습니다');sync()};$('nextWave').onclick=startWave;$('autoBtn').onclick=toggleAutoMode;$('autoToggle').onclick=toggleAutoMode;$('speed').onclick=()=>{speed=speed===1?2:speed===2?3:1;try{localStorage.setItem('rune-bastion-speed',String(speed))}catch{};sync()};$('upgradeBtn').onclick=()=>{if(selectedCastle){upgradeCastle();return}if(selectedDeco){removeDeco(selectedDeco);return}upgradeTower(selectedTower)};$('sellTower').onclick=requestSellTower;$('closeUpgrade').onclick=()=>{selectedTower=null;selectedCastle=false;selectedDeco=null;sellConfirm=0;say('선택을 해제했습니다');sync()};for(const k of ['burst','freeze','santa','rudolph','dragon']){const b=$(k);if(b)b.onclick=()=>useSkill(k)}$('help').onclick=()=>{closeMenu();clearNextStageCountdown();paused=true;$('helpOverlay').style.display='flex'};$('closeHelp').onclick=()=>{paused=false;$('helpOverlay').style.display='none'};$('historyBtn').onclick=()=>{closeMenu();clearNextStageCountdown();paused=true;renderHistory();$('historyOverlay').style.display='flex'};$('closeHistory').onclick=()=>{paused=false;$('historyOverlay').style.display='none'};$('restart').onclick=()=>reset();$('resultPrimary').onclick=primaryResult;$('retry').onclick=()=>reset();$('endlessBtn').onclick=beginEndless;$('stagePickerBtn').onclick=openStagePicker;$('closeStagePicker').onclick=closeStagePicker;for(let i=0;i<MAPS.length;i++)$('stage'+i).onclick=()=>reset(i);$('share').onclick=async()=>{clearNextStageCountdown();let text=buildShareText();try{if(navigator.share){await navigator.share({title:'룬의 성채',text});$('shareStatus').textContent=''}else if(navigator.clipboard){await navigator.clipboard.writeText(text);$('shareStatus').textContent='기록을 복사했습니다'}else{$('shareStatus').textContent=text}}catch{if(!navigator.share)$('shareStatus').textContent=text}};
+let uiTimer=0;function loop(time){let frame=Math.min(.05,Math.max(0,(time-(lastFrame||time))/1000));lastFrame=time;if(bossKillFx)advanceBossKill(frame);tickComboBanner(frame);if(!paused){const ts=bossKillFx?bossKillTimeScale(bossKillFx.t):speed;let dt=frame*ts;while(dt>0){let step=Math.min(dt,.033);tick(step);dt-=step}}draw();uiTimer+=frame;if(uiTimer>.12){sync();uiTimer=0}requestAnimationFrame(loop)}
 function renderTowerPreviews(){if(typeof window==='undefined')return;const boardContext=ctx;for(const type of Object.keys(TYPES)){const preview=$('preview-'+type);if(!preview||!preview.getContext)continue;try{ctx=preview.getContext('2d');if(!ctx)continue;ctx.setTransform(2,0,0,2,0,0);ctx.clearRect(0,0,90,90);drawTower({tile:{x:45,y:75},type,level:1,aim:-.4})}catch{}finally{ctx=boardContext}}}
 const urlChallenge=parseChallenge(typeof location!=='undefined'?location.search:'');challengeScore=urlChallenge.score;challengeMap=urlChallenge.map;
 if(challengeScore>0||challengeMap!==null)challengeSeed=((Math.imul(challengeScore||1,2654435761)^((challengeMap??0)+1)*40503^0x9e3779b9)>>>0);

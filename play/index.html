@@ -7,12 +7,12 @@
 <meta property="og:title" content="룬의 성채">
 <meta property="og:description" content="타워를 세우고 산타·루돌프·얼음 드래곤과 함께 12번의 공격을 막아내세요! 내 점수 기록에 도전해 보세요.">
 <meta property="og:url" content="https://tomi-peter.github.io/ladder-game/play/">
-<meta property="og:image" content="https://tomi-peter.github.io/ladder-game/play/og-preview.png?v=36">
+<meta property="og:image" content="https://tomi-peter.github.io/ladder-game/play/og-preview.png?v=37">
 <meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="룬의 성채">
 <meta name="twitter:description" content="타워를 세우고 산타·루돌프·얼음 드래곤과 함께 12번의 공격을 막아내세요! 내 점수 기록에 도전해 보세요.">
-<meta name="twitter:image" content="https://tomi-peter.github.io/ladder-game/play/og-preview.png?v=36">
+<meta name="twitter:image" content="https://tomi-peter.github.io/ladder-game/play/og-preview.png?v=37">
 <style>
 *{box-sizing:border-box}
 @property --fill{syntax:'<number>';inherits:true;initial-value:0}
@@ -80,6 +80,9 @@ button:focus-visible{outline:3px solid #ffcf71;outline-offset:2px}
 .score-cell .combo-badge .combo-bar{display:block;width:30px;min-width:0;height:2px;margin-top:0;border-radius:2px;background:#0b212bcc;overflow:hidden}
 .score-cell .combo-badge .combo-bar em{display:block;height:100%;width:100%;background:linear-gradient(90deg,#ff9b3d,#ffe58a);border-radius:2px}
 .score-cell[data-combo="1"]{justify-content:flex-start;padding-top:1px}
+/* v37: COMBO! 팝업 — 콤보 발동·티어 상승·HERO COMBO! 때 골드·점수 박스 위에 1초간 톡 떠오르며 사라진다 (absolute·pointer-events:none → 레이아웃 0px) */
+.combo-banner{position:absolute;left:63.5%;top:50%;transform:translate(-50%,-50%);z-index:45;pointer-events:none;display:block;font-size:clamp(17px,5vw,22px);font-weight:950;font-style:italic;letter-spacing:.4px;line-height:1;white-space:nowrap;color:#fff6c8;text-shadow:0 0 12px #ffb347cc,0 0 3px #ff7a2f,0 2px 0 #6a4413;will-change:transform,opacity}
+.combo-banner[hidden]{display:none!important}
 .statusline{position:relative;display:block;flex:0 0 21px;min-width:0;min-height:21px;height:21px;margin:1px 0;text-align:center;overflow:hidden}
 .statusline .maptag{position:absolute;left:4px;top:50%;transform:translateY(-50%);z-index:2;font-size:10px;font-weight:850;letter-spacing:-.3px;padding:1px 5px;border-radius:5px;line-height:1.15;background:#122b35e8;border:1px solid #a9cac88a;color:#ffffff;white-space:nowrap;text-shadow:0 1px 1px #04141a}
 .statusline .challenge{position:absolute;right:4px;top:50%;transform:translateY(-50%);z-index:2;max-width:46%;font-size:10.5px;font-weight:850;letter-spacing:-.25px;padding:1px 6px;border-radius:5px;line-height:1.15;background:#463410ee;border:1px solid #f6d488d1;color:#ffe9a6;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -109,35 +112,36 @@ button:focus-visible{outline:3px solid #ffcf71;outline-offset:2px}
 
 /* ── Combat / skill bar (always outside the map) ── */
 .combat-toolbar{position:relative;flex:0 0 auto;margin:0 0 4px;padding:3px;background:#102e39;border:1px solid #83a8aa59;border-radius:10px;overflow:hidden}
-.combat-scroll{display:flex;flex-wrap:nowrap;align-items:stretch;gap:4px;min-width:0;overflow-x:hidden;overflow-y:hidden}
-.combat-toolbar[data-mode=combat] .combat-scroll{overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;-ms-overflow-style:none}
+.combat-scroll{display:flex;flex-wrap:nowrap;align-items:stretch;gap:4px;min-width:0;overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;touch-action:pan-x;scrollbar-width:none;-ms-overflow-style:none;overscroll-behavior-x:contain}
+.combat-toolbar[data-mode=combat] .combat-scroll{overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;touch-action:pan-x;scrollbar-width:none;-ms-overflow-style:none}
 .combat-scroll::-webkit-scrollbar{display:none;width:0;height:0}
+/* v37: 스킬 바는 순수 스킬 버튼 전용 — 모든 버튼은 절대 찌그러지지 않고 좌우 스크롤된다 */
+.combat-scroll>button{flex:0 0 auto;min-width:64px}
 .combat-toolbar::before,.combat-toolbar::after{content:'';position:absolute;top:1px;bottom:1px;width:16px;pointer-events:none;opacity:0;transition:opacity .18s ease;z-index:2}
 .combat-toolbar::before{left:1px;border-radius:9px 0 0 9px;background:linear-gradient(90deg,#102e39 18%,#102e3900)}
 .combat-toolbar::after{right:1px;border-radius:0 9px 9px 0;background:linear-gradient(270deg,#102e39 18%,#102e3900)}
 .combat-toolbar[data-fade-left=true]::before,.combat-toolbar[data-fade-right=true]::after{opacity:1}
 .combat-toolbar[data-mode=ready]::before,.combat-toolbar[data-mode=ready]::after{display:none}
-.combat-toolbar[data-mode=ready] .speed,.combat-toolbar[data-mode=ready] .skill{display:none!important}
+.combat-toolbar[data-mode=ready] .skill{display:none!important}
 .combat-toolbar[data-mode=combat] .wave{display:none!important}
 .combat-toolbar[data-mode=ready] .wave{font-size:clamp(15px,4.4vw,18px);letter-spacing:.2px;font-weight:900}
-.combat-toolbar[data-mode=ready] .combat-scroll .wave{flex:1 1 100%}
-.combat-toolbar[data-mode=combat] .combat-scroll .speed{flex:0 0 48px;width:48px}
-.combat-toolbar[data-mode=combat] .combat-scroll .auto{flex:0 0 46px;width:46px}
-.combat-toolbar[data-mode=ready] .combat-scroll .auto{flex:0 0 54px;width:54px}
-.combat-toolbar[data-mode=combat] .combat-scroll .skill{flex:1 0 64px;min-width:64px}
+.combat-toolbar[data-mode=ready] .combat-scroll .wave{flex:1 1 100%;min-width:64px}
+.combat-toolbar[data-mode=combat] .combat-scroll .skill{flex:0 0 84px;min-width:84px;width:84px}
 .combat-toolbar [hidden]{display:none!important}
 .combat-toolbar button{height:44px;min-height:44px;min-width:0;padding:2px 1px;border:1px solid #769eaa77;border-radius:7px;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:0;line-height:1.08;white-space:nowrap;font-size:10.5px;letter-spacing:-.35px;font-weight:800}
 .combat-toolbar .wave{background:linear-gradient(#ffe197,#e6b45b);color:#26383b;border-color:#fbe2a899;box-shadow:0 2px 0 #936735;font-size:clamp(10px,2.95vw,11.5px);letter-spacing:-.4px;white-space:nowrap;text-align:center}
 .combat-toolbar .wave:disabled{background:#193b48;color:#c1d8d6;border-color:#668d9666;box-shadow:none;opacity:1}
-.combat-toolbar .speed{background:#284e5b;color:#f7f9ef;border-color:#90b1b6aa;box-shadow:0 2px 0 #0c2631}
-.combat-toolbar .speed b{font-size:16px;line-height:1}
-.combat-toolbar .speed small{font-size:9px;color:#b7d1cc}
-.combat-toolbar .auto{background:#284e5b;color:#f7f9ef;border-color:#90b1b6aa;box-shadow:0 2px 0 #0c2631}
-.combat-toolbar .auto b{font-size:14px;line-height:1}
-.combat-toolbar .auto small{font-size:9px;color:#b7d1cc}
-.combat-toolbar .auto[data-auto="1"]{background:linear-gradient(#1f5f72,#17404f);border-color:#ffe08a;color:#fff8d8;box-shadow:0 0 10px #ffd97a99,inset 0 0 0 1px #9eeaffaa;animation:autoGlow 1.6s ease-in-out infinite}
-.combat-toolbar .auto[data-auto="1"] small{color:#bff4ff}
-@keyframes autoGlow{0%,100%{box-shadow:0 0 6px #ffd97a66,inset 0 0 0 1px #9eeaff88}50%{box-shadow:0 0 14px #ffd97acc,inset 0 0 0 1px #ffe08aff}}
+/* v37: 맵 위 원형 플로팅 버튼 — 배속(좌하단)·오토(우하단). position:absolute라 맵 높이 0px 불변, z-index 6(타워·이펙트 위, 메뉴/모달 아래) */
+.map-float{position:absolute;bottom:10px;width:44px;height:44px;min-width:44px;padding:0;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;line-height:1;z-index:6;background:radial-gradient(circle at 32% 26%,#3b6d78e6,#15323ce6 74%);border:1.5px solid #a9d2d0c0;box-shadow:0 4px 12px #02141fd0,inset 0 1px 0 #ffffff30;color:#f4fbf6;backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);touch-action:manipulation}
+.map-float b{font-size:15px;line-height:1;font-weight:900}
+.map-float small{font-size:8px;line-height:1.05;font-weight:800;color:#b9d6d4;letter-spacing:-.2px}
+.map-float:not(:disabled):active{transform:translateY(1px) scale(.95);filter:brightness(1.14)}
+.map-float.map-speed{left:10px}
+.map-float.map-speed b{color:#fff3cf}
+.map-float.map-auto{right:10px}
+.map-float.map-auto[data-auto="1"]{background:radial-gradient(circle at 32% 26%,#2f7c8f,#123c4e 74%);border-color:#ffe08a;color:#fff8d8;box-shadow:0 0 0 2px #ffe08a66,0 0 14px #ffd97acc,inset 0 0 0 1px #9eeaffaa;animation:autoGlow 1.6s ease-in-out infinite}
+.map-float.map-auto[data-auto="1"] small{color:#bff4ff}
+@keyframes autoGlow{0%,100%{box-shadow:0 0 0 2px #ffe08a44,0 0 8px #ffd97a77,inset 0 0 0 1px #9eeaff88}50%{box-shadow:0 0 0 2px #ffe08a99,0 0 16px #ffd97acc,inset 0 0 0 1px #ffe08aff}}
 .combat-toolbar .skill{background:#23505b;color:#eef9f4;position:relative;font-size:10.5px}
 .combat-toolbar .skill .skill-label{font-style:normal;display:block;line-height:1.05;white-space:nowrap;letter-spacing:-.35px}
 .combat-toolbar .skill .skill-label .short{display:none}
@@ -227,6 +231,9 @@ button:focus-visible{outline:3px solid #ffcf71;outline-offset:2px}
 .reward-row{display:flex;justify-content:space-between;align-items:center;padding:10px 13px;margin-bottom:12px;background:#66562f48;border:1px solid #e6c67558;border-radius:10px;font-size:13px;color:#f3e0b0}
 .reward-row b{color:#ffdf83;font-size:17px;font-weight:900}
 .result-primary{font-size:17px;min-height:49px;background:linear-gradient(#ffdf85,#e7b357);box-shadow:0 3px 0 #946735;color:#18333a}
+.next-countdown{display:flex;align-items:center;justify-content:center;gap:5px;margin:8px auto 0;padding:5px 12px;border-radius:99px;background:#ffda8020;border:1px solid #ffda8066;color:#ffe08a;font-size:12.5px;font-weight:900;letter-spacing:-.3px;line-height:1.15;white-space:nowrap;font-variant-numeric:tabular-nums;text-shadow:0 1px 2px #031217}
+.next-countdown::before{content:'⏳';font-size:13px}
+.next-countdown[hidden]{display:none!important}
 .result-actions{display:flex;gap:7px;margin-top:10px}
 .result-actions .modalbtn{flex:1;min-width:0;padding:11px 4px;font-size:13px;margin:0;min-height:44px;white-space:nowrap}
 .result-share{font-size:14px;color:#cce7e0;background:#122e3d;border:1px solid #7fa7a885;padding:11px}
@@ -275,8 +282,7 @@ button:focus-visible{outline:3px solid #ffcf71;outline-offset:2px}
  .hud-group .hud-cell.score-cell .hud-val b{font-size:clamp(20px,6.4vw,24px)}
  .menu-btn{width:32px;font-size:16px}
  .combat-scroll{gap:3px}
- .combat-toolbar[data-mode=combat] .combat-scroll .speed{flex-basis:44px;width:44px}
- .combat-toolbar[data-mode=combat] .combat-scroll .skill{flex-basis:60px;min-width:60px}
+ .combat-toolbar[data-mode=combat] .combat-scroll .skill{flex-basis:80px;min-width:80px;width:80px}
  .combat-toolbar button{font-size:10px}
  .combat-toolbar .skill{font-size:10px}
  .combat-toolbar[data-christmas=true] .skill{font-size:10px;letter-spacing:-.4px}
@@ -290,8 +296,7 @@ button:focus-visible{outline:3px solid #ffcf71;outline-offset:2px}
  .statusline .maptag{font-size:9.5px;padding:1px 4px}
  .statusline .notice{font-size:13px;padding:0 70px}
  .statusline .challenge:not([hidden])~.notice{padding-left:124px;padding-right:124px}
- .combat-toolbar[data-mode=combat] .combat-scroll .speed{flex-basis:42px;width:42px}
- .combat-toolbar[data-mode=combat] .combat-scroll .skill{flex-basis:56px;min-width:56px}
+ .combat-toolbar[data-mode=combat] .combat-scroll .skill{flex-basis:76px;min-width:76px;width:76px}
  .combat-toolbar .skill .skill-label .long{display:none}
  .combat-toolbar .skill .skill-label .short{display:inline}
 }
@@ -349,14 +354,11 @@ button:focus-visible{outline:3px solid #ffcf71;outline-offset:2px}
  .combat-toolbar{grid-area:combat;margin:0;padding:2px;border-radius:8px}
  .combat-toolbar .combat-scroll{gap:2px}
  .combat-toolbar[data-mode=combat] .wave{display:none!important}
- .combat-toolbar[data-mode=combat] .combat-scroll .speed{flex:0 0 42px;width:42px}
- .combat-toolbar[data-mode=combat] .combat-scroll .skill{flex:1 0 58px;min-width:58px}
- .combat-toolbar[data-mode=ready] .speed,.combat-toolbar[data-mode=ready] .skill{display:none!important}
+ .combat-toolbar[data-mode=combat] .combat-scroll .skill{flex:0 0 72px;min-width:72px;width:72px}
+ .combat-toolbar[data-mode=ready] .skill{display:none!important}
  .combat-toolbar[data-mode=ready] .combat-scroll .wave{flex:1 1 100%}
  .combat-toolbar button{height:38px;min-height:38px;font-size:10.5px;border-radius:6px}
  .combat-toolbar .wave{font-size:11px}
- .combat-toolbar .speed b{font-size:14px}
- .combat-toolbar .speed small{font-size:8.5px}
  .combat-toolbar .skill{font-size:10px}
  .combat-toolbar .skill .skill-symbol{font-size:14px}
  .combat-toolbar .skill .skill-count{top:2px;right:2px;font-size:8.5px;min-width:12px;height:12px;line-height:12px}
@@ -430,13 +432,14 @@ button:focus-visible{outline:3px solid #ffcf71;outline-offset:2px}
 <div class="hud-cell score-cell" id="scoreBox" aria-label="점수"><span class="hud-label" aria-hidden="true">점수</span><span class="hud-val"><b id="score">0</b><em class="mult-chip score-chip" id="scoreChip" hidden></em></span><div class="combo-badge" id="comboBadge" hidden aria-hidden="true"><b id="comboCount">🔥 3연속</b><i class="combo-bar"><em id="comboFill"></em></i></div></div>
 </div>
 <button class="menu-btn" id="menuToggle" aria-label="메뉴" aria-expanded="false">⋯</button>
+<span class="combo-banner" id="comboBanner" hidden aria-hidden="true">COMBO!</span>
 <nav class="menu-pop" id="menuPop" hidden aria-label="게임 메뉴"><button class="menu-item audio-btn" id="soundToggle" aria-pressed="true" title="효과음"><span class="menu-ico">🔊</span>효과음</button><button class="menu-item audio-btn" id="musicToggle" aria-pressed="true" title="배경음악"><span class="menu-ico">♪</span>배경음악</button><button class="menu-item" id="autoToggle" aria-pressed="false" title="전체 오토모드"><span class="menu-ico">🤖</span><span id="autoMenuLabel">전체 오토모드: OFF</span></button><button class="menu-item" id="help"><span class="menu-ico">?</span>게임 방법</button><button class="menu-item" id="historyBtn"><span class="menu-ico">🏆</span>기록 보기</button></nav>
 </header>
-<section class="game-area"><canvas id="board" width="848" height="1312" aria-label="육각형 타일 전장. 빈 타일을 누른 뒤 건설할 타워를 선택하세요."></canvas><div class="bossbar" id="bossbar" data-variant="0"><span id="bossName">BOSS · JAEYEONG84</span><i id="bossFill"></i></div></section>
+<section class="game-area" id="gameStage"><canvas id="board" width="848" height="1312" aria-label="육각형 타일 전장. 빈 타일을 누른 뒤 건설할 타워를 선택하세요."></canvas><div class="bossbar" id="bossbar" data-variant="0"><span id="bossName">BOSS · JAEYEONG84</span><i id="bossFill"></i></div><button class="map-float map-speed" id="speed" aria-label="진행 속도"><b id="speedValue">1×</b><small>배속</small></button><button class="map-float map-auto" id="autoBtn" aria-label="전체 오토모드" aria-pressed="false" data-auto="0"><b aria-hidden="true">🤖</b><small>오토</small></button></section>
 <div class="statusline"><div class="maptag" id="region">01 · 녹빛 협곡</div><div class="challenge" id="challengeTag" hidden></div><div class="notice" id="notice" role="status">빈 타일을 눌러 타워를 건설하세요</div></div>
 <section class="combat-toolbar" id="combatToolbar" data-mode="ready" aria-label="전투 조작">
 <div class="combat-scroll" id="combatScroll">
-<button class="wave" id="nextWave">전투 시작</button><button class="speed" id="speed" aria-label="진행 속도"><b id="speedValue">1×</b><small>배속</small></button><button class="auto" id="autoBtn" aria-label="전체 오토모드" aria-pressed="false" data-auto="0"><b aria-hidden="true">🤖</b><small>오토</small></button>
+<button class="wave" id="nextWave">전투 시작</button>
 <button class="skill" id="burst" aria-label="충격파"><i class="skill-symbol" aria-hidden="true">✦</i><em class="skill-label">충격파</em><span class="skill-price" id="price-burst">30G</span><span class="skill-count">1</span></button>
 <button class="skill" id="freeze" aria-label="시간 정지"><i class="skill-symbol" aria-hidden="true">❄</i><em class="skill-label"><span class="long">시간 정지</span><span class="short">정지</span></em><span class="skill-price" id="price-freeze">30G</span><span class="skill-count">1</span></button>
 <button class="skill rudolph-skill" id="rudolph" hidden aria-label="루돌프 출격: 두 발로 달려가 쌍검과 검기 난무"><i class="skill-symbol" aria-hidden="true">🦌</i><em class="skill-label">루돌프</em><span class="skill-price" id="price-rudolph">40G</span><span class="skill-count">1</span></button>
@@ -456,7 +459,7 @@ button:focus-visible{outline:3px solid #ffcf71;outline-offset:2px}
 <div class="result-emblem" id="resultEmblem" aria-hidden="true">★★★</div><h1 id="resultTitle">단계 방어 성공!</h1><div class="score" id="finalScore">0</div><div class="record" id="record"></div><div class="best-summary"><span class="best-pill" id="resultMapBest">맵 최고점 0점</span><span class="best-pill total" id="resultTotalBest">🏆 5단계 합산 총점 0점</span></div>
 <div class="modalstats"><div><span>방어한 공격</span><b id="finalWaves">0/12</b></div><div><span>처치한 적</span><b id="finalKills">0</b></div><div><span>남은 내구도</span><b id="finalHP">0/20</b></div></div>
 <div class="reward-row" id="rewardRow"><span>남은 골드</span><b id="rewardAmount">0 G</b></div>
-<button id="resultPrimary" class="modalbtn result-primary">다음 단계</button>
+<button id="resultPrimary" class="modalbtn result-primary">다음 단계</button><div class="next-countdown" id="nextCountdown" hidden aria-live="polite"></div>
 <div class="result-actions"><button id="retry" class="modalbtn secondary">다시 하기</button><button id="endlessBtn" class="modalbtn secondary">무한 방어</button><button id="stagePickerBtn" class="modalbtn secondary">단계 고르기</button></div>
 <button id="share" class="modalbtn result-share">기록 공유</button><p class="smallnote" id="shareStatus"></p></div></div>
 <div class="overlay" id="stagePicker" role="dialog" aria-modal="true" aria-labelledby="stageTitle"><div class="modal stage-card"><h1 id="stageTitle">단계 선택</h1><p>선택한 전장을 처음부터 시작합니다.</p><div class="stage-total" id="stageTotalBest">🏆 5단계 합산 총점 0점</div><div class="stage-list">
@@ -468,4 +471,4 @@ button:focus-visible{outline:3px solid #ffcf71;outline-offset:2px}
 <div class="overlay" id="helpOverlay"><div class="modal"><h1>성채를 지켜라</h1><p>5개의 전장에서 각 12웨이브를 막아 성채를 지키세요.</p><ol class="help-list"><li>길이 아닌 빈 육각 타일을 누르고 하단 타워 바에서 건설할 타워를 선택하세요. 바위(35G)와 숲(25G) 타일은 누르면 열리는 하단 창에서 골드를 내고 제거하면 바로 건설할 수 있습니다.</li><li>건설된 타워나 성채를 누르면 강화 창이 열립니다. 성채 강화는 최대 내구도를 늘리고 내구도를 일부 회복합니다. 타워는 제거할 수 없습니다.</li><li>첫 전투만 시작하면 이후 웨이브는 3초 준비 시간 뒤 자동 진행됩니다. 적을 처치하면 골드를 얻습니다.</li><li>맵 아래 전투 바에서 배속을 바꾸고, 위험할 때 충격파·시간 정지(30G)·얼음 드래곤(100G)을 한 번씩 사용하세요. 스킬은 골드를 소모하며(루돌프 40G·산타 70G), 쿨타임은 그대로입니다. 얼음 드래곤은 계절과 관계없이 언제나 출격하며, 지나가며 얼음 브레스로 적을 광역 냉기 공격하고 51% 둔화시킵니다. 건설·강화 중에도 사용할 수 있습니다. 성채를 강화하면 내구도도 회복됩니다. 크리스마스 기간에는 산타 폭격과 루돌프 쌍검기를 추가로 각각 한 번씩 쓸 수 있습니다.</li><li>4·8·12웨이브에는 강력한 보스가 나타납니다. 타워 사거리는 육각 타일 칸 수로 표시되며(수정 궁수·화염 포탑·서리 첨탑 1→2→3칸, 룬 저격탑 2→3→4칸) 타워를 누르면 사거리 안의 타일이 모두 빛납니다.</li></ol><button id="closeHelp" class="modalbtn">전투로 돌아가기</button><button id="restart" class="modalbtn secondary">현재 전장 다시 시작</button></div></div>
 </main>
 <div class="overlay" id="historyOverlay" role="dialog" aria-modal="true" aria-labelledby="historyTitle"><div class="modal history-card"><h1 id="historyTitle">🏆 내 기록</h1><p>최근 30판 · 날짜 · 맵 · 도달 웨이브 · 점수</p><div class="history-list" id="historyList"></div><button id="closeHistory" class="modalbtn secondary">닫기</button></div></div>
-<audio id="bgmAudio" src="audio/bgm.mp3" preload="none" loop></audio><script src="game.js?v=36"></script></body></html>
+<audio id="bgmAudio" src="audio/bgm.mp3" preload="none" loop></audio><script src="game.js?v=37"></script></body></html>
