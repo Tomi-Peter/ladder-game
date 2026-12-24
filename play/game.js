@@ -63,8 +63,8 @@ function sync(){
  $('gold').textContent=fmt(gold);$('wave').textContent=waveDisplay();$('score').textContent=fmt(score);$('speedValue').textContent=`${speed}×`;$('notice').textContent=notice;
  $('nextWave').disabled=active||phase!=='ready'||autoTimer>0;$('nextWave').textContent=active?'전투 중':autoTimer>0?`${Math.ceil(autoTimer)}초 후 공격`:wave===0?'전투 시작':'공격 시작';
  const mode=!canPlay()?'battle':selectedCastle?'castle':selectedTower&&towers.includes(selectedTower)?'upgrade':selectedTile?'build':'battle';
- $('controls').dataset.mode=mode;$('buildPanel').style.display=mode==='castle'||mode==='upgrade'?'none':'block';
- $('buildHeading').textContent=mode==='build'?'타워 건설':'빈 타일을 먼저 선택하세요';
+ $('controls').dataset.mode=mode;$('buildPanel').style.display=mode==='build'?'block':'none';$('idleDock').hidden=mode!=='battle';$('towerCount').textContent=`${towers.length}기`;
+ $('buildHeading').textContent='타워 건설';
  document.querySelectorAll('[data-tower]').forEach(b=>{b.classList.remove('selected');const enough=gold>=TYPES[b.dataset.tower].cost;b.dataset.affordable=String(enough);b.disabled=mode!=='build'||!enough});
  $('combatToolbar').dataset.christmas=String(christmasEnabled);$('santa').hidden=!christmasEnabled;
  for(const k of Object.keys(skills)){let b=$(k);b.querySelector('span').textContent=skills[k];b.disabled=!skills[k]||!active||phase==='over'||(k==='heal'&&hp>=castleMaxHP())||(k==='santa'&&(!christmasEnabled||!enemies.some(e=>e.alive)))}
