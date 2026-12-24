@@ -48,8 +48,8 @@ const fmt=n=>Math.floor(n).toLocaleString('ko-KR');
 // ── v24: 3D sprite atlas (17 sprites: enemies, 3 bosses, castle, dragon, heroes, 4 towers + map props trees/rock/gate).
 // Browser-only preloading; every renderer keeps its canvas art as an automatic fallback
 // when an image is missing, still loading, offline or running under Node (test.cjs).
-const SPRITE_VERSION=24,SPRITE_QUERY='?v='+SPRITE_VERSION;
-const SPRITE_PATHS={grunt:'./sprites/grunt.png',runner:'./sprites/runner.png',tank:'./sprites/tank.png',boss:'./sprites/boss.png','boss-golem':'./sprites/boss-golem.png','boss-lich':'./sprites/boss-lich.png',castle:'./sprites/castle.png',dragon:'./sprites/dragon.png',santa:'./sprites/santa.png',rudolph:'./sprites/rudolph.png','tower-arrow':'./sprites/tower-archer.png','tower-cannon':'./sprites/tower-cannon.png','tower-frost':'./sprites/tower-frost.png','tower-sniper':'./sprites/tower-sniper.png',trees:'./sprites/trees.png',rock:'./sprites/rock.png',gate:'./sprites/gate.png'};
+const SPRITE_VERSION=25,SPRITE_QUERY='?v='+SPRITE_VERSION;
+const SPRITE_PATHS={grunt:'./sprites/grunt.png',runner:'./sprites/runner.png',tank:'./sprites/tank.png',boss:'./sprites/boss.png','boss-golem':'./sprites/boss-golem.png','boss-lich':'./sprites/boss-lich.png',castle:'./sprites/castle.png',dragon:'./sprites/dragon.png',breath:'./sprites/breath.png',santa:'./sprites/santa.png',rudolph:'./sprites/rudolph.png','tower-arrow':'./sprites/tower-archer.png','tower-cannon':'./sprites/tower-cannon.png','tower-frost':'./sprites/tower-frost.png','tower-sniper':'./sprites/tower-sniper.png',trees:'./sprites/trees.png',rock:'./sprites/rock.png',gate:'./sprites/gate.png'};
 const SPRITES={},SPRITE_TINTS={};
 const SPRITE_ENEMY_H={grunt:56,runner:48,tank:78,boss:104,'boss-golem':112,'boss-lich':114};
 // v24: 3 rotating boss types — wave 4/16/24→JAEYEONG84, wave 8/20→서리 거인, wave 12/24→어둠의 군주.
@@ -63,6 +63,11 @@ const CASTLE_SPRITE_H=106,TOWER_SPRITE_H=70,RUDOLPH_SPRITE_H=74,SANTA_SPRITE_W=9
 // v23 map props: heights tuned to the 68px-high tile so the props sit inside the tile without poking out.
 const TREES_SPRITE_H=56,ROCK_SPRITE_H=42,GATE_SPRITE_H=60,GATE_BASE_DY=20;
 const towerSpriteHeight=t=>TOWER_SPRITE_H+(t.level-1)*6;
+// v25: aim-driven left/right facing for 3D tower sprites. Left-leaning aim (cos < -0.08) mirrors the sprite,
+// right-leaning aim (cos > 0.08) faces right, and the narrow vertical band in between keeps the last facing
+// so a target drifting straight above never flickers the sprite. Landscape copies ({...t,original:t}) store
+// the facing on the real tower so it survives frame to frame.
+function towerFace(t){const src=t.original||t,ca=Math.cos(t.aim||0),f=ca<-0.08?-1:ca>0.08?1:(src.face||1);src.face=f;t.face=f;return f}
 // 0→1→0 squash impulse during the first quarter of a tower's reload (right after it fires).
 function towerFiringPulse(t){const reload=towerReloadMax(t),age=t.cooldown>0?Math.max(0,1-t.cooldown/reload):1;return age<.26?Math.sin(age/.26*Math.PI):0}
 function spriteReady(k){const im=SPRITES[k];return !!(im&&im.complete&&im.naturalWidth>0)}
@@ -426,9 +431,9 @@ function drawTower(t){
  if(spriteReady('tower-'+t.type)){
   // v22 3D tower sprite: ground contact shadow, level-scaled height, firing recoil + squash & stretch bounce.
   const sh=towerSpriteHeight(t),baseY=y+16,im=SPRITES['tower-'+t.type],w=sh*im.naturalWidth/im.naturalHeight;
-  const sq=towerFiringPulse(t);
+  const sq=towerFiringPulse(t),face=towerFace(t);
   ellipse(x,baseY-1,w*.42,5.5,'#0d1a2066');
-  ctx.save();ctx.translate(x-Math.cos(t.aim||0)*5*sq,baseY-Math.sin(t.aim||0)*5*sq);ctx.scale(1+.09*sq,1-.12*sq);ctx.drawImage(im,-w/2,-sh,w,sh);ctx.restore();
+  ctx.save();ctx.translate(x-Math.cos(t.aim||0)*5*sq,baseY-Math.sin(t.aim||0)*5*sq);ctx.scale(face*(1+.09*sq),1-.12*sq);ctx.drawImage(im,-w/2,-sh,w,sh);ctx.restore();
  }else if(t.type==='arrow'){
   const top=stoneBody(x,y,12,h-9,STONE.warm);
   // Timber upper story, open firing platform and proper crossbow.
@@ -465,19 +470,17 @@ function softGlow(x,y,r,inner,mid,fallbackColor='#bff0ff'){const g=radialGrad(x,
 let PUFF_CACHE;
 function puffSprite(){if(PUFF_CACHE!==undefined)return PUFF_CACHE;PUFF_CACHE=null;try{if(typeof document==='undefined'||!document.createElement)return null;const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d');if(!g||!g.createRadialGradient)return null;const rg=g.createRadialGradient(32,32,0,32,32,32);if(!rg||!rg.addColorStop)return null;rg.addColorStop(0,'rgba(255,255,255,1)');rg.addColorStop(.3,'rgba(170,236,255,.62)');rg.addColorStop(.68,'rgba(90,200,255,.2)');rg.addColorStop(1,'rgba(60,170,255,0)');g.fillStyle=rg;g.fillRect(0,0,64,64);PUFF_CACHE=c}catch{}return PUFF_CACHE}
 function fitText(text,cx,cy,size,maxW,color,outline,ow){ctx.save();ctx.font=`900 ${size}px system-ui,-apple-system,'Segoe UI',sans-serif`;ctx.textAlign='center';ctx.textBaseline='middle';const m=ctx.measureText?ctx.measureText(text):null,w=m&&m.width?m.width:maxW,sx=w>0?Math.min(1,maxW/w):1;ctx.translate(cx,cy);ctx.scale(sx,1);if(outline){ctx.lineWidth=(ow||2)/sx;ctx.lineJoin='round';ctx.strokeStyle=outline;ctx.strokeText(text,0,0)}ctx.fillStyle=color;ctx.fillText(text,0,0);ctx.restore()}
-// v24: natural per-body-type walk cycles driven by distance travelled (e.walk px) so slows/freezes slow the gait too.
-// runner: fast light sprint bounce + forward lean · grunt: march waddle + subtle footfall squash
-// tank: slow heavy stomp (deep landing squash + jitter) · boss: wide majestic stride.
+// v25: refined, dignified march cycles driven by distance travelled (e.walk px) so slows/freezes slow the gait too.
+// Clean, consistent little hop (runner 3.3 · grunt 2.4 · tank 1.8 · boss 2.0 px) with almost no squash/stretch
+// (sx/sy within ±0.015) and only a whisper of tilt (≤0.04 rad) — the 3D sprite marches instead of wobbling like rubber.
 function enemyWalk(e){
- const cfg=e.boss?{freq:.115,bounce:4.6,waddle:.05,squash:.065,lean:0}:e.kind==='runner'?{freq:.235,bounce:5.2,waddle:.05,squash:.045,lean:.1}:e.kind==='tank'?{freq:.13,bounce:3.4,waddle:.045,squash:.15,lean:0}:{freq:.165,bounce:3.0,waddle:.09,squash:.075,lean:0};
+ const cfg=e.boss?{freq:.115,hop:2.0,waddle:.018,squash:.010,lean:0}:e.kind==='runner'?{freq:.235,hop:3.3,waddle:.010,squash:.009,lean:.028}:e.kind==='tank'?{freq:.13,hop:1.8,waddle:.018,squash:.014,lean:0}:{freq:.165,hop:2.4,waddle:.028,squash:.012,lean:0};
  const ph=(e.walk||0)*cfg.freq,air=Math.abs(Math.sin(ph)),land=1-air,dir=e.face??1;
  if(freezeTimer>0)return{bounce:0,tilt:0,sx:1,sy:1,shadow:1,shiftX:0,phase:ph,air:0};
- const runner=e.kind==='runner',tank=e.kind==='tank';
- let sy=1-cfg.squash*land*.9+cfg.squash*.38*air,sx=1+cfg.squash*.72*land-cfg.squash*.24*air;
- if(tank){sy=1-cfg.squash*land*1.15+cfg.squash*.25*air;sx=1+cfg.squash*.9*land-cfg.squash*.2*air}
+ const runner=e.kind==='runner';
+ const sy=1-cfg.squash*land*.85+cfg.squash*.35*air,sx=1+cfg.squash*.5*land-cfg.squash*.35*air;
  const tilt=runner?dir*(cfg.lean+Math.sin(ph)*cfg.waddle):Math.sin(ph)*cfg.waddle;
- const shiftX=tank?(land>.72?Math.sin(ph*3)*.9*land:0):0;
- return{bounce:air*cfg.bounce*(runner?1:tank?.85:1),tilt,sx,sy,shadow:1-air*.22,shiftX,phase:ph,air};
+ return{bounce:air*cfg.hop,tilt,sx,sy,shadow:1-air*(cfg.hop*.03),shiftX:0,phase:ph,air};
 }
 function drawEnemy(e){
  const x=e.x+(e.pt>0?e.px*(e.pt/e.pmax):0),y=e.y+(e.pt>0?e.py*(e.pt/e.pmax):0),s=e.boss?1.78:e.kind==='tank'?1.32:e.kind==='runner'?.95:1.04;
@@ -733,15 +736,26 @@ function drawShot(s){
  const age=s.max-s.t,dx=s.tx-s.x,dy=s.ty-s.y,len=Math.max(1,Math.hypot(dx,dy)),ux=dx/len,uy=dy/len,vx=-uy,vy=ux;
  ctx.save();
  if(s.type==='arrow'){
-   const travel=.19,p=Math.min(1,age/travel),x=s.x+dx*p,y=s.y+dy*p-Math.sin(p*Math.PI)*6;
+   // v25: big luminous golden/ivory arrow — layered speed trail along the arc, muzzle flash at the tower top,
+   // dark silhouette + gold shaft + oversized gold head + red/gold fletching so it reads on beige paths/green hexes.
+   const travel=.19,p=Math.min(1,age/travel),arc=q=>[s.x+dx*q,s.y+dy*q-Math.sin(q*Math.PI)*6],pt=arc(p),x=pt[0],y=pt[1];
    if(age<travel){
-     const shaft=Math.min(28,Math.max(11,len*.75)),bx=x-ux*shaft,by=y-uy*shaft;
-     ctx.globalAlpha=.21;line(bx-ux*16,by-uy*16,x,y,'#fff2bc',5);ctx.globalAlpha=1;
-     line(bx,by,x,y,'#563e29',3.3);line(bx,by,x,y,'#cfa66b',1.8);
-     poly([[x+ux*5,y+uy*5],[x-ux*6+vx*3.7,y-uy*6+vy*3.7],[x-ux*3,y-uy*3],[x-ux*6-vx*3.7,y-uy*6-vy*3.7]],'#f8e8be','#665648',.9);
-     poly([[bx,by],[bx+ux*10+vx*3.5,by+uy*10+vy*3.5],[bx+ux*7,by+uy*7],[bx+ux*10-vx*3.5,by+uy*10-vy*3.5]],'#efe5cc','#987d50',.8)
+     const span=Math.min(.3,46/len),dq=span/4;
+     ctx.save();ctx.globalCompositeOperation='lighter';
+     for(let j=0;j<4;j++){const q1=Math.max(0,p-j*dq),q0=Math.max(0,p-(j+1)*dq);if(q1-q0<.003)continue;const a=1-j*.24,u0=arc(q0),u1=arc(q1);ctx.globalAlpha=a*.34;line(u0[0],u0[1],u1[0],u1[1],'#ffbf3d',11-j*2);ctx.globalAlpha=a*.8;line(u0[0],u0[1],u1[0],u1[1],j<2?'#fff2b8':'#ffd257',4.8-j*.9)}
+     ctx.restore();
+     if(age<.075){const k=1-age/.075;ctx.save();ctx.globalCompositeOperation='lighter';radialFlash(s.x,s.y,13+15*(1-k),k,'#ffd45e');ctx.restore()}
+     ctx.save();ctx.translate(x,y);ctx.rotate(Math.atan2(uy,ux));
+     ctx.save();ctx.globalCompositeOperation='lighter';ctx.globalAlpha=.4;ellipse(3,0,21,7.5,'#ffc94a');ctx.globalAlpha=.62;ellipse(9,0,11,4.2,'#fff3c0');ctx.restore();
+     const OUT='#2a1b12';
+     line(-20,0,5,0,OUT,7.2);poly([[19,0],[2.6,-7.6],[6.2,0],[2.6,7.6]],OUT);
+     poly([[-9,-1],[-28,-8.4],[-19,-1]],'#e8462e',OUT,1.5);poly([[-13,-1.7],[-23.6,-6.1],[-18.2,-1.7]],'#ff8a5c');
+     poly([[-9,1],[-28,8.4],[-19,1]],'#ffc94a',OUT,1.5);poly([[-13,1.7],[-23.6,6.1],[-18.2,1.7]],'#fff0a8');
+     line(-19.5,0,5,0,'#f4b537',4.4);line(-19.5,-.9,5,-.9,'#fff5cc',1.5);
+     poly([[16.6,0],[4.2,-6.1],[7,0],[4.2,6.1]],'#ffd24a',OUT,1.4);poly([[16.6,0],[4.2,-6.1],[7,0]],'#fff4c0');
+     ctx.restore();
    }else{
-     const q=Math.min(1,(age-travel)/(s.max-travel));radialFlash(s.tx,s.ty,7*(1-q)+2,(1-q)*.9,'#ffe3a0');sparks(s.tx,s.ty,q,5,ux,uy,'#f9d395','#fff5cb',.75)
+     const q=Math.min(1,(age-travel)/(s.max-travel));radialFlash(s.tx,s.ty,9*(1-q)+2.5,(1-q)*.95,'#ffe3a0');sparks(s.tx,s.ty,q,7,ux,uy,'#f9c866','#fff5cb',1)
    }
  }else if(s.type==='cannon'){
    const travel=.25,p=Math.min(1,age/travel);
@@ -853,20 +867,28 @@ function drawSleigh(t){
  poly([[-9,-27],[0,-41],[13,-28],[12,-25]],'#ce4145','#7e3637',1);line(-8,-27,13,-27,'#fff4df',4);ellipse(0,-41,3.5,3.5,'#fff4df');
  line(12,-8,27,-14,'#c84d45',6);ellipse(28,-14,3,3,'#f4d7c1');ctx.restore();
 }
-// Ice dragon raid (independent, always available): v23 3D sprite flies head-first along the zigzag heading
-// from below the castle (bottom) to the enemy gate (top) in ~4.2s while breathing frost out of its open jaws along that same heading.
-const DRAGON_FLIGHT=4.2,DRAGON_SCALE_PORTRAIT=.8,DRAGON_SCALE_LANDSCAPE=.78,DRAGON_MOUTH_V=154,DRAGON_BREATH_SPREAD=.86,DRAGON_ZIGZAG=.28,DRAGON_CYCLES=3.0,DRAGON_TILT_MAX=.44;
-function dragonPosition(t){const q=Math.max(0,Math.min(1,t/DRAGON_FLIGHT));return{x:W*.5+Math.sin(q*Math.PI*DRAGON_CYCLES)*W*DRAGON_ZIGZAG,y:880-1110*q}}
-// Horizontal zigzag velocity folded into a gentle heading tilt (max ±25°) so the head always leads upward.
-function dragonTilt(t,lat=1){const q=Math.max(0,Math.min(1,t/DRAGON_FLIGHT)),dx=W*DRAGON_ZIGZAG*Math.PI*DRAGON_CYCLES*Math.cos(q*Math.PI*DRAGON_CYCLES)*lat;return Math.max(-DRAGON_TILT_MAX,Math.min(DRAGON_TILT_MAX,Math.atan2(dx,1110)))}
+// Ice dragon raid (independent, always available): v25 cinematic breath.png ice-flame bursts.
+// v25 flight: gentle ease-in/out ascent inside a narrow centre-band S-curve (W*0.16) with wing-synced buoyancy;
+// three evenly spaced frost bursts (charge → eruption → rest) replace the old constant stream.
+const DRAGON_FLIGHT=4.2,DRAGON_SCALE_PORTRAIT=.8,DRAGON_SCALE_LANDSCAPE=.78,DRAGON_MOUTH_V=154,DRAGON_BREATH_SPREAD=.86,DRAGON_ZIGZAG=.16,DRAGON_CYCLES=3.0,DRAGON_TILT_MAX=.44,DRAGON_EASE=.5;
+const DRAGON_PULSES=[.85,2.0,3.15],DRAGON_CHARGE=.2,DRAGON_BURST=.6;
+const DRAGON_BREATH_W=280,DRAGON_BREATH_H=498;
+// Gentle ease-in/out: leaves the castle with a soft acceleration and glides gracefully past the top.
+function dragonAscent(q){const s=q*q*(3-2*q);return q*(1-DRAGON_EASE)+s*DRAGON_EASE}
+function dragonPosition(t){const q=Math.max(0,Math.min(1,t/DRAGON_FLIGHT)),e=dragonAscent(q);return{x:W*.5+Math.sin(e*Math.PI*DRAGON_CYCLES)*W*DRAGON_ZIGZAG,y:880-1110*e}}
+// Heading tilt follows the real eased travel direction (same formula, e(q) inside the cosine).
+function dragonTilt(t,lat=1){const q=Math.max(0,Math.min(1,t/DRAGON_FLIGHT)),e=dragonAscent(q),dx=W*DRAGON_ZIGZAG*Math.PI*DRAGON_CYCLES*Math.cos(e*Math.PI*DRAGON_CYCLES)*lat;return Math.max(-DRAGON_TILT_MAX,Math.min(DRAGON_TILT_MAX,Math.atan2(dx,1110)))}
+// Wing-synced buoyancy: the body floats up and swells a touch right after the power downstroke (flapX minimum),
+// then settles gently as the wings spread — path/aim stay logical, this is purely visual.
+function dragonLift(t){const h=-Math.cos(t*8.5-.55);return{dy:-h*4,scale:1+h*.016}}
 // Landscape camera turns the world 90° (world x → screen y, squashed by LAND_Y), so the on-screen heading tilt differs from the world tilt.
 function dragonScreenTilt(t){return Math.atan2(LAND_Y*Math.sin(dragonTilt(t)),Math.cos(dragonTilt(t)))}
 function dragonAngle(t){return -Math.PI/2+dragonTilt(t)}
 function screenDragon(t){
- const w=dragonPosition(t);
- if(landscapeView){const p=viewPoint(w.x,w.y);return{x:p.x,y:p.y,ang:-Math.PI/2-dragonScreenTilt(t),scale:DRAGON_SCALE_LANDSCAPE}}
+ const w=dragonPosition(t),lift=dragonLift(t);
+ if(landscapeView){const p=viewPoint(w.x,w.y);return{x:p.x+lift.dy,y:p.y,ang:-Math.PI/2-dragonScreenTilt(t),scale:DRAGON_SCALE_LANDSCAPE*lift.scale}}
  // v23: the top-view sprite's head is already up, so the portrait rotation is just the heading tilt (head leads the zigzag, not sideways).
- return{x:w.x,y:w.y,ang:dragonTilt(t),scale:DRAGON_SCALE_PORTRAIT}
+ return{x:w.x,y:w.y+lift.dy,ang:dragonTilt(t),scale:DRAGON_SCALE_PORTRAIT*lift.scale}
 }
 // Mouth (breath origin) = the sprite's open jaws, local (0,−DRAGON_MOUTH_V) rotated by the same heading used to draw the sprite.
 function dragonMouthWorld(t){const p=dragonPosition(t),a=dragonTilt(t),d=DRAGON_MOUTH_V*DRAGON_SCALE_PORTRAIT;return{x:p.x+Math.sin(a)*d,y:p.y-Math.cos(a)*d}}
@@ -890,40 +912,55 @@ function dragonJetAxis(t){
  const dx=e.x-m.x,dy=e.y-m.y,len=Math.max(60,Math.hypot(dx,dy));
  return{mx:m.x,my:m.y,ux:dx/len,uy:dy/len,vx:-dy/len,vy:dx/len,len,ang:Math.atan2(dy,dx)};
 }
+// v25 breath burst schedule: 3 evenly spaced frost bursts. Each = ~0.2s inhale charge → ~0.6s eruption → clean rest
+// between bursts (the dragon never holds a constant stream; it opens its mouth and freezes the field only on a burst).
+function dragonBreathPhase(t){
+ for(let i=0;i<DRAGON_PULSES.length;i++){const dtp=t-DRAGON_PULSES[i];if(dtp>=-DRAGON_CHARGE&&dtp<DRAGON_BURST)return{i,charge:dtp<0,dt:dtp,u:dtp<0?1+dtp/DRAGON_CHARGE:dtp/DRAGON_BURST}}
+ return null;
+}
+// Eruption envelope: scale 0.3 → 1.15 → 1.0 and alpha 0 → 1 → 0 (smooth fade in/out).
+function dragonBreathEnvelope(u){
+ const sm=x=>x*x*(3-2*x),out=1-Math.pow(1-Math.min(1,u/.2),3);
+ const sc=u<.2?.3+.85*out:u<.45?1.15-.15*(u-.2)/.25:1+.04*(u-.45)/.55;
+ const alpha=u<.15?sm(u/.15):u<.55?1:Math.max(0,1-sm((u-.55)/.45));
+ return{sc,alpha};
+}
 function advanceDragon(dt){
  const d=dragonEvent;d.time+=dt;
  if(d.breathTimer===undefined)d.breathTimer=0;
  if(!d.puffs)d.puffs=[];if(!d.shards)d.shards=[];
- // Emit a dense stream of mist puffs + crystal shards/snow/sparkles from the live jaws (every 28ms).
- d.breathTimer-=dt;let emit=0;
- while(d.breathTimer<=0&&d.time<DRAGON_FLIGHT-.04&&emit<10){
-  d.breathTimer+=.024;emit++;
-  const A=dragonJetAxis(d.time);
-  if(d.puffs.length<120){
-   const spd=200+Math.random()*280,lat=(Math.random()-.5)*250,r0=6+Math.random()*9;
-   d.puffs.push({x:A.mx+A.vx*lat*.14+(Math.random()-.5)*10,y:A.my+A.vy*lat*.14+(Math.random()-.5)*10,vx:A.ux*spd+A.vx*lat,vy:A.uy*spd+A.vy*lat,age:0,life:.28+Math.random()*.36,r0,r1:r0+24+Math.random()*36,alpha:.4+Math.random()*.36,seed:Math.random()*6.28,swirl:30+Math.random()*44});
+ // v25: sparse ice particles exist only inside a burst eruption (never between bursts).
+ const ph=dragonBreathPhase(d.time);
+ if(ph&&!ph.charge){
+  d.breathTimer-=dt;let emit=0;
+  while(d.breathTimer<=0&&emit<4){
+   d.breathTimer+=.06;emit++;
+   const A=dragonJetAxis(d.time);
+   if(d.puffs.length<48){
+    const spd=240+Math.random()*260,lat=(Math.random()-.5)*160,r0=6+Math.random()*7;
+    d.puffs.push({x:A.mx+A.vx*lat*.12+(Math.random()-.5)*8,y:A.my+A.vy*lat*.12+(Math.random()-.5)*8,vx:A.ux*spd+A.vx*lat*.6,vy:A.uy*spd+A.vy*lat*.6,age:0,life:.24+Math.random()*.26,r0,r1:r0+22+Math.random()*30,alpha:.32+Math.random()*.28,seed:Math.random()*6.28,swirl:22+Math.random()*28});
+   }
+   if(d.shards.length<48){
+    const roll=Math.random(),kind=roll<.5?'shard':roll<.78?'flake':'spark';
+    const a=A.ang+(Math.random()-.5)*.95,spd=kind==='spark'?300+Math.random()*360:380+Math.random()*340;
+    d.shards.push({kind,x:A.mx+(Math.random()-.5)*8,y:A.my+(Math.random()-.5)*8,vx:Math.cos(a)*spd,vy:Math.sin(a)*spd,age:0,life:.16+Math.random()*.24,size:kind==='flake'?7+Math.random()*5:3+Math.random()*5,spin:(Math.random()-.5)*13,rot:Math.random()*6.28,drag:.5+Math.random()*.5});
+   }
   }
-  for(let k=0;k<2+((Math.random()*2)|0);k++){
-   if(d.shards.length>=170)break;
-   const roll=Math.random(),kind=roll<.56?'shard':roll<.78?'flake':'spark';
-   const a=A.ang+(Math.random()-.5)*1.05,spd=kind==='spark'?260+Math.random()*420:330+Math.random()*380;
-   d.shards.push({kind,x:A.mx+(Math.random()-.5)*10,y:A.my+(Math.random()-.5)*10,vx:Math.cos(a)*spd,vy:Math.sin(a)*spd,age:0,life:.16+Math.random()*.32,size:kind==='flake'?7+Math.random()*6:3+Math.random()*5.5,spin:(Math.random()-.5)*15,rot:Math.random()*6.28,drag:.4+Math.random()*.5});
-  }
- }
- if(d.breathTimer<-.25)d.breathTimer=0;
+ }else d.breathTimer=0;
  // Puffs swell, drift, wobble and disperse; shards fly out fast and slow down.
  for(const p of d.puffs){p.age+=dt;p.x+=p.vx*dt+Math.cos(p.seed+p.age*23)*p.swirl*dt;p.y+=p.vy*dt+Math.sin(p.seed*1.7+p.age*19)*p.swirl*dt;p.vx*=(1-dt*1.5);p.vy*=(1-dt*1.5)}
  d.puffs=d.puffs.filter(p=>p.age<p.life);
  for(const s of d.shards){s.age+=dt;s.x+=s.vx*dt;s.y+=s.vy*dt;s.vx*=(1-dt*s.drag);s.vy*=(1-dt*s.drag);s.rot+=s.spin*dt}
  d.shards=d.shards.filter(s=>s.age<s.life);
- // Four sweeping frost pulses: same 120+wave*18 damage per pulse and 51% slow on every hit, now soft radial blooms instead of hard rings.
- while(d.fired<4&&d.time>=.5+d.fired*.86){
+ // Three frost bursts (t≈0.85 / 2.0 / 3.15s): the exact instant an eruption starts, its whole-field frost pulse lands.
+ // Damage per burst is 4/3 of the old per-pulse value (160+wave*24) so three bursts keep the same total damage as four.
+ while(d.fired<DRAGON_PULSES.length&&d.time>=DRAGON_PULSES[d.fired]){
   const k=d.fired;d.fired++;
-  const dmg=120+wave*18,pose=dragonPosition(d.time),fromW=dragonMouthWorld(d.time);
+  const dmg=160+wave*24,pose=dragonPosition(d.time),fromW=dragonMouthWorld(d.time);
   const sx=dragonSweepX(d.time),sy=Math.min(H-22,Math.max(42,pose.y-330));
-  shakeScreen(1.5,.17);fxSound('blast',.24);
-  fx.push({kind:'frostBloom',x:sx,y:sy,r:156,t:.72,max:.72});
-  fx.push({kind:'flash',x:sx,y:sy-8,t:.34,max:.34,r:102,color:'#9fe8ff'});
+  shakeScreen(1.9,.2);fxSound('blast',.26);
+  fx.push({kind:'frostBloom',x:sx,y:sy,r:172,t:.76,max:.76});
+  fx.push({kind:'flash',x:sx,y:sy-8,t:.34,max:.34,r:112,color:'#9fe8ff'});
   for(const e of enemies){
    if(!e.alive)continue;
    e.hit=Math.max(e.hit||0,.15);recoilEnemy(e,fromW.x,fromW.y,6.5);damage(e,dmg,1.6);
@@ -1116,46 +1153,51 @@ function drawDragon(time,open=false){
  if(open){ctx.save();ctx.globalCompositeOperation='screen';ctx.globalAlpha=.45+pulse*.2;ellipse(0,-102,22,16,'#dff9ff');ctx.restore()}
  ctx.restore();
 }
-// v24: organic, living frost jet (replaces the hard flashlight cone / rings / flat white mouth oval).
-// 'lighter' blending: soft radial mist puffs swelling and dispersing, 8 undulating cyan/white energy ribbons,
-// a dense storm of sharp crystal shards, snow crystals and sparkles, and a soft radial mouth glow.
-function drawDragonJet(t){
+// v25: cinematic ice breath from breath.png (270×480 on pure black) — 'screen' blending drops the black backdrop
+// so only the icy flame glows over the battlefield. Two living layers stream out of the jaws along the heading:
+//   · main: 280×498 ice flame, width pulse 1+0.08·sin(22t) with a bottom→top flow swell
+//   · core: inner flame, 'lighter' + alpha 0.72, mirror-flipped scale(-1,1), opposite phase cos(17t)
+// The flame exists only inside a burst window (charge glow → scale 0.3→1.15→1.0, alpha 0→1→0, then it vanishes).
+function drawDragonBreath(t){
  const d=dragonEvent;if(!d)return;
- const A=dragonJetAxis(t),puffs=d.puffs||[],shards=d.shards||[];
+ const ph=dragonBreathPhase(t);if(!ph)return;
+ const A=dragonJetAxis(t),mx=A.mx,my=A.my;
+ if(ph.charge){
+  // inhale: a tight cyan chill condenses around the open jaws for ~0.2s before the eruption
+  const c=Math.pow(Math.max(0,Math.min(1,ph.u)),1.4);
+  ctx.save();ctx.globalCompositeOperation='lighter';
+  softGlow(mx,my,10+c*36,'rgba(228,251,255,'+(.34+.46*c).toFixed(3)+')','rgba(120,216,255,'+(.16+.42*c).toFixed(3)+')','#bff4ff');
+  for(let i=0;i<5;i++){const ang=A.ang+(i-2)*.42,rr=46-28*c,px=mx+Math.cos(ang)*rr,py=my+Math.sin(ang)*rr;ctx.globalAlpha=.35+.5*c;line(px,py,px-Math.cos(ang)*(6+8*c),py-Math.sin(ang)*(6+8*c),'#d9fbff',1.5)}
+  ctx.restore();return;
+ }
+ const env=dragonBreathEnvelope(ph.u);if(env.alpha<=.004)return;
+ ctx.save();ctx.translate(mx,my);ctx.rotate(A.ang+Math.PI/2);
+ if(spriteReady('breath')){
+  const img=SPRITES.breath,bw=DRAGON_BREATH_W,bh=DRAGON_BREATH_H;
+  // main ice-flame layer — screen blending hides the pure-black backdrop
+  ctx.save();ctx.globalCompositeOperation='screen';
+  const mw=bw*env.sc*(1+.08*Math.sin(t*22)),mh=bh*env.sc*(1+.05*Math.sin(t*22+.7));
+  ctx.globalAlpha=env.alpha;ctx.drawImage(img,-mw/2,-mh,mw,mh);
+  // mirrored inner core flame with its own phase — the two layers breathe against each other every frame
+  ctx.globalCompositeOperation='lighter';ctx.save();ctx.scale(-1,1);
+  const cw=bw*.72*env.sc*(1+.07*Math.cos(t*17)),ch=bh*.8*env.sc*(1+.05*Math.cos(t*17+.6));
+  ctx.globalAlpha=env.alpha*.72;ctx.drawImage(img,-cw/2,-ch+4,cw,ch);
+  ctx.restore();ctx.restore();
+ }else{
+  // canvas fallback (offline / Node): soft layered gradient flame, no ribbons or hard cone outline
+  const FW=DRAGON_BREATH_W*env.sc,FH=DRAGON_BREATH_H*env.sc;
+  ctx.save();ctx.globalCompositeOperation='lighter';ctx.globalAlpha=env.alpha;
+  const g=linearGrad(0,2,0,-FH,[[0,'rgba(244,254,255,.92)'],[.32,'rgba(150,236,255,.5)'],[1,'rgba(70,180,255,0)']]);
+  poly([[0,4],[-FW*.42,-FH*.95],[0,-FH],[FW*.42,-FH*.95]],g||'rgba(150,235,255,.35)');
+  ctx.restore();
+  softGlow(mx,my,46*env.sc,'rgba(236,252,255,'+(.7*env.alpha).toFixed(3)+')','rgba(126,222,255,'+(.38*env.alpha).toFixed(3)+')','#bff4ff');
+ }
+ ctx.restore();
+ // a small handful of crisp crystal shards, snowflakes and sparkles flung out with the eruption
+ const shards=d.shards||[];
  ctx.save();ctx.globalCompositeOperation='lighter';
- // 1) soft radial glow around the jaws (never a flat ellipse)
- const gp=.82+.18*Math.sin(t*29);
- softGlow(A.mx,A.my,44*gp,'rgba(236,252,255,'+(.62*gp).toFixed(3)+')','rgba(126,222,255,'+(.34*gp).toFixed(3)+')','#bff4ff');
- // 2) undulating energy ribbon streams (8) flowing from the mouth along the heading
- const flows=8,N=20;
- const grad=linearGrad(A.mx,A.my,A.mx+A.ux*A.len,A.my+A.uy*A.len,[[0,'rgba(248,254,255,.95)'],[.26,'rgba(158,238,255,.6)'],[.68,'rgba(104,210,255,.22)'],[1,'rgba(70,180,255,0)']]);
- for(let i=0;i<flows;i++){
-  const fan=(i+.5)/flows*2-1,base=fan*A.len*.34,amp=11+(i%3)*5,phase=i*1.73,spd=6.2+(i%4)*1.15;
-  ctx.beginPath();
-  for(let k=0;k<=N;k++){
-   const q=k/N,s=q*A.len;
-   const lat=base*Math.pow(q,1.12)+Math.sin(s*.024-t*spd+phase)*amp*q*(.55+.45*Math.sin(t*3.1+i*.9))+Math.sin(s*.052+t*11+phase*1.3)*amp*.32*q;
-   const px=A.mx+A.ux*s+A.vx*lat,py=A.my+A.uy*s+A.vy*lat;
-   k?ctx.lineTo(px,py):ctx.moveTo(px,py);
-  }
-  ctx.lineCap='round';ctx.strokeStyle=grad||'rgba(150,235,255,.45)';
-  ctx.globalAlpha=.2+.05*Math.sin(t*7+i);ctx.lineWidth=7.5;ctx.stroke();
-  ctx.globalAlpha=.55;ctx.lineWidth=2.2;ctx.stroke();
-  ctx.globalAlpha=.72;ctx.strokeStyle='rgba(255,255,255,.8)';ctx.lineWidth=.9;ctx.stroke();
- }
- ctx.globalAlpha=1;
- // 3) soft radial mist puffs flying forward, growing and dispersing
- const puff=puffSprite();
- for(const p of puffs){
-  const q=Math.min(1,p.age/p.life),fade=Math.pow(1-q,1.35),al=Math.max(0,p.alpha*fade);if(al<=.005)continue;
-  const r=p.r0+(p.r1-p.r0)*Math.pow(q,.7);
-  if(puff){ctx.globalAlpha=al;ctx.drawImage(puff,p.x-r,p.y-r,r*2,r*2)}
-  else{const g=radialGrad(p.x,p.y,0,p.x,p.y,r,[[0,'rgba(255,255,255,'+al.toFixed(3)+')'],[.4,'rgba(150,232,255,'+(al*.55).toFixed(3)+')'],[1,'rgba(70,180,255,0)']]);if(g){ctx.fillStyle=g;ctx.beginPath();ctx.arc(p.x,p.y,r,0,Math.PI*2);ctx.fill()}}
- }
- ctx.globalAlpha=1;
- // 4) fast crystal shards, snowflakes and sparkles (random size / speed / alpha)
  for(const s of shards){
-  const q=s.age/s.life,al=Math.sin(Math.min(1,q*1.12)*Math.PI)*.95;if(al<=0)continue;
+  const q=s.age/s.life,al=Math.sin(Math.min(1,q*1.12)*Math.PI)*.92;if(al<=0)continue;
   ctx.save();ctx.translate(s.x,s.y);ctx.rotate(s.rot);ctx.globalAlpha=al;
   if(s.kind==='shard'){poly([[0,-s.size*1.9],[s.size*.72,0],[0,s.size],[-s.size*.72,0]],'#eafcff','#8fdcff',.7);ctx.globalAlpha=al*.6;line(0,-s.size*1.4,0,s.size*.6,'#ffffff',1.1)}
   else if(s.kind==='flake'){label('❄',0,0,s.size+5,'#f2fdff')}
@@ -1214,16 +1256,18 @@ function drawRudolphArm(px,py,angle,warm,ghost){
 }
 function drawRudolphBiped(r,time){
  const moving=!!r.walking,stride=moving?Math.sin(r.step):0,liftL=moving?Math.max(0,Math.sin(r.step))*5.2:0,liftR=moving?Math.max(0,-Math.sin(r.step))*5.2:0;
- const bob=moving?Math.abs(Math.cos(r.step))*3.4:Math.sin(time*2.6)*1.0+.8,st=rudolphSwingState(r),p=st.p;
+ const bob=moving?Math.abs(Math.cos(r.step))*2.6:Math.sin(time*2.6)*1.0+.8,st=rudolphSwingState(r),p=st.p;
  if(spriteReady('rudolph')){
   // v24 3D Rudolph sprite: attack-driven sword swing — strong forward lunge + torso spin tilt, 2 sprite afterimages,
   // big vivid gold/cyan-white dual-dagger arc slashes sweeping around both hands, plus crescent ghosts.
+  // v25: between attacks the sprite dashes with a clean small hop (2~3px) and only a whisper of lean (≤0.03 rad) —
+  // no rubbery wobble; the attack lunge/spin/afterimages/arcs below stay untouched.
   const img=SPRITES.rudolph,h=RUDOLPH_SPRITE_H,w=h*img.naturalWidth/img.naturalHeight;
-  const hop=moving?Math.abs(Math.cos(r.step))*4:Math.sin(time*2.6)*1.1+.8;
+  const hop=moving?Math.abs(Math.cos(r.step))*2.4:Math.sin(time*2.6)*1.1+.8;
   const swinging=r.swing>0,atk=swinging?(st.phase==='windup'?-(p/.28):st.phase==='slash'?(-1+2*((p-.28)/.36)):(1-((p-.64)/.36))):0;
   const vis=!swinging?0:st.phase==='windup'?.38:st.phase==='slash'?1:Math.max(0,1-((p-.64)/.36));
-  const lunge=r.dir*(st.lunge*1.6),spin=swinging?atk*.26:0,lean=st.lean*.9+spin+(moving?stride*.03:0);
-  ellipse(r.x+lunge*.4,r.y+2,24-stride*1.2,6.6,'#172d3566');
+  const lunge=r.dir*(st.lunge*1.6),spin=swinging?atk*.26:0,lean=st.lean*.9+spin+(moving?stride*.018:0);
+  ellipse(r.x+lunge*.4,r.y+2,24-hop*.7,6.6,'#172d3566');
   if(swinging){
    // 2 afterimage layers trailing behind the forward lunge
    for(const [back,alpha] of [[w*.52,.2],[w*.3,.34]]){
@@ -1428,7 +1472,7 @@ function draw(){
  for(const s of shots)drawShot(projectShot(s));
  if(rudolphEvent)for(const w of rudolphEvent.beams)drawSwordWave(w);
  if(santaEvent){for(const gift of santaEvent.gifts)drawGift(projectGift(gift));if(santaEvent.time<3){drawSleighTrail(santaEvent.time);drawSleigh(santaEvent.time)}}
- if(dragonEvent){const breathing=dragonEvent.time<DRAGON_FLIGHT||(dragonEvent.puffs&&dragonEvent.puffs.length>0);drawDragon(dragonEvent.time,breathing);drawDragonJet(dragonEvent.time);drawDragonStorm(dragonEvent.time)}
+ if(dragonEvent){const br=dragonBreathPhase(dragonEvent.time),breathing=!!br;drawDragon(dragonEvent.time,breathing);drawDragonBreath(dragonEvent.time);drawDragonStorm(dragonEvent.time)}
  for(const original of fx){const f=projectFx(original),a=1-f.t/f.max;ctx.globalAlpha=1-a;if(f.kind==='holiday'||f.kind==='sword'){drawHolidayFx(f,a)}else if(f.kind==='ring'){ctx.strokeStyle=f.color;ctx.lineWidth=3;ctx.beginPath();ctx.ellipse(f.x,f.y,8+a*40,4+a*27,0,0,Math.PI*2);ctx.stroke()}else if(f.kind==='healRing')drawHealRing(f,a);else if(f.kind==='healSpark')drawHealSpark(f,a);else if(f.kind==='burstWave')drawBurstWave(f,a);else if(f.kind==='burstCrack')drawBurstCrack(f,a);else if(f.kind==='burstSpark')drawBurstSpark(f,a);else if(f.kind==='freezeWave')drawFreezeWave(f,a);else if(f.kind==='frostBloom')drawFrostBloom(f,a);else if(f.kind==='freezeCrystal')drawFreezeCrystal(f,a);else if(f.kind==='santaSpark')drawSantaSpark(f,a);else if(f.kind==='clash')drawClash(f,a);else if(f.kind==='slashHit')drawSlashHit(f,a);else if(f.kind==='castleHit')drawCastleHit(f,a);else if(f.kind==='castleDmg')drawCastleDmg(f,a);else if(f.kind==='stepDust')drawStepDust(f,a);else if(f.kind==='flash')radialFlash(f.x,f.y,f.r*(.45+.55*a),1-a,f.color||'#ffd482');else label(f.text,f.x,f.y-a*26,15,f.color);ctx.globalAlpha=1}
  if(!active&&phase==='ready'&&autoTimer>0){const sec=autoCountdownSec(),t=countdownNotice(),el=$('notice');if(el&&el.textContent!==t)el.textContent=t;drawGateCountdown(sec,elapsed)}
  else if(!active&&wave===0){const e=viewObject(path[0]);label('적의 관문',e.x,Math.max(8,e.y-58*artScale()),12,'#fce6b6')}

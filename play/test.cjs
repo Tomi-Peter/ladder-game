@@ -75,7 +75,7 @@ assert.equal(run('isChristmas(new Date(2026,11,23))'),false);assert.equal(run('i
  assert.ok(tb.includes('id="combatScroll"')||html.indexOf('id="combatScroll"')>html.indexOf('id="combatToolbar"'));
  assert.ok(/\.combat-toolbar\[data-mode=ready\][^{]*\{[^}]*display:none/.test(html)||/\[data-mode=ready\][^{]*\.skill\{display:none/.test(html),'ready state must hide speed/skill buttons');
  assert.ok(/\[data-mode=combat\][^{]*\.wave\{display:none/.test(html),'combat state must hide the wave button');
- assert.ok(html.includes('game.js?v=24'),'cache version must be v=24');
+ assert.ok(html.includes('game.js?v=25'),'cache version must be v=25');
  // HUD: compact group (성채·골드·공격) + larger score box + menu right
  assert.ok(/<div class="hud-group"[^>]*>[\s\S]*?id="castleSelect"[\s\S]*?id="gold"[\s\S]*?id="wave"[\s\S]*?<\/div>\s*<div class="hud-cell score-cell"/.test(html),'HUD must group 성채·골드·공격 and separate score box');
  assert.ok(html.indexOf('id="scoreBox"')<html.indexOf('id="menuToggle"'));
@@ -426,26 +426,26 @@ console.log('PASS: collapsed HUD menu opens/closes and holds sound, music and he
  assert.equal(run('dragonEvent!==null'),true);assert.equal(run('santaEvent'),null);assert.equal(run('rudolphEvent'),null);
  run('sync()');assert.equal(run('String($("dragon").querySelector(".skill-count").textContent)'),'0');assert.equal(run('$("dragon").disabled'),true);
  // Drawing: crystal wings, frost aura, horns, glowing eye, flapping
- const dd=run('drawDragon.toString()'),db=run('drawDragonJet.toString()'),dw=run('drawDragonWing.toString()');
+ const dd=run('drawDragon.toString()'),db=run('drawDragonBreath.toString()'),dw=run('drawDragonWing.toString()');
  const dAll=run('[drawDragon,drawDragonBody,drawDragonHead,drawDragonTail,drawDragonWing].map(f=>f.toString()).join("\\n")');
  assert.ok(dd.includes('drawDragonWing')&&dd.includes('drawDragonAura')&&dw.includes('dragonWingPath'),'dragon needs crystal wings + frost aura');
  assert.ok(dAll.includes('horns')&&dAll.includes('eyes')&&dAll.includes('flap'),'dragon needs horns, glowing eyes and flapping wings');
  assert.ok(dAll.includes('crystal scales')||dAll.includes('crystal'),'dragon needs angular crystal scales');
- assert.ok(db.includes('❄')&&db.includes('poly(')&&db.includes("globalCompositeOperation='lighter'")&&db.includes('softGlow'),'jet must render glowing mist, crystal shards and soft mouth glow');
+ assert.ok(db.includes('❄')&&db.includes('poly(')&&db.includes("globalCompositeOperation='lighter'")&&db.includes('softGlow')&&db.includes("spriteReady('breath')"),'breath must render breath.png layers, crystal shards and soft mouth glow');
  // v22: zigzag climb from below the castle (bottom) to the enemy gate (top): x = W/2 + sin(q*π*3)*W*0.28
  const flight=run('DRAGON_FLIGHT');assert.ok(flight>=4.1&&flight<=4.3,'dragon flight must last ~4.2s: '+flight);
  const p0=run('dragonPosition(0)'),pm=run(`dragonPosition(${flight/2})`),p1=run(`dragonPosition(${flight})`);
  assert.ok(p0.y>656&&p1.y<0,'dragon must climb bottom→top across the whole map: '+JSON.stringify([p0,pm,p1]));
  assert.ok(pm.y>656*.4&&pm.y<656*.56,'dragon crosses the middle band halfway up: '+pm.y);
- assert.ok(run(`[0,.1667,.5,.8333,1].every(q=>{const p=dragonPosition(q*DRAGON_FLIGHT);return Math.abs(p.x-(212+Math.sin(q*Math.PI*3)*424*.28))<.05})`),'v22 zigzag formula W/2 + sin(q*π*3)*W*0.28: '+JSON.stringify([p0,pm,p1]));
- assert.ok(run(`(()=>{const xs=[0,.1,.2,.3,.4,.5,.6,.7,.8,.9,1].map(q=>dragonPosition(q*DRAGON_FLIGHT).x);return Math.min(...xs)<212-424*.25&&Math.max(...xs)>212+424*.25})()`),'dragon weaves widely left↔right across the field');
+ assert.ok(run(`[0,.1667,.5,.8333,1].every(q=>{const p=dragonPosition(q*DRAGON_FLIGHT);return Math.abs(p.x-(212+Math.sin(dragonAscent(q)*Math.PI*3)*424*.16))<.05})`),'v25 eased S-curve formula W/2 + sin(ease(q)*π*3)*W*0.16: '+JSON.stringify([p0,pm,p1]));
+ assert.ok(run(`(()=>{const xs=[0,.1,.2,.3,.4,.5,.6,.7,.8,.9,1].map(q=>dragonPosition(q*DRAGON_FLIGHT).x);return Math.min(...xs)<212-424*.14&&Math.max(...xs)>212+424*.14&&Math.min(...xs)>212-424*.16-.01&&Math.max(...xs)<212+424*.16+.01})()`),'v25 dragon weaves gently inside the W*0.16 centre band (never off the left edge)');
  const pa=run(`dragonPosition(${flight*.1667})`),pb=run(`dragonPosition(${flight*.5})`);
- assert.ok(Math.abs(pa.x-pb.x)>=424*.5,'dragon sweeps from right peak to left peak: '+JSON.stringify([pa,pb]));
+ assert.ok(pa.x>212&&pb.x<212&&Math.abs(pa.x-pb.x)>=424*.2,'dragon glides from the right side to the left side: '+JSON.stringify([pa,pb]));
  assert.ok(run(`[0,${flight/2},${flight}].every(t=>Number.isFinite(dragonAngle(t)))`),'dragon tilt angle must be finite');
  assert.ok(run('DRAGON_TILT_MAX>=.35&&DRAGON_TILT_MAX<=.45'),'heading tilt is capped at about ±25°: '+run('DRAGON_TILT_MAX'));
  assert.ok(run(`(()=>{let m=0;for(let i=0;i<=42;i++)m=Math.max(m,Math.abs(dragonTilt(i*.1)));return m<=DRAGON_TILT_MAX+.001&&m>=.35})()`),'dragon tilts up to but never beyond the ±25° cap');
  assert.ok(dd.includes('ctx.rotate(p.ang'),'v22 3D dragon sprite follows the zigzag heading tilt');
- // Breaths: damage 120+wave*18, 51% slow (e.slow=1.6), hit flash + fx
+ // Breaths: v25 damage 160+wave*24 per burst (×4/3 of the old per-pulse 120+wave*18), 51% slow (e.slow=1.6), hit flash + fx
  let breathSeen=false,hpAfter=null;
  for(let i=0;i<200;i++){
   run('advanceDragon(.03);draw()');
@@ -453,19 +453,21 @@ console.log('PASS: collapsed HUD menu opens/closes and holds sound, music and he
   if(run('enemies[0].hp<50000')){hpAfter=run('enemies[0].hp');break;}
  }
  assert.ok(breathSeen,'dragon must breathe while crossing');
- assert.equal(hpAfter,50000-(120+1*18),'first ice breath deals 120+wave*18');
+ assert.equal(hpAfter,50000-(160+1*24),'first ice burst deals 160+wave*24 (same total as the old 4×120+18w)');
  assert.ok(run('enemies[0].slow>=1.6'),'ice breath must apply the 51% slow (1.6s)');
  assert.ok(run('enemies[0].hit>0'),'breath hit must flash the enemy');
  assert.ok(run('fx.some(f=>f.kind==="freezeCrystal")&&fx.some(f=>f.kind==="ring"&&f.color==="#9fe8ff")&&fx.some(f=>f.kind==="santaSpark"&&f.color==="#bff0ff")'),'breath hit must spawn frost crystals, ice ring and snow particles');
  assert.ok(run('screenShake.t>0'),'breath must trigger a subtle shake');
  assert.ok(run('!fx.some(f=>f.kind==="holiday"||f.kind==="sword"||f.kind==="slashHit"||f.kind==="clash"||f.kind==="stepDust")'),'dragon alone must not spawn Santa/Rudolph fx');
- // v20: continuous sweeping breath stream across the whole dive
+ // v25: breath is NOT constant — 3 pulsed bursts (charge ~0.2s → eruption ~0.6s → rest) synced to the 3 frost pulses
  run('reset(0);christmasEnabled=true;startWave();makeEnemy("tank");enemies[0].hp=100000;enemies[0].maxHP=100000;useSkill("dragon")');
- let streamed=0;
- for(let i=0;i<70;i++){run('advanceDragon(.05);draw()');if(run('dragonEvent&&(dragonEvent.puffs.length+dragonEvent.shards.length)>=1'))streamed++;}
- assert.ok(streamed>=65,'continuous breath stream must stay alive through the dive: '+streamed+'/70 frames');
- assert.ok(run('dragonEvent.puffs.every(p=>p.life<=.65)&&dragonEvent.shards.every(s=>s.life<=.5)'),'mist puffs/shards stay short-lived so the stream keeps sweeping');
- assert.ok(run('enemies[0].slow>=1.6&&enemies[0].hp<=100000-4*(120+18)'),'whole-map pulses hit the far enemy 4 times with 51% slow');
+ run('advanceDragon(.5)');
+ assert.ok(run('dragonEvent.time<.85&&dragonEvent.puffs.length===0&&dragonEvent.shards.length===0&&dragonEvent.fired===0'),'no breath and no pulse before the first burst (calm ascent)');
+ run('for(let i=0;i<20;i++)advanceDragon(.05)');
+ assert.ok(run('dragonEvent.time>DRAGON_PULSES[0]&&dragonEvent.puffs.length>=1&&dragonEvent.fired===1'),'first burst erupts at t≈0.85 with particles and lands pulse #1');
+ for(let i=0;i<50;i++){run('advanceDragon(.05);draw()')}
+ assert.ok(run('dragonEvent.fired===3&&enemies[0].slow>=1.6&&enemies[0].hp<=100000-3*(160+24)'),'exactly 3 bursts hit the far enemy with 51% slow: fired='+run('dragonEvent&&dragonEvent.fired'));
+ assert.ok(run('dragonEvent.puffs.every(p=>p.life<=.65)&&dragonEvent.shards.every(s=>s.life<=.5)'),'mist puffs/shards stay short-lived');
  assert.ok(run('typeof drawDragonStorm==="function"'),'storm particle layer exists');
  // Landscape-safe projection & drawing
  run('setLandscape(true);draw();dragonEvent.time=1;dragonEvent.breathTimer=0;dragonEvent.fired=0;dragonEvent.puffs.length=0;dragonEvent.shards.length=0;advanceDragon(.3)');
@@ -486,7 +488,7 @@ console.log('PASS: collapsed HUD menu opens/closes and holds sound, music and he
  run('advanceRudolph(.1)');assert.equal(run('dragonEvent.time'),dTime,'advancing Rudolph must not advance dragon');
  run('for(let i=0;i<15;i++)tick(.033)');assert.ok(run('santaEvent!==null&&rudolphEvent!==null&&dragonEvent!==null'),'tick must advance all three independent events');
  run('reset(0)');assert.equal(run('dragonEvent'),null);assert.equal(run('skills.dragon'),1);
- console.log('PASS: combat bar horizontal scroll (nowrap flex, overflow-x auto, hidden scrollbar, touch min widths, fixed height) + ice dragon (#dragon) independent charge/event, crystal-wing flight, frost cone breaths (120+18w, 51% slow), landscape safe');
+ console.log('PASS: combat bar horizontal scroll (nowrap flex, overflow-x auto, hidden scrollbar, touch min widths, fixed height) + ice dragon (#dragon) independent charge/event, crystal-wing flight, v25 3 breath bursts (160+24w, 51% slow), landscape safe');
 }
 
 // --- v19: centered high-contrast status line, bottom→top gold gauge, score box label hidden ---
@@ -615,7 +617,7 @@ console.log('PASS: collapsed HUD menu opens/closes and holds sound, music and he
 // --- v21: top-view symmetric ice dragon climbing bottom→top, whole-field massive frost breath, castle HP bar below castle, big red countdown ---
 {
  const js=fs.readFileSync('game.js','utf8');
- const dd=run('drawDragon.toString()'),dw=run('drawDragonWing.toString()'),dh=run('drawDragonHead.toString()'),dt=run('drawDragonTail.toString()'),db=run('drawDragonJet.toString()');
+ const dd=run('drawDragon.toString()'),dw=run('drawDragonWing.toString()'),dh=run('drawDragonHead.toString()'),dt=run('drawDragonTail.toString()'),db=run('drawDragonBreath.toString()');
  // top-view symmetric structure: mirrored wings both sides, head up, tail below, dorsal spine scales
  assert.ok(dd.includes('for(const side of [-1,1])')&&dd.includes('ctx.scale(side,1)'),'both wings drawn as a symmetric mirrored pair');
  assert.ok(dw.includes('dragonWingPath')&&run('dragonWingPath.toString()').includes('quadraticCurveTo'),'crystal bat/dragon wing path exists');
@@ -627,26 +629,26 @@ console.log('PASS: collapsed HUD menu opens/closes and holds sound, music and he
  const flight=run('DRAGON_FLIGHT');assert.ok(flight>=4.1&&flight<=4.3,'flight about 4.2s: '+flight);
  const p0=run('dragonPosition(0)'),p2=run(`dragonPosition(${flight/2})`),p1=run(`dragonPosition(${flight})`);
  assert.ok(p0.y>656&&p1.y<0&&p0.y>p2.y&&p2.y>p1.y,'dragon rises monotonically from below the screen to above the top');
- assert.ok(Math.abs(p2.x-(212-424*.28))<.1,'halfway through the zigzag the dragon is at the left peak: '+p2.x);
- assert.ok(Math.abs(run(`dragonPosition(${flight/6}).x`)-(212+424*.28))<.1,'one-sixth in the dragon is at the right peak');
+ assert.ok(Math.abs(p2.x-(212-424*.16))<.1,'halfway through the S-curve the dragon is at the left peak: '+p2.x);
+ assert.ok(run(`dragonPosition(${flight/6}).x`)>212&&run(`dragonPosition(${flight/6}).x`)<212+424*.16+.01,'one-sixth in the dragon is on the right side of the centre band');
  // breath: whole-width cone blasting upward from the mouth
  assert.ok(run('DRAGON_BREATH_SPREAD')>=.75,'breath cone is very wide: '+run('DRAGON_BREATH_SPREAD'));
  run('reset(0);christmasEnabled=true;startWave();enemies=[];useSkill("dragon")');
- run('for(let i=0;i<40;i++)advanceDragon(.04)');
+ run('for(let i=0;i<30;i++)advanceDragon(.04)');
  const br=run('dragonEvent.puffs.map(b=>({x:b.x,y:b.y,vx:b.vx,vy:b.vy,age:b.age,life:b.life}))');
  assert.ok(br.length>=1,'soft mist puffs are alive mid-flight');
  const mouth=run('(()=>{const A=dragonJetAxis(dragonEvent.time);return{x:A.mx,y:A.my}})()');
  const near=br.find(b=>Math.hypot(b.x-mouth.x,b.y-mouth.y)<260);
  assert.ok(near&&mouth.x>10&&mouth.x<414,'mist puffs stream out of the live zigzag mouth (head): '+JSON.stringify([mouth,br[0]]));
- assert.ok(run('dragonEvent.shards.length>=8'),'dense crystal shard / snowflake / sparkle storm emitted');
+ assert.ok(run('dragonEvent.shards.length>=3'),'a small handful of crystal shards/snowflakes emitted with the burst');
  {
   // v24: the emitter axis (mouth → beam end) leaves the open jaws along the zigzag heading (same as the sprite tilt).
   const d0=run('(()=>{const t=dragonEvent.time,a=dragonTilt(t),A=dragonJetAxis(t);return{ax:A.ux,ay:A.uy,sx:Math.sin(a),sy:-Math.cos(a),tilt:a}})()');
   assert.ok(Math.abs(d0.ax-d0.sx)<1e-6&&Math.abs(d0.ay-d0.sy)<1e-6&&d0.ay<0,'jet axis aims along the dragon heading: '+JSON.stringify(d0));
   assert.ok(Math.abs(d0.tilt)>.2,'sample frame has a visible zigzag tilt: '+d0.tilt);
  }
- assert.ok(db.includes("globalCompositeOperation='lighter'")&&db.includes('softGlow')&&db.includes('puffs')&&db.includes('shards')&&db.includes('Math.sin(s*.024-t*spd+phase)'),'organic jet: lighter blending, soft mouth glow, undulating ribbons, mist puffs + crystal shards');
- assert.ok(!db.includes('ellipse(')&&!db.includes('ctx.ellipse')&&!db.includes('frostMark'),'no hard cone outline, hard ellipse rings or flat white mouth oval in the jet');
+ assert.ok(db.includes("spriteReady('breath')")&&db.includes("globalCompositeOperation='screen'")&&db.includes("globalCompositeOperation='lighter'")&&db.includes('softGlow')&&db.includes('shards')&&db.includes('ctx.scale(-1,1)'),'v25 breath: breath.png screen-blended main + mirrored lighter core, soft mouth charge glow, sparse shards');
+ assert.ok(!db.includes('Math.sin(s*.024')&&!db.includes('flows')&&!db.includes('ctx.ellipse')&&!db.includes('frostMark'),'old 8-ribbon noodle jet fully removed (no hard ellipse/rings either)');
  assert.ok(run('drawDragonStorm.toString()').includes('fillRect(0,0,vw,vh)'),'whole-screen frost wash during the dragon');
  // landscape safe
  run('setLandscape(true);draw();advanceDragon(.1);draw()');
@@ -670,12 +672,12 @@ console.log('PASS: collapsed HUD menu opens/closes and holds sound, music and he
 // --- v22: 12-sprite 3D atlas (browser-only preload + canvas fallback), 3D enemies/castle/towers/heroes, zigzag ice dragon ---
 {
  const html=fs.readFileSync('index.html','utf8'),js=fs.readFileSync('game.js','utf8');
- const paths=['grunt','runner','tank','boss','boss-golem','boss-lich','castle','dragon','santa','rudolph','tower-arrow','tower-cannon','tower-frost','tower-sniper','trees','rock','gate'];
+ const paths=['grunt','runner','tank','boss','boss-golem','boss-lich','castle','dragon','breath','santa','rudolph','tower-arrow','tower-cannon','tower-frost','tower-sniper','trees','rock','gate'];
  const fileOf=k=>k==='tower-arrow'?'tower-archer':k;
  const table=run('SPRITE_PATHS');
- assert.deepEqual(Object.keys(table).sort(),paths.slice().sort(),'SPRITE_PATHS must list exactly the 17 v24 sprites');
+ assert.deepEqual(Object.keys(table).sort(),paths.slice().sort(),'SPRITE_PATHS must list exactly the 18 v25 sprites');
  for(const k of paths){assert.equal(table[k],`./sprites/${fileOf(k)}.png`);assert.ok(fs.existsSync(`sprites/${fileOf(k)}.png`),`missing sprite file sprites/${fileOf(k)}.png`);assert.ok(fs.statSync(`sprites/${fileOf(k)}.png`).size>20000,`sprite ${fileOf(k)}.png too small`)}
- assert.equal(run('SPRITE_VERSION'),24);assert.equal(run('SPRITE_QUERY'),'?v=24');
+ assert.equal(run('SPRITE_VERSION'),25);assert.equal(run('SPRITE_QUERY'),'?v=25');
  assert.equal(run('typeof preloadSprites'),'function');assert.equal(run('typeof spriteReady'),'function');assert.equal(run('typeof drawGroundSprite'),'function');assert.equal(run('typeof spriteTint'),'function');
  assert.equal(run('spriteReady("grunt")'),false,'Node fallback: no image loaded → canvas art');
  assert.equal(run('drawGroundSprite("grunt",10,10,50)'),false,'drawGroundSprite is a safe no-op without an image');
@@ -701,7 +703,7 @@ console.log('PASS: collapsed HUD menu opens/closes and holds sound, music and he
  // castle: hit shake, red flash, label/HP bar untouched
  assert.ok(dc.includes("tint:'red'&&")===false&&dc.includes("tint:'red'")&&dc.includes('Math.sin(elapsed*62)'),'castle hit shake + red flash');
  // towers: level badge + recoil/squash-stretch
- assert.ok(dt.includes('towerSpriteHeight(t)')&&dt.includes('sq')&&dt.includes('1+.09*sq,1-.12*sq'),'tower recoil + squash & stretch');
+ assert.ok(dt.includes('towerSpriteHeight(t)')&&dt.includes('sq')&&dt.includes('face*(1+.09*sq),1-.12*sq')&&dt.includes('towerFace(t)'),'tower recoil + squash & stretch + aim-facing flip');
  assert.ok(run('towerSpriteHeight({level:1})')===70&&run('towerSpriteHeight({level:3})')===82,'tower sprite grows with level');
  // heroes: santa float, rudolph hop + crescent ghosts
  assert.ok(ds.includes('Math.sin(t*6.2)*5'),'Santa 3D sleigh gentle float');
@@ -724,9 +726,9 @@ console.log('PASS: collapsed HUD menu opens/closes and holds sound, music and he
  const html=fs.readFileSync('index.html','utf8');
  const dt=run('drawTrees.toString()'),dr=run('drawRock.toString()'),dg=run('drawEntry.toString()'),dd=run('drawDragon.toString()');
  // 15 sprites registered: 12 + trees/rock/gate, files present
- const table=run('SPRITE_PATHS');assert.equal(Object.keys(table).length,17,'17 sprites in SPRITE_PATHS');
- for(const k of ['trees','rock','gate','boss-golem','boss-lich']){assert.equal(table[k],`./sprites/${k}.png`);assert.ok(fs.existsSync(`sprites/${k}.png`)&&fs.statSync(`sprites/${k}.png`).size>50000,`sprite ${k}.png missing/too small`)}
- assert.equal(run('SPRITE_VERSION'),24);assert.equal(run('SPRITE_QUERY'),'?v=24');
+ const table=run('SPRITE_PATHS');assert.equal(Object.keys(table).length,18,'18 sprites in SPRITE_PATHS');
+ for(const k of ['trees','rock','gate','boss-golem','boss-lich','breath']){assert.equal(table[k],`./sprites/${k}.png`);assert.ok(fs.existsSync(`sprites/${k}.png`)&&fs.statSync(`sprites/${k}.png`).size>50000,`sprite ${k}.png missing/too small`)}
+ assert.equal(run('SPRITE_VERSION'),25);assert.equal(run('SPRITE_QUERY'),'?v=25');
  // trees: 3D sprite + soft elliptical shadow, biome canvas fallback kept
  assert.ok(dt.includes("spriteReady('trees')")&&dt.includes("drawGroundSprite('trees'")&&dt.includes('ellipse('),'drawTrees: 3D pine forest + soft elliptical shadow');
  assert.ok(dt.includes('drawPine(')&&dt.includes("b==='desert'")&&dt.includes("b==='ice'")&&dt.includes("b==='lava'"),'drawTrees keeps per-biome canvas fallback');
@@ -866,14 +868,22 @@ console.log('PASS: collapsed HUD menu opens/closes and holds sound, music and he
  const stats={};
  for(const kind of ['runner','grunt','tank','boss']){
   let maxB=0,maxT=0,minSy=9,maxSy=0,minSx=9,maxSx=0;
-  for(let w=0;w<200;w+=2){const s=run(`enemyWalk({kind:'${kind}',walk:${w},face:1})`);maxB=Math.max(maxB,s.bounce);maxT=Math.max(maxT,Math.abs(s.tilt));minSy=Math.min(minSy,s.sy);maxSy=Math.max(maxSy,s.sy);minSx=Math.min(minSx,s.sx);maxSx=Math.max(maxSx,s.sx)}
+  for(let w=0;w<200;w+=2){const s=run(`enemyWalk({kind:'${kind}',boss:${kind==='boss'},walk:${w},face:1})`);maxB=Math.max(maxB,s.bounce);maxT=Math.max(maxT,Math.abs(s.tilt));minSy=Math.min(minSy,s.sy);maxSy=Math.max(maxSy,s.sy);minSx=Math.min(minSx,s.sx);maxSx=Math.max(maxSx,s.sx)}
   stats[kind]={maxB,maxT,minSy,maxSy,minSx,maxSx};
-  assert.ok(maxB>=2.5,'bounce '+kind);assert.ok(maxSy>1&&minSy<1,'squash & stretch '+kind);assert.ok(maxSx>1&&minSx<1,'sx squash '+kind);assert.ok(maxT>0.03,'tilt '+kind);
+  // v25: dignified march — clean small hop, nearly rigid body (scale ±0.015), whisper of tilt (≤0.04 rad)
+  assert.ok(maxB>=1.7&&maxB<=3.5,'hop '+kind+': '+maxB.toFixed(2));
+  assert.ok(Math.max(Math.abs(maxSy-1),Math.abs(minSy-1))<=.015,'sy stays near 1.0 ±0.015 '+kind);
+  assert.ok(Math.max(Math.abs(maxSx-1),Math.abs(minSx-1))<=.015,'sx stays near 1.0 ±0.015 '+kind);
+  assert.ok(maxT>0&&maxT<=.04,'tilt whisper ≤0.04 rad '+kind+': '+maxT.toFixed(3));
  }
- assert.ok(stats.runner.maxB>stats.grunt.maxB&&stats.grunt.maxB>stats.tank.maxB,'runner light high bounce, tank heavy lower');
- assert.ok(stats.grunt.maxT>stats.tank.maxT,'grunt waddles more than tank');
- assert.ok((1-stats.tank.minSy)>(1-stats.grunt.minSy)&&(1-stats.grunt.minSy)>(1-stats.runner.minSy),'tank deepest stomp squash > grunt > runner');
- assert.ok(stats.boss.maxB>stats.tank.maxB,'boss wide stride bounce');
+ assert.ok(stats.runner.maxB>=3&&stats.runner.maxB<=3.5,'runner hop 3~3.5px: '+stats.runner.maxB.toFixed(2));
+ assert.ok(stats.grunt.maxB>=2.2&&stats.grunt.maxB<=2.6,'grunt hop 2.2~2.6px: '+stats.grunt.maxB.toFixed(2));
+ assert.ok(Math.abs(stats.tank.maxB-1.8)<=.05,'tank hop 1.8px: '+stats.tank.maxB.toFixed(2));
+ assert.ok(Math.abs(stats.boss.maxB-2.0)<=.05,'boss hop 2.0px: '+stats.boss.maxB.toFixed(2));
+ assert.ok(stats.runner.maxB>stats.grunt.maxB&&stats.grunt.maxB>stats.boss.maxB&&stats.boss.maxB>stats.tank.maxB,'runner > grunt > boss > tank hop');
+ assert.ok(stats.grunt.maxT>stats.tank.maxT&&stats.tank.maxT>0,'grunt sway slightly more than tank');
+ assert.ok((1-stats.tank.minSy)>(1-stats.grunt.minSy)&&(1-stats.grunt.minSy)>(1-stats.runner.minSy),'tank deepest subtle squash > grunt > runner');
+ assert.ok(run('enemyWalk({kind:"tank",walk:37,face:1}).shiftX')===0,'no lateral jitter shift');
  run('reset(0);makeEnemy("runner");enemies[0].face=-1');
  const fr=run('freezeTimer=3,enemyWalk(enemies[0])');assert.equal(fr.bounce,0);assert.equal(fr.sx,1);assert.equal(fr.tilt,0);run('freezeTimer=0');
  const de2=run('drawEnemy.toString()');
@@ -894,19 +904,48 @@ console.log('PASS: collapsed HUD menu opens/closes and holds sound, music and he
  assert.ok(dd.includes('const lx=Math.round(w*DRAGON_WING_SPLIT_L),rx=Math.round(w*DRAGON_WING_SPLIT_R),ov=2'),'2px seam overlap');
  console.log('PASS v24-7: dragon 3-slice wing flap (centre x32-68% solid, left/right wings pivot at shoulders with scale flapX '+minF.toFixed(2)+'~'+maxF.toFixed(2)+' and mirrored rotate ±'+maxA.toFixed(2)+', 2px overlap)');
 
- // 8) organic frost jet
- const jet=run('drawDragonJet.toString()');
- assert.ok(jet.includes('flows=8')&&jet.includes('Math.sin(s*.024-t*spd+phase)')&&jet.includes('puffs')&&jet.includes('shards')&&jet.includes("globalCompositeOperation='lighter'")&&jet.includes('softGlow(A.mx,A.my'),'organic lighter jet: 8 wavy ribbons, puffs, shards, mouth glow');
- assert.ok(!jet.includes('ellipse(')&&!jet.includes('frostMark')&&!jet.includes('gOuter'),'hard cone/ring/flat oval removed');
- run('reset(0);christmasEnabled=true;startWave();enemies=[];useSkill("dragon");for(let i=0;i<25;i++)advanceDragon(.03)');
- const dstate=run('({p:dragonEvent.puffs.length,s:dragonEvent.shards.length,kinds:[...new Set(dragonEvent.shards.map(s=>s.kind))],puffGrow:dragonEvent.puffs.some(p=>p.r1>p.r0+15),bloom:fx.some(f=>f.kind==="frostBloom"),hardRing:fx.some(f=>f.kind==="freezeWave")})');
- assert.ok(dstate.p>=8&&dstate.s>=20,'dense puffs & shards: '+JSON.stringify(dstate));
- assert.ok(dstate.kinds.includes('shard')&&dstate.kinds.includes('spark')&&dstate.kinds.includes('flake'),'shard/flake/spark particle mix');
- assert.ok(dstate.puffGrow&&dstate.bloom&&!dstate.hardRing,'puffs grow, pulses use soft frostBloom not hard freezeWave rings');
- run('for(let i=0;i<12;i++)advanceDragon(.03)');
- assert.ok(run('dragonEvent.shards.length>=2&&dragonEvent.shards.every(s=>[s.x,s.y,s.size,s.rot].every(Number.isFinite))'),'shards integrate');
+ // 8) v25 cinematic ice breath (breath.png 2-layer screen VFX) synced to 3 frost bursts
+ const breath=run('drawDragonBreath.toString()');
+ assert.ok(breath.includes("spriteReady('breath')")&&breath.includes('SPRITES.breath')&&breath.includes("globalCompositeOperation='screen'")&&breath.includes("globalCompositeOperation='lighter'"),'breath.png drawn with screen main + lighter core');
+ assert.ok(breath.includes('1+.08*Math.sin(t*22)')&&breath.includes('ctx.scale(-1,1)')&&breath.includes('Math.cos(t*17)')&&breath.includes('env.alpha*.72'),'main width pulse 1+0.08·sin(22t), mirrored core at alpha 0.72 with cos(17t) phase');
+ assert.ok(breath.includes('env.sc')&&breath.includes('dragonBreathEnvelope')&&breath.includes('ph.charge')&&breath.includes('softGlow(mx,my'),'burst window envelope + inhale charge glow');
+ assert.ok(!breath.includes('flows')&&!breath.includes('Math.sin(s*.024')&&!breath.includes('puffs'),'old 8-ribbon mist-puff jet fully removed');
+ assert.equal(run('DRAGON_BREATH_W'),280);assert.equal(run('DRAGON_BREATH_H'),498);
+ assert.ok(run('DRAGON_BREATH_W')>=260&&run('DRAGON_BREATH_W')<=310&&run('DRAGON_BREATH_H')>=420&&run('DRAGON_BREATH_H')<=500,'main breath about 280×498px');
+ // 3 evenly spaced bursts inside the 4.2s flight: charge 0.2s + eruption 0.6s
+ assert.equal(run('DRAGON_PULSES.join(",")'),'0.85,2,3.15');
+ assert.equal(run('DRAGON_CHARGE'),.2);assert.equal(run('DRAGON_BURST'),.6);
+ const phases=run('(()=>{let c=0,b=0,r=0;for(let i=0;i<=420;i++){const p=dragonBreathPhase(i/100);if(!p)r++;else if(p.charge)c++;else b++}return{c,b,r}})()');
+ assert.ok(phases.c>=58&&phases.c<=62,'charge windows 3 × 0.2s ≈ 60 samples: '+JSON.stringify(phases));
+ assert.ok(phases.b>=178&&phases.b<=182,'eruption windows 3 × 0.6s ≈ 180 samples: '+JSON.stringify(phases));
+ assert.ok(phases.r>=176&&phases.r<=184,'clean rest between bursts (no constant stream): '+JSON.stringify(phases));
+ // envelope: scale 0.3 → 1.15 → 1.0, alpha 0 → 1 → 0
+ const e0=run('dragonBreathEnvelope(0)'),ePk=run('dragonBreathEnvelope(.2)'),eMid=run('dragonBreathEnvelope(.45)'),eEnd=run('dragonBreathEnvelope(1)');
+ assert.ok(Math.abs(e0.sc-.3)<.01&&Math.abs(e0.alpha)<.01,'starts small & transparent: '+JSON.stringify(e0));
+ assert.ok(Math.abs(ePk.sc-1.15)<.01&&Math.abs(ePk.alpha-1)<.01,'peaks at 1.15 scale, full alpha: '+JSON.stringify(ePk));
+ assert.ok(Math.abs(eMid.sc-1)<.01,'settles to 1.0: '+JSON.stringify(eMid));
+ assert.ok(eEnd.alpha===0,'fades out completely by the end of the eruption');
+ // bursts land the frost pulse on the exact same frames: 3 × (160+24w) damage, 51% slow, shake, no hard rings
+ run('reset(0);christmasEnabled=true;startWave();makeEnemy("tank");enemies[0].hp=100000;enemies[0].maxHP=100000;useSkill("dragon")');
+ const dstate=run(`(()=>{const hits=[];for(let i=0;i<135;i++){const before=dragonEvent.fired;advanceDragon(.03);if(dragonEvent&&dragonEvent.fired>before){const ph=dragonBreathPhase(dragonEvent.time);hits.push({t:+dragonEvent.time.toFixed(2),u:ph?+ph.u.toFixed(3):null,charge:ph?ph.charge:null})}}draw();return{hits,hp:enemies[0].hp,p:dragonEvent?dragonEvent.puffs.length:0,s:dragonEvent?dragonEvent.shards.length:0,bloom:fx.some(f=>f.kind==='frostBloom'),hardRing:fx.some(f=>f.kind==='freezeWave')}})()`);
+ assert.equal(dstate.hits.length,3,'exactly 3 frost pulses: '+JSON.stringify(dstate.hits));
+ assert.ok(dstate.hits.every(h=>h.charge===false&&h.u>=0&&h.u<.06),'every pulse lands at the start of its eruption window: '+JSON.stringify(dstate.hits));
+ assert.ok(Math.abs(dstate.hits[0].t-.87)<.04&&Math.abs(dstate.hits[1].t-2.01)<.04&&Math.abs(dstate.hits[2].t-3.16)<.04,'pulse times ≈ 0.85 / 2.0 / 3.15s: '+JSON.stringify(dstate.hits.map(h=>h.t)));
+ assert.ok(dstate.hp<=100000-3*(160+24),'3 bursts deal 3×(160+24w): '+dstate.hp);
+ assert.ok(dstate.bloom&&!dstate.hardRing,'bursts use the soft frostBloom, never hard freezeWave rings');
+ assert.ok(dstate.p<=48&&dstate.s<=48,'particles stay sparse (≤48 each): '+dstate.p+'/'+dstate.s);
  assert.ok(run('drawFrostBloom.toString()').includes("globalCompositeOperation='lighter'")&&!run('drawFrostBloom.toString()').includes('ctx.ellipse')&&run('drawFrostBloom.toString()').includes('ctx.arc(f.x,f.y,rad,an,an+len)')&&run('drawFrostBloom.toString()').includes('irregular swirl wisps'),'frostBloom soft glow + irregular swirl wisps, no hard full ellipse/ring');
- console.log('PASS v24-8: organic frost jet — lighter blending, 8 undulating ribbons, growing/dispersing mist puffs, dense random crystal shard/flake/spark storm, soft radial mouth glow; hard cone/ring/flat oval removed; pulses use soft frostBloom');
+ // pulse-timing sync: every pulse lands at u=0 of its own eruption window (never during a charge)
+ assert.ok(run(`DRAGON_PULSES.every(p=>{const ph=dragonBreathPhase(p);return ph&&!ph.charge&&ph.u===0})`),'every pulse lands at u=0 of its eruption window');
+ // v25 natural flight: eased ascent, W*0.16 S-curve, wing-synced lift/scale
+ assert.ok(run('(()=>{const a=Math.abs(dragonPosition(.2).y-dragonPosition(0).y),b=Math.abs(dragonPosition(2.1).y-dragonPosition(1.9).y);return a<b})()'),'gentle ease-in: leaves the castle slower than the mid-flight pace');
+ assert.ok(run('(()=>{const a=Math.abs(dragonPosition(.2).y-dragonPosition(0).y),b=Math.abs(dragonPosition(4.2).y-dragonPosition(4.0).y),m=Math.abs(dragonPosition(2.1).y-dragonPosition(1.9).y);return a<m&&b<m&&Math.abs(a-b)<1})()'),'gentle ease-in/out: slower at launch and past the top than mid-flight');
+ assert.equal(run('DRAGON_ZIGZAG'),.16);
+ assert.ok(run('(()=>{let m=0;for(let i=0;i<=420;i++){const x=dragonPosition(i/100).x;m=Math.max(m,Math.abs(x-W/2))}return m<=W*DRAGON_ZIGZAG+.001})()'),'weave never exceeds W*0.16 from centre');
+ const lift=run('(()=>{let lo=9,hi=-9,scLo=9,scHi=0;for(let i=0;i<=420;i++){const l=dragonLift(i/100);lo=Math.min(lo,l.dy);hi=Math.max(hi,l.dy);scLo=Math.min(scLo,l.scale);scHi=Math.max(scHi,l.scale)}return{lo,hi,scLo,scHi}})()');
+ assert.ok(lift.lo<=-3.9&&lift.hi>=3.9&&lift.scLo<1&&lift.scHi>1,'wing-synced buoyancy (±4px, ±1.6% scale): '+JSON.stringify(lift));
+ assert.ok(run('(()=>{const s0=screenDragon(0),s1=screenDragon(1.0);return Number.isFinite(s0.y)&&Number.isFinite(s1.y)&&Math.abs(s1.scale-DRAGON_SCALE_PORTRAIT*dragonLift(1.0).scale)<1e-9})()'),'screenDragon applies the lift');
+ console.log('PASS v24-8/v25: cinematic ice breath — breath.png screen main (280×498, 1+0.08·sin22t) + mirrored lighter core (0.72, cos17t); 3 synced bursts (charge 0.2s → eruption 0.6s → rest) replace the constant ribbon jet; pulses deal 3×(160+24w) with 51% slow; eased W*0.16 S-curve flight + wing buoyancy');
 
  // 9) unified countdown value (red badge == status line)
  run('reset(0);phase="ready";active=false;autoTimer=2.3;sync()');
@@ -917,4 +956,107 @@ console.log('PASS: collapsed HUD menu opens/closes and holds sound, music and he
  run('autoTimer=2.0;draw()');assert.equal(run('$("notice").textContent'),'다음 공격까지 2초 후','exact integer boundary uses the same ceil both places');
  assert.ok(js.includes('const autoCountdownSec=()=>Math.max(0,Math.ceil(autoTimer))')&&js.includes('drawGateCountdown(sec,elapsed)'),'shared countdown function');
  console.log('PASS v24-9: red countdown badge and status line share autoCountdownSec()/countdownNotice() — no more 1-second mismatch');
+}
+
+// --- v25: 3D tower aim flip, big luminous arrow, tamed walk cycles, Rudolph glide, breath.png burst VFX, cache v=25 ---
+{
+ const html=fs.readFileSync('index.html','utf8'),js=fs.readFileSync('game.js','utf8');
+ assert.ok(html.includes('game.js?v=25'),'index.html loads game.js?v=25');
+ assert.equal(run('SPRITE_VERSION'),25);assert.equal(run('SPRITE_QUERY'),'?v=25');
+ assert.equal(run('SPRITE_PATHS.breath'),'./sprites/breath.png');assert.equal(Object.keys(run('SPRITE_PATHS')).length,18,'18 sprites incl. breath.png');
+ assert.ok(fs.existsSync('sprites/breath.png')&&fs.statSync('sprites/breath.png').size>20000,'breath.png present');
+
+ // 1) upgrade button right padding
+ const upRule=html.match(/\.up\{[^}]*\}/)[0];
+ assert.ok(/\.up\{[^}]*padding-right:13px/.test(upRule),'강화 button reserves right padding so the label clears the gauge water line');
+
+ // 2) 3D tower aim flip (towerFace + drawTower) with hysteresis
+ assert.equal(run('towerFace({aim:0})'),1,'aim right → face 1');
+ assert.equal(run('towerFace({aim:Math.PI})'),-1,'aim left → face -1');
+ assert.equal(run('towerFace({aim:Math.PI/2})'),1,'straight up with no history → default right');
+ assert.equal(run('towerFace({aim:Math.PI,face:1})'),-1,'left aim overrides previous right');
+ assert.equal(run('towerFace({aim:0,face:-1})'),1,'right aim overrides previous left');
+ assert.equal(run('towerFace({aim:Math.acos(-.09)})'),-1,'cos<-0.08 → left');
+ assert.equal(run('towerFace({aim:Math.acos(.09)})'),1,'cos>0.08 → right');
+ const hyst=run('(()=>{const t={aim:Math.PI};towerFace(t);const out=[t.face];for(const a of [Math.acos(-.07),Math.acos(-.02),Math.PI/2,Math.acos(.03),Math.acos(.07)]){t.aim=a;out.push(towerFace(t))}return out})()');
+ assert.ok(hyst.every(f=>f===-1),'vertical band (|cos|≤0.08) holds the last facing — no left/right flicker: '+JSON.stringify(hyst));
+ const hyst2=run('(()=>{const t={aim:0};towerFace(t);const out=[t.face];for(const a of [Math.acos(.07),Math.acos(.02),Math.PI/2,Math.acos(-.03)]){t.aim=a;out.push(towerFace(t))}return out})()');
+ assert.ok(hyst2.every(f=>f===1),'same band holds right from the right side: '+JSON.stringify(hyst2));
+ const dtSrc=run('drawTower.toString()');
+ assert.ok(dtSrc.includes('face=towerFace(t)')&&dtSrc.includes('ctx.scale(face*(1+.09*sq),1-.12*sq)')&&dtSrc.includes('ctx.translate(x-Math.cos(t.aim||0)*5*sq,baseY-Math.sin(t.aim||0)*5*sq)'),'drawTower mirrors the sprite by face while keeping recoil direction, squash&stretch, level dots and selection ring');
+
+ // recording 2D context so we can prove what hits the canvas
+ const recCalls=[];const recCtx=new Proxy({},{get(t,k){if(typeof k!=='string')return undefined;if(k in t)return t[k];return(...a)=>{if(['scale','translate','drawImage','rotate','arc','ellipse','lineTo','moveTo'].includes(k))recCalls.push([k,...a])}},set(t,k,v){if(k==='globalCompositeOperation')recCalls.push(['gco',v]);t[k]=v;return true}});
+ sandbox.__recCtx=recCtx;run('ctx=__recCtx');
+ for(const type of ['arrow','cannon','frost','sniper']) run(`SPRITES['tower-${type}']={complete:true,naturalWidth:120,naturalHeight:150}`);
+ assert.equal(run('spriteReady("tower-cannon")'),true);
+ recCalls.length=0;
+ run(`drawTower({tile:{x:100,y:200},type:'cannon',level:2,cooldown:0,aim:Math.PI})`);
+ let sc=recCalls.find(c=>c[0]==='scale');
+ assert.ok(sc&&sc[1]===-1&&sc[2]===1,'left-aim cannon sprite is mirrored scale(-1,1): '+JSON.stringify(sc));
+ assert.ok(recCalls.filter(c=>c[0]==='drawImage').length===1,'sprite drawn once');
+ recCalls.length=0;
+ run(`drawTower({tile:{x:100,y:200},type:'cannon',level:2,cooldown:0,aim:0})`);
+ sc=recCalls.find(c=>c[0]==='scale');
+ assert.ok(sc&&sc[1]===1&&sc[2]===1,'right-aim tower stays unmirrored: '+JSON.stringify(sc));
+ recCalls.length=0;
+ run(`drawTower({tile:{x:100,y:200},type:'arrow',level:1,cooldown:0,aim:Math.PI*.8})`);
+ sc=recCalls.find(c=>c[0]==='scale');
+ assert.ok(sc&&sc[1]<0,'every tower type (arrow/frost/sniper incl.) mirrors when aiming left');
+ // firing recoil while mirrored: sq=1 → translate +5 to the right (backward), scaleX -1.09, scaleY .88
+ recCalls.length=0;
+ run(`drawTower({tile:{x:100,y:200},type:'cannon',level:1,cooldown:towerReloadMax({type:'cannon',level:1})*.87,aim:Math.PI})`);
+ const tr=recCalls.find(c=>c[0]==='translate');sc=recCalls.find(c=>c[0]==='scale');
+ assert.ok(Math.abs(tr[1]-105)<1e-6&&Math.abs(tr[2]-216)<1e-6&&Math.abs(sc[1]+1.09)<1e-6&&Math.abs(sc[2]-.88)<1e-6,'left-aim recoil pushes right (+5px) and keeps squash/stretch: '+JSON.stringify([tr,sc]));
+ // landscape copy stores the facing on the real tower so it persists frame to frame
+ const lf=run(`(()=>{const tw={tile:{x:100,y:200},type:'cannon',level:1,cooldown:0,aim:0,aimGround:{x:100,y:40,height:18}};landscapeView=true;const p=projectTower(tw);landscapeView=false;const f=towerFace(p);return{ca:Math.cos(p.aim),pf:p.face,orig:tw.face,f}})()`);
+ assert.ok(lf.ca<-.08&&lf.pf===-1&&lf.orig===-1&&lf.f===-1,'landscape copy flips left and stores face on the original tower: '+JSON.stringify(lf));
+ // selection ring + level dots still drawn after the mirrored sprite
+ recCalls.length=0;
+ run(`(()=>{reset(0);const tl=tiles.find(t=>!t.road&&!t.deco);selectedTower={tile:tl,type:'cannon',level:3,cooldown:0,aim:Math.PI,original:null};selectedTower.original=selectedTower;drawTower(selectedTower)})()`);
+ assert.ok(recCalls.filter(c=>c[0]==='ellipse').length>=3,'level badge dots still drawn');
+ console.log('PASS v25-1: 3D tower aim flip — aim left mirrors sprite (scale -1,1) with hysteresis hold in the |cos|≤0.08 band, recoil still pushes backward, squash&stretch/level dots/selection ring intact; landscape copies persist face on the real tower');
+
+ // 3) big luminous gold/ivory arrow
+ const dshot=run('drawShot.toString()');
+ assert.ok(dshot.includes("ctx.globalCompositeOperation='lighter'")&&dshot.includes('ctx.rotate(Math.atan2(uy,ux))')&&dshot.includes("const OUT='#2a1b12'"),'v25 arrow: lighter glow + local-space rotated sprite with dark silhouette');
+ assert.ok(dshot.includes("'#e8462e'")&&dshot.includes("'#ffc94a'")&&dshot.includes("'#ff8a5c'")&&dshot.includes("'#fff0a8'"),'red + gold fletching feathers with highlights');
+ assert.ok(dshot.includes("line(-19.5,0,5,0,'#f4b537',4.4)")&&dshot.includes("'#fff5cc',1.5")&&dshot.includes("'#ffd24a'")&&dshot.includes("'#fff4c0'"),'gold shaft 4.4px + ivory core + oversized gold head facet');
+ assert.ok(/poly\(\[\[19,0\],\[2\.6,-7\.6\],\[6\.2,0\],\[2\.6,7\.6\]\],OUT\)/.test(dshot)&&dshot.includes('OUT,7.2'),'arrowhead 15.2px wide at x=19 with a 7.2px dark outline');
+ assert.ok(dshot.includes('Math.min(.3,46/len)')&&dshot.includes('for(let j=0;j<4;j++)')&&dshot.includes("'#ffbf3d',11-j*2")&&dshot.includes("j<2?'#fff2b8':'#ffd257'"),'4-layer golden/white speed trail up to 46px');
+ assert.ok(dshot.includes('if(age<.075)')&&dshot.includes('radialFlash(s.x,s.y,13+15*(1-k),k')&&dshot.includes("'#ffd45e'"),'gold muzzle flash at the tower top');
+ // arrow draws without error across its flight through the recording ctx
+ recCalls.length=0;
+ run(`(()=>{const s={x:100,y:300,tx:200,ty:120,gy:120,type:'arrow',t:.49,max:.49,aim:0,level:1};for(const t of [.49,.46,.42,.38,.3,.2,.08]){s.t=t;drawShot(s)}})()`);
+ assert.ok(recCalls.length>120,'arrow emits plenty of crisp primitives at every stage: '+recCalls.length);
+ assert.ok(recCalls.filter(c=>c[0]==='rotate').length>=4&&recCalls.some(c=>c[0]==='gco'&&c[1]==='lighter'),'every flight frame rotates to the heading and uses lighter blending (ahead of impact frames)');
+ console.log('PASS v25-2: luminous arrow — 47px gold/ivory shaft, 15px gold head with dark outline, red/gold fletching, 4-layer 46px golden-white speed trail, muzzle flash at the tower top');
+
+ // 4) tamed enemy walk + Rudolph glide (already asserted per-kind in v24-6); double-check the new bounds explicitly
+ const st={};for(const kind of ['runner','grunt','tank']){let mB=0,mT=0,mS=0;for(let w=0;w<200;w+=2){const v=run(`enemyWalk({kind:'${kind}',walk:${w},face:1})`);mB=Math.max(mB,v.bounce);mT=Math.max(mT,Math.abs(v.tilt));mS=Math.max(mS,Math.abs(v.sx-1),Math.abs(v.sy-1))}st[kind]={mB,mT,mS}}
+ st.boss=(()=>{let mB=0,mT=0;for(let w=0;w<200;w+=2){const v=run(`enemyWalk({kind:'boss',boss:true,walk:${w},face:1})`);mB=Math.max(mB,v.bounce);mT=Math.max(mT,Math.abs(v.tilt))}return{mB,mT}})();
+ assert.ok(st.runner.mB>=3&&st.runner.mB<=3.5&&st.grunt.mB>=2.2&&st.grunt.mB<=2.6&&st.tank.mB<=1.85&&st.boss.mB<=2.05,'v25 hops: runner 3.3 / grunt 2.4 / tank 1.8 / boss 2.0 '+JSON.stringify(st));
+ assert.ok(Math.max(st.runner.mT,st.grunt.mT,st.tank.mT,st.boss.mT)<=.04,'tilt ≤0.04 rad everywhere: '+JSON.stringify(st));
+ assert.ok(Math.max(st.runner.mS,st.grunt.mS,st.tank.mS)<=.015,'squash/stretch within ±0.015 everywhere');
+ const drb2=run('drawRudolphBiped.toString()');
+ assert.ok(drb2.includes('Math.abs(Math.cos(r.step))*2.4')&&drb2.includes('stride*.018')&&!drb2.includes('stride*.03')&&!drb2.includes('Math.cos(r.step))*4'),'v25 Rudolph walking sprite: hop 2~3px (2.4), lean factor .018 (≤0.03 rad), old 4px hop / .03 lean removed');
+ assert.ok(drb2.includes('afterimage')&&drb2.includes('arc(0,0,32,startA,curA)')&&drb2.includes('st.lunge*1.6')&&drb2.includes('atk*.26')&&drb2.includes('crescentPath(31)'),'Rudolph attack lunge/afterimages/blade arcs/crescents untouched');
+ console.log('PASS v25-3: enemy walk refined (hop '+Object.entries(st).map(([k,v])=>k+' '+v.mB.toFixed(1)+'px').join(' / ')+', tilt ≤0.04 rad, scale ±0.015); Rudolph walking hop 2.4px, lean ≤0.03 rad, attack motion intact');
+
+ // 5) breath.png burst VFX with mock sprite (screen main + mirrored lighter core, none between bursts)
+ run("SPRITES.breath={complete:true,naturalWidth:270,naturalHeight:480}");
+ assert.equal(run('spriteReady("breath")'),true);
+ run('reset(0);christmasEnabled=true;startWave();enemies=[];useSkill("dragon");advanceDragon(.9)');
+ recCalls.length=0;run('drawDragonBreath(.9)');
+ assert.ok(recCalls.filter(c=>c[0]==='drawImage').length===2,'burst draws breath.png twice (main + core): '+recCalls.filter(c=>c[0]==='drawImage').length);
+ assert.ok(recCalls.some(c=>c[0]==='gco'&&c[1]==='screen')&&recCalls.some(c=>c[0]==='gco'&&c[1]==='lighter'),'screen main + lighter core blending');
+ assert.ok(recCalls.some(c=>c[0]==='scale'&&c[1]===-1),'core layer mirrored scale(-1,1)');
+ recCalls.length=0;run('drawDragonBreath(.3);drawDragonBreath(1.6);drawDragonBreath(2.8);drawDragonBreath(4.0)');
+ assert.equal(recCalls.filter(c=>c[0]==='drawImage').length,0,'no breath drawn between bursts or during charge');
+ recCalls.length=0;run('drawDragonBreath(.75)');
+ assert.equal(recCalls.filter(c=>c[0]==='drawImage').length,0,'charge window shows only the condensing chill glow, no flame');
+ assert.ok(recCalls.length>0,'charge glow still draws');
+ run('delete SPRITES.breath');run('ctx=canvas.getContext("2d")');
+ console.log('PASS v25-5: breath.png burst renderer — 2 layers at eruption (screen main + mirrored lighter core), silent between bursts, chill glow only during the 0.2s charge');
+ console.log('PASS v25: tower aim flip, luminous arrow, calm walk + Rudolph glide, breath.png bursts, v=25 cache');
 }
