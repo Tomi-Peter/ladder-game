@@ -41,7 +41,7 @@ button:focus-visible{outline:3px solid #ffcf71;outline-offset:2px}
 .statusline .notice{flex:1;min-width:0;font-size:10.5px;font-weight:700;text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#dfeee4}
 
 /* ── Contextual upgrade strip (only while a tower/castle is selected) ── */
-.upgrade{display:none;flex:0 0 auto;align-items:center;gap:6px;margin:0 0 4px;padding:5px 6px;border:1px solid #e1c0808c;border-radius:10px;background:#173941}
+.upgrade{position:absolute;inset:0;z-index:5;display:none;align-items:center;gap:6px;padding:7px;border:1px solid #e1c0808c;border-radius:10px;background:#173941;box-shadow:0 8px 22px #04141fc4}
 .upgrade .desc{flex:1;min-width:0;font-size:12.5px;font-weight:850;line-height:1.25;letter-spacing:-.3px;overflow:hidden}
 .upgrade .desc small{display:block;color:#9dc5c5;font-size:10px;font-weight:500;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .mini{border-radius:8px;background:#3d6866;padding:8px 9px;font-weight:800;font-size:12px;white-space:nowrap}
@@ -70,7 +70,8 @@ button:focus-visible{outline:3px solid #ffcf71;outline-offset:2px}
 .combat-toolbar button:not(:disabled):active{transform:translateY(1px);filter:brightness(1.12)}
 
 /* ── Permanent bottom tower bar ─────────────────── */
-.controls{flex:0 0 auto;padding:0 0 3px}
+.controls{position:relative;flex:0 0 auto;padding:0 0 3px}
+.controls[data-mode=castle] .towerbar,.controls[data-mode=upgrade] .towerbar{visibility:hidden}
 .towerbar{background:#103541;border:1px solid #739c9766;border-radius:12px;padding:4px 5px 5px}
 .towerbar-head{display:flex;align-items:center;gap:6px;height:17px;padding:0 2px 2px}
 .towerbar-head #buildHeading{font-size:11px;font-weight:850;color:#f5df9f;letter-spacing:-.2px;white-space:nowrap}
@@ -182,7 +183,7 @@ button:focus-visible{outline:3px solid #ffcf71;outline-offset:2px}
 
 /* ── Landscape: wide battlefield left, control rail right ── */
 @media (orientation:landscape) and (max-height:600px){
- .app{max-width:none;display:grid;grid-template-columns:minmax(0,1fr) clamp(224px,30vw,320px);grid-template-rows:auto auto auto auto minmax(0,1fr);grid-template-areas:"board hud" "board status" "board upgrade" "board combat" "board dock";gap:3px 6px;padding:3px max(6px,env(safe-area-inset-right)) max(3px,env(safe-area-inset-bottom)) max(6px,env(safe-area-inset-left))}
+ .app{max-width:none;display:grid;grid-template-columns:minmax(0,1fr) clamp(224px,30vw,320px);grid-template-rows:auto auto auto minmax(0,1fr);grid-template-areas:"board hud" "board status" "board combat" "board dock";gap:3px 6px;padding:3px max(6px,env(safe-area-inset-right)) max(3px,env(safe-area-inset-bottom)) max(6px,env(safe-area-inset-left))}
  .hud{grid-area:hud;grid-template-columns:1.18fr .8fr .84fr .84fr 28px;gap:3px;padding:0}
  .hud-cell{padding:1px 2px;border-radius:6px;min-height:26px}
  .hud-label{font-size:8.5px}
@@ -194,7 +195,7 @@ button:focus-visible{outline:3px solid #ffcf71;outline-offset:2px}
  .statusline{grid-area:status;margin:0;height:100%;min-height:0;align-self:stretch;gap:3px;flex-basis:auto;overflow:hidden}
  .statusline .maptag{font-size:9px;padding:2px 4px;letter-spacing:-.4px}
  .statusline .notice{font-size:9px;line-height:1.2}
- .upgrade{grid-area:upgrade;margin:0;padding:4px 6px;gap:4px}
+ .upgrade{margin:0;padding:4px 6px;gap:4px}
  .upgrade .desc{font-size:11.5px;line-height:1.2}
  .upgrade .desc small{font-size:9px;line-height:1.25}
  .upgrade .mini{min-height:30px;height:30px;font-size:11px;padding:3px 6px}
@@ -233,7 +234,7 @@ button:focus-visible{outline:3px solid #ffcf71;outline-offset:2px}
  .stage-card{max-width:560px}
 }
 @media (orientation:landscape) and (max-height:280px){
- .app{grid-template-rows:auto auto auto auto minmax(0,1fr);gap:2px 5px;padding-top:2px;padding-bottom:2px}
+ .app{grid-template-rows:auto auto auto minmax(0,1fr);gap:2px 5px;padding-top:2px;padding-bottom:2px}
  .hud-label{display:none}
  .hud-cell{min-height:22px}.hud-cell b,.hud-cell .heart{font-size:12px}
  .menu-btn{min-height:22px;font-size:13px}
@@ -265,7 +266,6 @@ button:focus-visible{outline:3px solid #ffcf71;outline-offset:2px}
 </header>
 <section class="game-area"><canvas id="board" width="848" height="1312" aria-label="육각형 타일 전장. 빈 타일을 누른 뒤 건설할 타워를 선택하세요."></canvas><div class="bossbar" id="bossbar">고대 수호자<i id="bossFill"></i></div></section>
 <div class="statusline"><div class="maptag" id="region">01 · 녹빛 협곡</div><div class="notice" id="notice" role="status">빈 타일을 눌러 타워를 건설하세요</div></div>
-<section class="upgrade" id="upgrade"><div class="desc" id="towerDetail"></div><button class="mini up" id="upgradeBtn">강화</button><button class="mini" id="closeUpgrade" aria-label="선택 해제">×</button></section>
 <section class="combat-toolbar" id="combatToolbar" aria-label="전투 조작">
 <button class="wave" id="nextWave">전투 시작</button><button class="speed" id="speed" aria-label="진행 속도"><b id="speedValue">1×</b><small>배속</small></button>
 <button class="skill" id="heal"><i class="skill-symbol" aria-hidden="true">✚</i>수리<span class="skill-count">1</span></button>
@@ -278,6 +278,7 @@ button:focus-visible{outline:3px solid #ffcf71;outline-offset:2px}
 <div class="towerbar-head"><b id="buildHeading">타워</b><span class="tower-count">설치 <b id="towerCount">0기</b></span><button class="mini dismiss" id="cancelBuild" aria-label="건설 취소">×</button></div>
 <div class="shop"><button class="towerbtn" data-tower="arrow"><span class="glyph" style="color:#f2ce80"><canvas class="weapon-preview" id="preview-arrow" width="180" height="180" aria-hidden="true"></canvas></span><span><b>수정 궁수</b><small>45 G</small><em>빠른 단일</em></span></button><button class="towerbtn" data-tower="cannon"><span class="glyph" style="color:#ffab75"><canvas class="weapon-preview" id="preview-cannon" width="180" height="180" aria-hidden="true"></canvas></span><span><b>화염 포탑</b><small>75 G</small><em>범위 폭발</em></span></button><button class="towerbtn" data-tower="frost"><span class="glyph" style="color:#94ddf7"><canvas class="weapon-preview" id="preview-frost" width="180" height="180" aria-hidden="true"></canvas></span><span><b>서리 첨탑</b><small>65 G</small><em>감속 51%</em></span></button><button class="towerbtn" data-tower="sniper"><span class="glyph" style="color:#d7a8ff"><canvas class="weapon-preview" id="preview-sniper" width="180" height="180" aria-hidden="true"></canvas></span><span><b>룬 저격탑</b><small>100 G</small><em>장거리</em></span></button></div>
 </div>
+<section class="upgrade" id="upgrade"><div class="desc" id="towerDetail"></div><button class="mini up" id="upgradeBtn">강화</button><button class="mini" id="closeUpgrade" aria-label="선택 해제">×</button></section>
 </section>
 <div class="overlay" id="result" role="dialog" aria-modal="true" aria-labelledby="resultTitle"><div class="modal result-card" id="resultCard">
 <div class="result-stage" id="resultStage">1단계 · 녹빛 협곡</div>

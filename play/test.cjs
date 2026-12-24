@@ -95,3 +95,27 @@ run('$("menuToggle").onclick()');assert.equal(run('$("menuPop").hidden'),true);
 run('$("menuToggle").onclick()');run('$("help").onclick()');assert.equal(run('$("menuPop").hidden'),true);assert.equal(run('$("helpOverlay").style.display'),'flex');run('$("closeHelp").onclick()');
 run('$("soundToggle").onclick()');assert.equal(run('soundOn'),false);run('$("soundToggle").onclick()');assert.equal(run('soundOn'),true);
 console.log('PASS: collapsed HUD menu opens/closes and holds sound, music and help toggles');
+
+// Upgrade strip must be an absolute overlay over the bottom controls so the map never resizes when it opens.
+{
+ const html=fs.readFileSync('index.html','utf8');
+ const controlsStart=html.indexOf('<section class="controls" id="controls"');
+ const upgradeStart=html.indexOf('<section class="upgrade" id="upgrade"');
+ const upgradeEnd=html.indexOf('</section>',upgradeStart);
+ const controlsEnd=html.indexOf('</section>',upgradeEnd+1);
+ assert.ok(controlsStart>=0&&upgradeStart>controlsStart&&upgradeEnd<controlsEnd,'upgrade strip must live inside the bottom controls panel');
+ assert.ok(/\.upgrade\{[^}]*position:absolute[^}]*inset:0/.test(html),'upgrade strip must be an absolute overlay');
+ assert.ok(/\.controls\{[^}]*position:relative/.test(html),'controls panel must anchor the overlay');
+ assert.ok(!/grid-template-areas:"[^"]*upgrade/.test(html),'landscape grid must not reserve a row for the upgrade strip');
+ for(const landscape of [false,true]){
+  run(`setLandscape(${landscape});reset(0);selectCastle()`);
+  assert.equal(run('$("controls").dataset.mode'),'castle');assert.equal(run('$("upgrade").style.display'),'flex');
+  assert.equal(run('$("buildPanel").style.display')==='none',false);
+  run('$("closeUpgrade").onclick()');assert.equal(run('$("upgrade").style.display'),'none');
+  run('reset(0);gold=1000;build(tiles.find(t=>!t.road&&!t.deco),"arrow");selectTile(towers[0].tile)');
+  assert.equal(run('$("controls").dataset.mode'),'upgrade');assert.equal(run('$("upgrade").style.display'),'flex');
+  run('$("upgradeBtn").onclick()');assert.equal(run('towers[0].level'),2);
+  run('$("closeUpgrade").onclick()');assert.equal(run('$("upgrade").style.display'),'none');
+ }
+ console.log('PASS: upgrade strip is an absolute overlay inside the bottom controls (no map layout row in either orientation)');
+}
