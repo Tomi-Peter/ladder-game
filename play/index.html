@@ -7,12 +7,12 @@
 <meta property="og:title" content="룬의 성채">
 <meta property="og:description" content="타워를 세우고 산타·루돌프·얼음 드래곤과 함께 12번의 공격을 막아내세요! 내 점수 기록에 도전해 보세요.">
 <meta property="og:url" content="https://tomi-peter.github.io/ladder-game/play/">
-<meta property="og:image" content="https://tomi-peter.github.io/ladder-game/play/og-preview.png?v=23">
+<meta property="og:image" content="https://tomi-peter.github.io/ladder-game/play/og-preview.png?v=24">
 <meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="룬의 성채">
 <meta name="twitter:description" content="타워를 세우고 산타·루돌프·얼음 드래곤과 함께 12번의 공격을 막아내세요! 내 점수 기록에 도전해 보세요.">
-<meta name="twitter:image" content="https://tomi-peter.github.io/ladder-game/play/og-preview.png?v=23">
+<meta name="twitter:image" content="https://tomi-peter.github.io/ladder-game/play/og-preview.png?v=24">
 <style>
 *{box-sizing:border-box}
 @property --fill{syntax:'<number>';inherits:true;initial-value:0}
@@ -56,6 +56,8 @@ button:focus-visible{outline:3px solid #ffcf71;outline-offset:2px}
 .game-area canvas{position:absolute;inset:0;display:block;width:100%;height:100%;min-height:0;object-fit:contain;touch-action:none}
 .bossbar{position:absolute;top:4px;left:22%;right:22%;background:#112c38ed;border:1px solid #7fbbaf66;padding:5px 9px;border-radius:10px;text-align:center;font-weight:800;font-size:11px;display:none;pointer-events:none;z-index:3}
 .bossbar i{display:block;margin-top:4px;height:6px;background:#ffb38c;border-radius:5px}
+.bossbar[data-variant="1"]{border-color:#8fe6ff80}.bossbar[data-variant="1"] i{background:#8fe6ff}
+.bossbar[data-variant="2"]{border-color:#c98cff80}.bossbar[data-variant="2"] i{background:#c98cff}
 .statusline{position:relative;display:block;flex:0 0 21px;min-width:0;min-height:21px;height:21px;margin:1px 0;text-align:center;overflow:hidden}
 .statusline .maptag{position:absolute;left:4px;top:50%;transform:translateY(-50%);z-index:2;font-size:10px;font-weight:850;letter-spacing:-.3px;padding:1px 5px;border-radius:5px;line-height:1.15;background:#122b35e8;border:1px solid #a9cac88a;color:#ffffff;white-space:nowrap;text-shadow:0 1px 1px #04141a}
 .statusline .challenge{position:absolute;right:4px;top:50%;transform:translateY(-50%);z-index:2;max-width:46%;font-size:10.5px;font-weight:850;letter-spacing:-.25px;padding:1px 6px;border-radius:5px;line-height:1.15;background:#463410ee;border:1px solid #f6d488d1;color:#ffe9a6;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -336,7 +338,7 @@ button:focus-visible{outline:3px solid #ffcf71;outline-offset:2px}
 <button class="menu-btn" id="menuToggle" aria-label="메뉴" aria-expanded="false">⋯</button>
 <nav class="menu-pop" id="menuPop" hidden aria-label="게임 메뉴"><button class="menu-item audio-btn" id="soundToggle" aria-pressed="true" title="효과음"><span class="menu-ico">🔊</span>효과음</button><button class="menu-item audio-btn" id="musicToggle" aria-pressed="true" title="배경음악"><span class="menu-ico">♪</span>배경음악</button><button class="menu-item" id="help"><span class="menu-ico">?</span>게임 방법</button></nav>
 </header>
-<section class="game-area"><canvas id="board" width="848" height="1312" aria-label="육각형 타일 전장. 빈 타일을 누른 뒤 건설할 타워를 선택하세요."></canvas><div class="bossbar" id="bossbar">BOSS · JAEYEONG84<i id="bossFill"></i></div></section>
+<section class="game-area"><canvas id="board" width="848" height="1312" aria-label="육각형 타일 전장. 빈 타일을 누른 뒤 건설할 타워를 선택하세요."></canvas><div class="bossbar" id="bossbar" data-variant="0"><span id="bossName">BOSS · JAEYEONG84</span><i id="bossFill"></i></div></section>
 <div class="statusline"><div class="maptag" id="region">01 · 녹빛 협곡</div><div class="challenge" id="challengeTag" hidden></div><div class="notice" id="notice" role="status">빈 타일을 눌러 타워를 건설하세요</div></div>
 <section class="combat-toolbar" id="combatToolbar" data-mode="ready" aria-label="전투 조작">
 <div class="combat-scroll" id="combatScroll">
@@ -371,4 +373,4 @@ button:focus-visible{outline:3px solid #ffcf71;outline-offset:2px}
 <button class="stage-choice" id="stage4"><span class="stage-swatch desert"></span><span><b>5단계 · 태양의 유적</b><small>사막과 고대 석조 유적</small></span><span>›</span></button></div><button id="closeStagePicker" class="modalbtn secondary">돌아가기</button></div></div>
 <div class="overlay" id="helpOverlay"><div class="modal"><h1>성채를 지켜라</h1><p>5개의 전장에서 각 12웨이브를 막아 성채를 지키세요.</p><ol class="help-list"><li>길이 아닌 빈 육각 타일을 누르고 하단 타워 바에서 건설할 타워를 선택하세요. 바위(35G)와 숲(25G) 타일은 누르면 열리는 하단 창에서 골드를 내고 제거하면 바로 건설할 수 있습니다.</li><li>건설된 타워나 성채를 누르면 강화 창이 열립니다. 성채 강화는 최대 내구도를 늘리고 내구도를 일부 회복합니다. 타워는 제거할 수 없습니다.</li><li>첫 전투만 시작하면 이후 웨이브는 3초 준비 시간 뒤 자동 진행됩니다. 적을 처치하면 골드를 얻습니다.</li><li>맵 아래 전투 바에서 배속을 바꾸고, 위험할 때 충격파·시간 정지·얼음 드래곤을 한 번씩 사용하세요. 얼음 드래곤은 계절과 관계없이 언제나 출격하며, 지나가며 얼음 브레스로 적을 광역 냉기 공격하고 51% 둔화시킵니다. 건설·강화 중에도 사용할 수 있습니다. 성채를 강화하면 내구도도 회복됩니다. 크리스마스 기간에는 산타 폭격과 루돌프 쌍검기를 추가로 각각 한 번씩 쓸 수 있습니다.</li><li>4·8·12웨이브에는 강력한 보스가 나타납니다. 룬 저격탑은 일반 타워보다 먼 적까지 공격합니다.</li></ol><button id="closeHelp" class="modalbtn">전투로 돌아가기</button><button id="restart" class="modalbtn secondary">현재 전장 다시 시작</button></div></div>
 </main>
-<audio id="bgmAudio" src="audio/bgm.mp3" preload="none" loop></audio><script src="game.js?v=23"></script></body></html>
+<audio id="bgmAudio" src="audio/bgm.mp3" preload="none" loop></audio><script src="game.js?v=24"></script></body></html>
