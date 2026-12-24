@@ -75,7 +75,7 @@ assert.equal(run('isChristmas(new Date(2026,11,23))'),false);assert.equal(run('i
  assert.ok(tb.includes('id="combatScroll"')||html.indexOf('id="combatScroll"')>html.indexOf('id="combatToolbar"'));
  assert.ok(/\.combat-toolbar\[data-mode=ready\][^{]*\{[^}]*display:none/.test(html)||/\[data-mode=ready\][^{]*\.skill\{display:none/.test(html),'ready state must hide speed/skill buttons');
  assert.ok(/\[data-mode=combat\][^{]*\.wave\{display:none/.test(html),'combat state must hide the wave button');
- assert.ok(html.includes('game.js?v=27'),'cache version must be v=27');
+ assert.ok(html.includes('game.js?v=28'),'cache version must be v=27');
  // HUD: compact group (성채·골드·공격) + larger score box + menu right
  assert.ok(/<div class="hud-group"[^>]*>[\s\S]*?id="castleSelect"[\s\S]*?id="gold"[\s\S]*?id="wave"[\s\S]*?<\/div>\s*<div class="hud-cell score-cell"/.test(html),'HUD must group 성채·골드·공격 and separate score box');
  assert.ok(html.indexOf('id="scoreBox"')<html.indexOf('id="menuToggle"'));
@@ -672,12 +672,12 @@ console.log('PASS: collapsed HUD menu opens/closes and holds sound, music and he
 // --- v22: 12-sprite 3D atlas (browser-only preload + canvas fallback), 3D enemies/castle/towers/heroes, zigzag ice dragon ---
 {
  const html=fs.readFileSync('index.html','utf8'),js=fs.readFileSync('game.js','utf8');
- const paths=['grunt','runner','tank','boss','boss-golem','boss-lich','castle','dragon','breath','santa','rudolph','tower-arrow','tower-cannon','tower-frost','tower-sniper','trees','rock','gate','grunt-b','runner-b','tank-b','boss-b','boss-golem-b','boss-lich-b','rudolph-b',...['grunt','runner','tank','boss-golem','boss-lich','rudolph'].flatMap(k=>[0,1,2,3].map(i=>k+'-f'+i))];
+ const paths=['grunt','runner','tank','boss','boss-golem','boss-lich','castle','dragon','breath','santa','rudolph','tower-arrow','tower-cannon','tower-frost','tower-sniper','trees','rock','gate','grunt-b','runner-b','tank-b','boss-b','boss-golem-b','boss-lich-b','rudolph-b','slash',...['grunt','runner','tank','boss-golem','boss-lich','rudolph'].flatMap(k=>[0,1,2,3].map(i=>k+'-f'+i))];
  const fileOf=k=>k==='tower-arrow'?'tower-archer':k;
  const table=run('SPRITE_PATHS');
- assert.deepEqual(Object.keys(table).sort(),paths.slice().sort(),'SPRITE_PATHS must list exactly the 49 v27 sprites (18 + 7 frame-B + 24 frame-F walk sprites)');
+ assert.deepEqual(Object.keys(table).sort(),paths.slice().sort(),'SPRITE_PATHS must list exactly the 50 v28 sprites (18 + 7 frame-B + 24 frame-F walk sprites + slash)');
  for(const k of paths){assert.equal(table[k],`./sprites/${fileOf(k)}.png`);assert.ok(fs.existsSync(`sprites/${fileOf(k)}.png`),`missing sprite file sprites/${fileOf(k)}.png`);assert.ok(fs.statSync(`sprites/${fileOf(k)}.png`).size>20000,`sprite ${fileOf(k)}.png too small`)}
- assert.equal(run('SPRITE_VERSION'),27);assert.equal(run('SPRITE_QUERY'),'?v=27');
+ assert.equal(run('SPRITE_VERSION'),28);assert.equal(run('SPRITE_QUERY'),'?v=28');
  assert.equal(run('typeof preloadSprites'),'function');assert.equal(run('typeof spriteReady'),'function');assert.equal(run('typeof drawGroundSprite'),'function');assert.equal(run('typeof spriteTint'),'function');
  assert.equal(run('spriteReady("grunt")'),false,'Node fallback: no image loaded → canvas art');
  assert.equal(run('drawGroundSprite("grunt",10,10,50)'),false,'drawGroundSprite is a safe no-op without an image');
@@ -696,7 +696,7 @@ console.log('PASS: collapsed HUD menu opens/closes and holds sound, music and he
  assert.ok(drb.includes("spriteReady('rudolph')")&&drb.includes('RUDOLPH_SPRITE_H'),'drawRudolphBiped uses the 3D Rudolph sprite');
  assert.ok(dd.includes("spriteReady('dragon')")&&dd.includes('ctx.drawImage(img'),'drawDragon uses the 3D dragon sprite');
  // enemies: ground shadow, bounce, sway, flip along dx, boss never flipped, frost tint, hit flash, HP bar/name tag kept
- assert.ok(de.includes('const fl=!boss&&face<0')&&de.includes('rotate:walk.tilt')&&de.includes('sx:walk.sx,sy:walk.sy')&&de.includes('enemyWalk(e)'),'v24 per-type walk cycle + dx-based flip, boss never flipped');
+ assert.ok(de.includes("const fl=sprKey!=='boss'&&face<0")&&de.includes('rotate:walk.tilt')&&de.includes('sx:walk.sx,sy:walk.sy')&&de.includes('enemyWalk(e)'),'v24 per-type walk cycle + dx-based flip, only JAEYEONG84 boss never flipped');
  assert.ok(de.includes("tint:'ice'")&&de.includes("tint:'flash'"),'frost tint and white hit flash preserved on sprites');
  assert.ok(de.includes('fitText(BOSS_TAGS[vi]')&&de.includes('BOSS_STYLES[vi]')&&js.includes("'#ffd166'"),'boss rotating name tags + per-variant aura kept');
  const eh=run('SPRITE_ENEMY_H');assert.ok(eh.boss>eh.tank&&eh.tank>eh.grunt&&eh.grunt>eh.runner,'enemy scale: boss > tank > grunt > runner');
@@ -726,9 +726,9 @@ console.log('PASS: collapsed HUD menu opens/closes and holds sound, music and he
  const html=fs.readFileSync('index.html','utf8');
  const dt=run('drawTrees.toString()'),dr=run('drawRock.toString()'),dg=run('drawEntry.toString()'),dd=run('drawDragon.toString()');
  // 15 sprites registered: 12 + trees/rock/gate, files present
- const table=run('SPRITE_PATHS');assert.equal(Object.keys(table).length,49,'49 sprites in SPRITE_PATHS');
+ const table=run('SPRITE_PATHS');assert.equal(Object.keys(table).length,50,'50 sprites in SPRITE_PATHS (incl. slash)');
  for(const k of ['trees','rock','gate','boss-golem','boss-lich','breath']){assert.equal(table[k],`./sprites/${k}.png`);assert.ok(fs.existsSync(`sprites/${k}.png`)&&fs.statSync(`sprites/${k}.png`).size>50000,`sprite ${k}.png missing/too small`)}
- assert.equal(run('SPRITE_VERSION'),27);assert.equal(run('SPRITE_QUERY'),'?v=27');
+ assert.equal(run('SPRITE_VERSION'),28);assert.equal(run('SPRITE_QUERY'),'?v=28');
  // trees: 3D sprite + soft elliptical shadow, biome canvas fallback kept
  assert.ok(dt.includes("spriteReady('trees')")&&dt.includes("drawGroundSprite('trees'")&&dt.includes('ellipse('),'drawTrees: 3D pine forest + soft elliptical shadow');
  assert.ok(dt.includes('drawPine(')&&dt.includes("b==='desert'")&&dt.includes("b==='ice'")&&dt.includes("b==='lava'"),'drawTrees keeps per-biome canvas fallback');
@@ -840,7 +840,7 @@ console.log('PASS: collapsed HUD menu opens/closes and holds sound, music and he
  run('reset(0);wave=7;startWave()');assert.ok(run('spawnQueue.includes("boss")')&&run('notice').includes('서리 거인'),'wave 8 announces 서리 거인');
  run('reset(0);wave=11;startWave()');assert.ok(run('notice').includes('어둠의 군주'),'wave 12 announces 어둠의 군주');
  const eh=run('SPRITE_ENEMY_H');assert.ok(eh['boss-golem']>=100&&eh['boss-lich']>=100,'new boss sprite heights');
- assert.ok(run('drawEnemy.toString()').includes('const fl=!boss&&face<0'),'bosses never horizontally flipped');
+ assert.ok(run('drawEnemy.toString()').includes("const fl=sprKey!=='boss'&&face<0"),'only JAEYEONG84 boss never horizontally flipped (golem/lich flip by travel direction)');
  run('reset(0);wave=4;makeEnemy("boss");wave=8;makeEnemy("boss");wave=12;makeEnemy("boss");enemies.forEach(e=>{e.walk=10});draw();enemies.forEach(e=>{e.hit=.1;e.slow=1});draw();sync()');
  assert.equal(run('enemies.length'),3);
  assert.ok(run('BOSS_STYLES.map(s=>s.length).join(",")')==='6,6,6','three distinct aura/tag/bar styles');
@@ -962,9 +962,9 @@ console.log('PASS: collapsed HUD menu opens/closes and holds sound, music and he
 // --- v25: 3D tower aim flip, big luminous arrow, tamed walk cycles, Rudolph glide, breath.png burst VFX, cache v=25 ---
 {
  const html=fs.readFileSync('index.html','utf8'),js=fs.readFileSync('game.js','utf8');
- assert.ok(html.includes('game.js?v=27'),'index.html loads game.js?v=27');
- assert.equal(run('SPRITE_VERSION'),27);assert.equal(run('SPRITE_QUERY'),'?v=27');
- assert.equal(run('SPRITE_PATHS.breath'),'./sprites/breath.png');assert.equal(Object.keys(run('SPRITE_PATHS')).length,49,'49 sprites incl. breath.png + 7 frame-B + 24 frame-F walk sprites');
+ assert.ok(html.includes('game.js?v=28'),'index.html loads game.js?v=28');
+ assert.equal(run('SPRITE_VERSION'),28);assert.equal(run('SPRITE_QUERY'),'?v=28');
+ assert.equal(run('SPRITE_PATHS.breath'),'./sprites/breath.png');assert.equal(Object.keys(run('SPRITE_PATHS')).length,50,'50 sprites incl. breath.png + 7 frame-B + 24 frame-F walk sprites + slash');
  assert.ok(fs.existsSync('sprites/breath.png')&&fs.statSync('sprites/breath.png').size>20000,'breath.png present');
 
  // 1) upgrade button right padding
@@ -1062,10 +1062,10 @@ console.log('PASS: collapsed HUD menu opens/closes and holds sound, music and he
 // --- v26: 7 frame-B walk sprites, boss-kill slow-mo zoom finisher, on-screen 3rd dragon burst (version bumped to v27 in v27) ---
 {
  const html=fs.readFileSync('index.html','utf8'),js=fs.readFileSync('game.js','utf8');
- assert.ok(html.includes('game.js?v=27'),'index.html loads game.js?v=27');
- assert.equal(run('SPRITE_VERSION'),27);assert.equal(run('SPRITE_QUERY'),'?v=27');
+ assert.ok(html.includes('game.js?v=28'),'index.html loads game.js?v=28');
+ assert.equal(run('SPRITE_VERSION'),28);assert.equal(run('SPRITE_QUERY'),'?v=28');
  const table=run('SPRITE_PATHS');
- assert.equal(Object.keys(table).length,49,'49 sprites in SPRITE_PATHS (18 + 7 frame-B + 24 frame-F)');
+ assert.equal(Object.keys(table).length,50,'50 sprites in SPRITE_PATHS (18 + 7 frame-B + 24 frame-F + slash)');
  const bKeys=['grunt-b','runner-b','tank-b','boss-b','boss-golem-b','boss-lich-b','rudolph-b'];
  for(const k of bKeys){assert.equal(table[k],`./sprites/${k}.png`);assert.ok(fs.existsSync(`sprites/${k}.png`),`missing sprites/${k}.png`);assert.ok(fs.statSync(`sprites/${k}.png`).size>20000,`sprites/${k}.png too small`)}
 
@@ -1127,52 +1127,63 @@ console.log('PASS: collapsed HUD menu opens/closes and holds sound, music and he
  assert.ok(by.every(y=>y>0&&y<run('H')),'all 3 dragon bursts erupt on-screen: '+JSON.stringify(by));
  assert.ok(run('dragonBreathPhase(DRAGON_PULSES[2]).u===0&&!dragonBreathPhase(DRAGON_PULSES[2]).charge'),'third burst starts cleanly at 2.65s');
 
- // 3) boss-kill cinematic slow-motion + zoom-in finisher
- assert.equal(run('BOSS_KILL_DUR'),1.1);assert.equal(run('BOSS_KILL_SLOW'),.22);assert.equal(run('BOSS_KILL_ZOOM'),1.45);
+ // 3) v28 boss-kill finisher → comic/arcade centre KO (camera fixed at zoom 1.0, no zoom-in)
+ assert.equal(run('BOSS_KILL_DUR'),1.25);assert.equal(run('BOSS_KILL_SLOW'),.22);assert.equal(run('BOSS_KILL_ZOOM'),1.0);
  assert.equal(run('bossKillTimeScale(0)'),1);
  assert.equal(run('bossKillTimeScale(.01)'),.22);assert.equal(run('bossKillTimeScale(.55)'),.22);assert.equal(run('bossKillTimeScale(.85)'),.22);
  assert.ok(run('bossKillTimeScale(1.0)>.22&&bossKillTimeScale(1.0)<1'),'time scale eases back to 1.0× near the end');
- assert.ok(run('bossKillTimeScale(1.05)>bossKillTimeScale(1.0)'),'time scale keeps recovering toward 1.0×');
- assert.equal(run('bossKillTimeScale(1.1)'),1);
- assert.equal(run('bossKillTimeScale(0)'),1,'t=0 is the un-scaled pre-kill frame');assert.ok(run('(()=>{let prev=0;for(let t=.0001;t<=1.1;t+=.005){const v=bossKillTimeScale(t);if(v<prev-1e-9)return false;prev=v}return true})()'),'slow motion snaps to 0.22× then only recovers (never dips)');
- assert.equal(run('bossKillZoom(0)'),1);
- assert.ok(Math.abs(run('bossKillZoom(.3)')-1.45)<1e-9);assert.equal(run('bossKillZoom(.55)'),1.45);
- assert.ok(Math.abs(run('bossKillZoom(1.1)')-1)<1e-9);
- assert.ok(run('(()=>{const a=bossKillZoom(.04),b=bossKillZoom(.12),c=bossKillZoom(.22);return b-a>c-b})()'),'zoom-in is ease-out (fast then settling)');
- assert.ok(run('(()=>{const a=bossKillZoom(.8),b=bossKillZoom(.9),c=bossKillZoom(1.0),d=bossKillZoom(1.1);return a>b&&b>c&&c>d&&(a-b)<(b-c)&&(b-c)<(c-d)})()'),'zoom-out return is ease-in');
+ assert.equal(run('bossKillTimeScale(1.25)'),1);
+ assert.equal(run('bossKillTimeScale(0)'),1,'t=0 is the un-scaled pre-kill frame');assert.ok(run('(()=>{let prev=0;for(let t=.0001;t<=1.25;t+=.005){const v=bossKillTimeScale(t);if(v<prev-1e-9)return false;prev=v}return true})()'),'slow motion snaps to 0.22× then only recovers (never dips)');
+ assert.ok(run('(()=>{for(let t=0;t<=1.3;t+=.02){if(bossKillZoom(t)!==1)return false}return true})()'),'v28: camera zoom removed — bossKillZoom(t) is 1.0 for every t');
+ assert.equal(run('typeof bossKoPose'),'function');assert.equal(run('typeof drawBossKo'),'function');
+ // pose phases: 0~0.38s parabolic arc to screen centre (W/2, H*0.44) spinning; 0.38~0.85s centre bounce; 0.85~1.25s fly-off upper-right shrinking
+ const poseAt=t=>run(`bossKoPose({x:200,y:320,variant:0},${t})`);
+ const p0=poseAt(0),pMid=poseAt(.19),pArc=poseAt(.379),pKo=poseAt(.45),pBounce=poseAt(.6),pFly0=poseAt(.851),pFly=poseAt(1.05),pFlyEnd=poseAt(1.24);
+ assert.ok(p0.x===200&&Math.abs(p0.y-290)<1e-9,'KO launches from the fallen boss position (x, y-30)');
+ assert.ok(Math.abs(pArc.x-run('W/2'))<1&&Math.abs(pArc.y-run('H*0.44'))<6,'launch arc lands on the screen centre (W/2, H*0.44)');
+ assert.ok(pMid.y<p0.y-30,'launch follows a parabolic arc (rises above the straight line)');
+ assert.ok(pMid.rot>0&&pArc.rot>3,'boss spins while being tossed to the centre');
+ assert.ok(pKo.phase===1&&pKo.x===run('W/2')&&pKo.y<=run('H*0.44')&&pBounce.y<=run('H*0.44'),'centre bounce stays at (W/2, H*0.44)');
+ assert.ok(pFly0.phase===2&&pFly.x>run('W/2')&&pFly.y<run('H*0.44'),'fly-off heads off toward the upper-right');
+ assert.ok(pFlyEnd.x>pFly.x&&pFlyEnd.y<pFly.y&&pFlyEnd.scale<pFly.scale&&pFlyEnd.scale<.5,'fly-off shrinks & spins away off-screen');
+ assert.ok(pFly.rot>pBounce.rot,'fly-off keeps spinning');
  for(let vi=0;vi<3;vi++){
   run(`reset(0);phase='combat';active=true;spawnQueue=[];wave=${4*(vi+1)};makeEnemy('boss');{const b=enemies[0];b.bossVariant=${vi};b.hp=10;b.maxHP=1000;b.x=200;b.y=320;globalThis.__b=b;}globalThis.__g0=gold;globalThis.__s0=score;damage(__b,50);`);
   assert.equal(run('enemies[0].alive'),false);
-  assert.ok(run('bossKillFx!==null&&bossKillFx.t===0&&bossKillFx.x===200&&bossKillFx.y===320'),'boss kill starts the cinematic at the boss coordinate');
+  assert.ok(run('bossKillFx!==null&&bossKillFx.t===0&&bossKillFx.x===200&&bossKillFx.y===320'),'boss kill starts the KO finisher at the boss coordinate');
   assert.equal(run('bossKillFx.variant'),vi);
   assert.equal(run('bossKillFx.color'),run(`BOSS_STYLES[${vi}][2]`));
   assert.ok(run('gold>__g0&&score>__s0'),'boss reward and score still granted');
   assert.ok(run("fx.filter(f=>f.kind==='bossShard').length>=20"),'boss light shards burst');
   assert.ok(run("fx.some(f=>f.kind==='bossRing')&&fx.some(f=>f.kind==='bossFlash')"),'flash + ring burst');
   assert.ok(run(`fx.filter(f=>f.kind==='bossShard').every(f=>[BOSS_STYLES[${vi}][1],BOSS_STYLES[${vi}][2],BOSS_STYLES[${vi}][3]].includes(f.color))`),'shards use the boss variant colours (gold / cyan / violet)');
+  run("for(const t of [.1,.25,.45,.7,.95,1.15]){bossKillFx.t=t;draw()}bossKillFx.t=.55;draw()");
  }
- const tbk=run('triggerBossKill.toString()');
+ const tbk=run('triggerBossKill.toString()'),dbo=run('drawBossKo.toString()');
  assert.ok(!/blood|gore|decap|slice|head|cut/i.test(tbk),'no blood/gore/decapitation in the boss finisher');
+ assert.ok(!/blood|gore|decap|slice|cut/i.test(dbo),'no blood/gore in the KO drawing');
  assert.ok(tbk.includes('shakeScreen(2.2,.2)'),'micro screen shake');
- // canvas camera: draw() applies the 1.45× zoom during the finisher and not after
+ assert.ok(dbo.includes("'⭐'")&&dbo.includes('KO!')&&dbo.includes("'✦'")&&dbo.includes("globalCompositeOperation='lighter'"),'comic ⭐ stars ×3 circling, KO! impact text, ✦ sparkles + boss-colour light shards');
+ assert.ok(dbo.includes('BOSS_KO_CX')&&dbo.includes('BOSS_KO_CY')&&dbo.includes('pose.rot')&&dbo.includes('pose.scale'),'centre-KO anchored on screen centre, rotates & shrinks');
+ // canvas camera: draw() never applies the old 1.45× zoom during the finisher
  run("reset(0);phase='combat';active=true;spawnQueue=[];wave=4;makeEnemy('boss');bossKillFx={t:.3,x:200,y:320,variant:0,color:BOSS_STYLES[0][2]}");
  recCalls.length=0;run('draw()');
- assert.ok(recCalls.some(c=>c[0]==='scale'&&Math.abs(c[1]-1.45)<1e-6&&Math.abs(c[2]-1.45)<1e-6),'draw() zooms the camera 1.45× during the finisher');
+ assert.ok(!recCalls.some(c=>c[0]==='scale'&&Math.abs(c[1]-1.45)<1e-6),'draw() has no 1.45× camera zoom during the KO (screen stays fixed)');
  run('bossKillFx={t:.3,x:200,y:320,variant:0,color:BOSS_STYLES[0][2]};drawFxCheck=1');
  recCalls.length=0;run("for(const f of [{kind:'bossFlash',x:200,y:320,lift:52,t:.1,max:.34,r:134,color:'#ffe08a'},{kind:'bossRing',x:200,y:320,lift:52,t:.2,max:.66,r:98,color:'#ffd166'},{kind:'bossShard',x:200,y:320,lift:52,ang:1,dist:46,size:5,rot:1,spin:1,t:.2,max:.7,color:'#ffe08a'}]){ctx.save();ctx.globalAlpha=.5;if(f.kind==='bossFlash')drawBossFlash(f,.3);else if(f.kind==='bossRing')drawBossRing(f,.3);else drawBossShard(f,.3);ctx.restore()}");
  assert.ok(recCalls.length>0,'boss finisher fx drawing runs cleanly');
  run('bossKillFx=null');recCalls.length=0;run('draw()');
- assert.ok(!recCalls.some(c=>c[0]==='scale'&&Math.abs(c[1]-1.45)<1e-6),'normal draw has no 1.45× zoom');
- // real-time advance (~1.1s) clears the finisher; reset() also clears it
+ assert.ok(!recCalls.some(c=>c[0]==='scale'&&Math.abs(c[1]-1.45)<1e-6),'normal draw has no 1.45× zoom either');
+ // real-time advance (~1.25s) clears the finisher; reset() also clears it
  run('bossKillFx={t:0,x:200,y:320,variant:0,color:BOSS_STYLES[0][2]}');
  run('advanceBossKill(.5)');assert.equal(run('bossKillFx.t'),.5);
- run('advanceBossKill(.4)');assert.ok(run('bossKillFx!==null'));
- run('advanceBossKill(.2)');assert.equal(run('bossKillFx'),null,'bossKillFx clears after ~1.1s real time');
+ run('advanceBossKill(.5)');assert.ok(run('bossKillFx!==null'));
+ run('advanceBossKill(.3)');assert.equal(run('bossKillFx'),null,'bossKillFx clears after ~1.25s real time');
  run('bossKillFx={t:0,x:200,y:320,variant:0,color:BOSS_STYLES[0][2]};reset(0)');assert.equal(run('bossKillFx'),null,'reset clears the finisher');
- assert.ok(js.includes('advanceBossKill(frame)')&&js.includes('bossKillTimeScale(bossKillFx.t)')&&js.includes('bossKillZoom(bossKillFx.t)'),'real-time loop drives slow motion and zoom');
+ assert.ok(js.includes('advanceBossKill(frame)')&&js.includes('bossKillTimeScale(bossKillFx.t)')&&js.includes('drawBossKo(bossKillFx,bossKillFx.t)')&&!js.includes('scale(zoom,zoom)'),'real-time loop drives slow motion, fixed camera, and draws the centre KO');
  console.log('PASS v26-1: JAEYEONG84 boss 2-frame boss.png↔boss-b.png (stepDist 30, never flipped); missing frame-B/frames fall back to base A; walk hop=0/sx=sy=1/tilt=0; Rudolph rudolph.png↔rudolph-b.png fallback (attack intact)');
  console.log('PASS v26-2: dragon bursts [0.85,1.75,2.65] all erupt on-screen ('+by.map(y=>Math.round(y)).join('/')+'px)');
- console.log('PASS v26-3: boss-kill finisher — 1.1s real time at 0.22× slow motion, ease-out→hold→ease-in 1.45× camera zoom on the boss, variant-coloured light shards/flash/rings + micro shake (no gore), reward/score kept, reset clears');
+ console.log('PASS v26-3/v28: boss-kill finisher — 1.25s real time comic centre KO: camera fixed (zoom 1.0, no zoom-in), boss arcs/spins to screen centre (W/2, H*0.44), bounces with comic focus lines + 3 circling ⭐ + KO! impact, flies off upper-right shrinking with ✦ sparkles + variant-coloured light shards (no gore), slow-mo recovers to 1.0×, reward/score kept, reset clears');
  run("delete SPRITES['grunt-b'];delete SPRITES['runner-b'];delete SPRITES['tank-b'];delete SPRITES['boss-b'];delete SPRITES['boss-golem-b'];delete SPRITES['boss-lich-b'];delete SPRITES['rudolph-b'];for(const k of ['grunt','runner','tank','boss','boss-golem','boss-lich','rudolph'])delete SPRITES[k];");
  run('ctx=canvas.getContext("2d")');
 }
@@ -1180,10 +1191,10 @@ console.log('PASS: collapsed HUD menu opens/closes and holds sound, music and he
 // --- v27: 6 walkers × 4-frame full walk cycles (f0→f1→f2→f3), JAEYEONG84 boss stays 2-frame, cache v=27 ---
 {
  const html=fs.readFileSync('index.html','utf8'),js=fs.readFileSync('game.js','utf8');
- assert.ok(html.includes('game.js?v=27'),'index.html loads game.js?v=27');
- assert.equal(run('SPRITE_VERSION'),27);assert.equal(run('SPRITE_QUERY'),'?v=27');
+ assert.ok(html.includes('game.js?v=28'),'index.html loads game.js?v=28');
+ assert.equal(run('SPRITE_VERSION'),28);assert.equal(run('SPRITE_QUERY'),'?v=28');
  const table=run('SPRITE_PATHS');
- assert.equal(Object.keys(table).length,49,'49 sprites in SPRITE_PATHS (18 base + 7 frame-B + 24 frame-F)');
+ assert.equal(Object.keys(table).length,50,'50 sprites in SPRITE_PATHS (18 base + 7 frame-B + 24 frame-F + slash)');
  const walkers=['rudolph','grunt','runner','tank','boss-golem','boss-lich'];
  const dims={rudolph:[181,256],grunt:[177,256],runner:[224,256],tank:[223,256],'boss-golem':[284,320],'boss-lich':[208,320]};
  for(const k of walkers)for(let i=0;i<4;i++){
@@ -1216,10 +1227,10 @@ console.log('PASS: collapsed HUD menu opens/closes and holds sound, music and he
   // just before the next frame boundary the frame is still the previous one
   recCalls.length=0;run(`drawEnemy(${mkE(kind,boss,vi,d*2-1)})`);
   assert.ok(recCalls.some(c=>c[0]==='drawImage'&&c[1]===`${key}:f1`),`${key} just before 2×frameDist still f1`);
-  // enemies flip along travel direction, bosses never flip in any f-frame
+  // v28: every walker flips along travel direction — only JAEYEONG84 (key 'boss') never flips to protect the cap text
   recCalls.length=0;run(`drawEnemy(${mkE(kind,boss,vi,d,-1)})`);
-  if(boss)assert.ok(!recCalls.some(c=>c[0]==='scale'&&c[1]===-1),key+' f1 never horizontally flipped');
-  else assert.ok(recCalls.some(c=>c[0]==='scale'&&c[1]===-1),key+' f1 flips by travel direction');
+  if(key==='boss')assert.ok(!recCalls.some(c=>c[0]==='scale'&&c[1]===-1),key+' f1 never horizontally flipped');
+  else assert.ok(recCalls.some(c=>c[0]==='scale'&&c[1]===-1),key+' f1 flips by travel direction (v28: boss-golem/boss-lich flip too)');
   // missing f-PNG falls back to the A/B pair (odd frame → B, even → A)
   run(`delete SPRITES['${key}-f1']`);recCalls.length=0;run(`drawEnemy(${mkE(kind,boss,vi,d)})`);
   assert.ok(recCalls.some(c=>c[0]==='drawImage'&&c[1]===`${key}:B`),key+' missing f1 falls back to frame B');
@@ -1269,9 +1280,112 @@ console.log('PASS: collapsed HUD menu opens/closes and holds sound, music and he
  run('freezeTimer=0;enemies[0].slow=10;const __s=enemies[0].walk;for(let i=0;i<5;i++)tick(.033)');const slowAdv=run('enemies[0].walk-__s');assert.ok(slowAdv>0,'slowed enemy still walks slower');
  assert.ok(run('enemyWalk(enemies[0]).frame===Math.floor(enemies[0].walk/ENEMY_STEP_DIST.grunt)%4'),'drawn frame is derived from accumulated walk distance');
 
- console.log('PASS v27-1: 6 walkers × 4 frames (24 foot-anchored PNGs, same canvas per type) registered at v=27 — drawEnemy cycles f0→f1→f2→f3 by walk/frameDist (runner 12 / grunt 14 / tank 17 / boss-golem·boss-lich 19), hop=0 sx=sy=1 tilt=0, missing f-PNG falls back to A/B, bosses never flipped, regular enemies flip');
+ console.log('PASS v27-1: 6 walkers × 4 frames (24 foot-anchored PNGs, same canvas per type) registered at v=27 — drawEnemy cycles f0→f1→f2→f3 by walk/frameDist (runner 12 / grunt 14 / tank 17 / boss-golem·boss-lich 19), hop=0 sx=sy=1 tilt=0, missing f-PNG falls back to A/B, only JAEYEONG84 never flips, all other walkers (incl. golem/lich bosses) flip by travel direction');
  console.log('PASS v27-2: JAEYEONG84 boss keeps boss.png↔boss-b.png 2-frame at 30px (no 4-frame sprites), never flipped; Rudolph cycles rudolph-f0→f3 at 12px with rudolph-b/rudolph fallback; freeze/slow hold the stride');
 
  run("for(const k of ['grunt','runner','tank','boss','boss-golem','boss-lich','rudolph']){for(let i=0;i<4;i++)delete SPRITES[k+'-f'+i];delete SPRITES[k+'-b'];delete SPRITES[k]}");
  run('ctx=canvas.getContext("2d")');
+}
+
+// --- v28: Rudolph slash.png X-slash VFX + 쌍단검 난무! flurry, facing fix, comic boss KO, cache v=28 ---
+{
+ const html=fs.readFileSync('index.html','utf8'),js=fs.readFileSync('game.js','utf8');
+ assert.ok(html.includes('game.js?v=28'),'index.html loads game.js?v=28');
+ assert.equal(run('SPRITE_VERSION'),28);assert.equal(run('SPRITE_QUERY'),'?v=28');
+ const table=run('SPRITE_PATHS');
+ assert.equal(Object.keys(table).length,50,'50 sprites in SPRITE_PATHS (incl. slash.png)');
+ assert.equal(table.slash,'./sprites/slash.png','slash registered');
+ const sbuf=fs.readFileSync('sprites/slash.png');
+ assert.equal(sbuf.readUInt32BE(16)+'x'+sbuf.readUInt32BE(20),'420x236','slash.png is 420x236');
+ assert.ok(sbuf.length>50000,'slash.png has real content');
+
+ // recording ctx
+ const calls=[];const vctx=new Proxy({},{get(t,k){if(typeof k!=='string')return undefined;if(k in t)return t[k];return(...a)=>{calls.push([k,...a])}},set(t,k,v){t[k]=v;calls.push(['set:'+k,v]);return true}});
+ sandbox.__v28ctx=vctx;run('ctx=__v28ctx');
+
+ // 1) basic slash VFX: slash.png screen blend + scale pop 0.45→1.18→1.0 + spark burst; fallback when not loaded
+ run("reset(0);christmasEnabled=true;startWave();spawnQueue=[];makeEnemy('tank');enemies[0].hp=1e6;enemies[0].maxHP=1e6;enemies[0].x=path.at(-4).x;enemies[0].y=path.at(-4).y;useSkill('rudolph')");
+ let hitFx=null;
+ for(let i=0;i<200;i++){run('advanceRudolph(.03)');const f=run("fx.find(f=>f.kind==='slashHit')||null");if(f){hitFx=f;break}}
+ assert.ok(hitFx,'Rudolph wave hit creates a slashHit fx');
+ assert.ok(hitFx.size>=110&&hitFx.size<=135,'slash width ~110~135px (got '+hitFx.size+')');
+ assert.ok(typeof hitFx.rot==='number','per-attack slight rotation stored');
+ calls.length=0;run('drawSlashHit({x:100,y:200,angle:0,rot:.2,size:120,seed:1,dir:1},.3)');
+ assert.ok(!calls.some(c=>c[0]==='drawImage'),'fallback path without slash sprite');
+ assert.ok(calls.some(c=>c[0]==='set:strokeStyle'&&c[1]==='#ffcf6e'),'fallback X cross gold arc');
+ run("SPRITES['slash']={complete:true,naturalWidth:420,naturalHeight:236,__tag:'slash'}");
+ calls.length=0;run('drawSlashHit({x:100,y:200,angle:0,rot:.2,size:120,seed:1,dir:1},.3)');
+ assert.ok(calls.some(c=>c[0]==='drawImage'&&c[1]&&c[1].__tag==='slash'),'slash.png drawn for the basic hit');
+ assert.ok(calls.some(c=>c[0]==='set:globalCompositeOperation'&&c[1]==='screen'),'slash.png blended with screen');
+ assert.ok(calls.some(c=>c[0]==='set:strokeStyle'&&(c[1]==='#ffe28e'||c[1]==='#d4f8ff')),'gold/cyan-white spark burst');
+ const scaleAt=a=>{calls.length=0;run(`drawSlashHit({x:100,y:200,angle:0,rot:0,size:120,seed:1,dir:1,t:${(.34*(1-a)).toFixed(4)},max:.34},${a})`);const sc=calls.find(c=>c[0]==='scale');return sc?sc[1]:null};
+ assert.ok(Math.abs(scaleAt(0)-.45)<1e-6,'slash pop starts at 0.45');
+ assert.ok(Math.abs(scaleAt(.3)-1.18)<1e-6,'slash pop peaks at 1.18');
+ assert.ok(Math.abs(scaleAt(.7)-1)<1e-6,'slash settles at 1.0');
+ const dsh=run('drawSlashHit.toString()');
+ assert.ok(dsh.includes("spriteReady('slash')")&&dsh.includes('0.45')&&dsh.includes('1.18')&&dsh.includes('drawImage(img,-W/2,-H/2,W,H)')&&dsh.includes("globalCompositeOperation='screen'"),'drawSlashHit: sprite screen VFX with 0.45→1.18→1.0 pop, fallback kept');
+
+ // 2) 3rd hit triggers 쌍단검 난무! — up to 3 targets, afterimage + 1.35× slash bursts, floating text, HUD callout, extra damage
+ run("reset(0);christmasEnabled=true;startWave();spawnQueue=[];makeEnemy('tank');enemies[0].hp=1e6;enemies[0].maxHP=1e6;enemies[0].x=path.at(-4).x;enemies[0].y=path.at(-4).y;useSkill('rudolph')");
+ assert.equal(run('rudolphEvent.hits'),0);assert.ok(Array.isArray(run('rudolphEvent.flurry')));
+ let trig=null;
+ for(let i=0;i<600;i++){run('advanceRudolph(.03)');const h=run('rudolphEvent?{hits:rudolphEvent.hits,fc:rudolphEvent.flurryCount||0}:null');if(h&&h.hits>=3){trig=h;break}}
+ assert.ok(trig&&trig.hits===3&&trig.fc===1,'every 3rd hit (hits % 3 === 0) triggers 쌍단검 난무! once');
+ assert.equal(run('notice'),'루돌프 · 쌍단검 난무!','HUD callout 루돌프 · 쌍단검 난무!');
+ assert.equal(run('$("notice").dataset.hot'),'1','status line highlighted');
+ assert.ok(run("fx.some(f=>f.kind==='flurryText'&&f.text==='쌍단검 난무!')"),'floating 쌍단검 난무! text above Rudolph');
+ assert.ok(run("fx.filter(f=>f.kind==='flurryRing').length>=2"),'gold/cyan-white shockwave ring at cast point');
+ assert.equal(run('RUDOLPH_FLURRY_SLASH_W'),Math.round(run('RUDOLPH_SLASH_W')*1.35));
+ assert.ok(run('RUDOLPH_FLURRY_SLASH_W/RUDOLPH_SLASH_W')>1.34&&run('RUDOLPH_FLURRY_SLASH_W/RUDOLPH_SLASH_W')<1.36,'flurry slash is 1.35× basic size');
+ assert.ok(run('rudolphEvent.flurry.length')<=3,'at most 3 enemies targeted');
+ for(let i=0;i<20;i++)run('advanceRudolph(.03)');
+ assert.ok(run("fx.filter(f=>f.kind==='flurrySlash').length>=1"),'sequential dash slash bursts emitted');
+ assert.ok(run("fx.filter(f=>f.kind==='flurrySlash').every(f=>f.size===RUDOLPH_FLURRY_SLASH_W)"),'each flurry slash uses the 1.35× extra-large slash.png');
+ assert.ok(run("fx.filter(f=>f.kind==='flurryAfter').length>=1"),'afterimage layers spawned');
+ assert.ok(run('drawFlurryAfter.toString()').includes('k<=3'),'3 afterimage layers (k<=3)');
+ run("SPRITES['rudolph']={complete:true,naturalWidth:181,naturalHeight:256,__tag:'rudolph'}");
+ calls.length=0;run("drawFlurryAfter({x:150,y:300,dir:1},.3)");assert.ok(calls.some(c=>c[0]==='drawImage'&&c[1]&&c[1].__tag==='rudolph'),'afterimage draws Rudolph sprite layers');
+ assert.equal(calls.filter(c=>c[0]==='drawImage').length,3,'3 afterimage layers drawn');
+ run("delete SPRITES['rudolph']");
+ calls.length=0;run("drawFlurrySlash({x:150,y:300,dir:1,size:RUDOLPH_FLURRY_SLASH_W,rot:.3},.3)");
+ assert.ok(calls.some(c=>c[0]==='drawImage'&&c[1]&&c[1].__tag==='slash'),'flurry slash uses slash.png');
+ assert.ok(calls.some(c=>c[0]==='set:globalCompositeOperation'&&c[1]==='screen'),'flurry slash screen blend');
+ calls.length=0;run("drawFlurryText({x:150,y:300,text:'쌍단검 난무!'},.3)");
+ assert.ok(calls.some(c=>c[0]==='fillText'&&c[1]==='쌍단검 난무!'),'floating text drawn');
+
+ // isolated: max 3 targets, AoE extra damage = base × 1.6 around cast point
+ run("reset(0);christmasEnabled=true;startWave();spawnQueue=[];for(let i=0;i<4;i++){makeEnemy('tank');const e=enemies[i];e.hp=5000;e.maxHP=5000;e.alive=true}enemies[0].x=path[3].x-18;enemies[0].y=path[3].y;enemies[1].x=path[3].x;enemies[1].y=path[3].y;enemies[2].x=path[3].x+18;enemies[2].y=path[3].y;enemies[3].x=path[3].x-400;enemies[3].y=path[3].y;useSkill('rudolph');rudolphEvent.x=path[3].x;rudolphEvent.y=path[3].y;rudolphEvent.flurry=[];globalThis.__base=rudolphWaveDamage();globalThis.__extra=Math.max(1,Math.round(__base*1.6));triggerRudolphFlurry(rudolphEvent,enemies[1]);");
+ assert.equal(run('rudolphEvent.flurry.length'),3,'flurry targets at most 3 enemies around the current target');
+ assert.ok(run('enemies[0].hp===5000-__extra&&enemies[1].hp===5000-__extra&&enemies[2].hp===5000-__extra'),'AoE extra damage = base × 1.6');
+ assert.equal(run('enemies[3].hp'),5000,'far enemy outside radius untouched');
+ assert.ok(run('Math.abs((5000-enemies[0].hp)/rudolphWaveDamage()-1.6)<0.06'),'extra damage ratio ≈1.6× base');
+ run("reset(0);christmasEnabled=true;startWave();spawnQueue=[];makeEnemy('tank');enemies[0].hp=5000;enemies[0].x=path[3].x;enemies[0].y=path[3].y;useSkill('rudolph');rudolphEvent.x=path[3].x;rudolphEvent.y=path[3].y;rudolphEvent.flurry=[];triggerRudolphFlurry(rudolphEvent,enemies[0]);");
+ assert.equal(run('rudolphEvent.flurry.length'),1,'single enemy → single dash');
+ // every 3rd, not every hit
+ run("reset(0);christmasEnabled=true;startWave();spawnQueue=[];makeEnemy('tank');enemies[0].hp=1e6;enemies[0].maxHP=1e6;enemies[0].x=path.at(-4).x;enemies[0].y=path.at(-4).y;useSkill('rudolph');");
+ let seq=[];
+ for(let i=0;i<900;i++){run('advanceRudolph(.03)');const h=run('rudolphEvent?{hits:rudolphEvent.hits,fc:rudolphEvent.flurryCount||0}:null');if(!h)break;if(seq.length===0||seq.at(-1).fc!==h.fc)seq.push(h);if(h.hits>=6)break}
+ assert.ok(seq.some(s=>s.hits===3&&s.fc===1),'fires at hit 3');
+ assert.ok(seq.filter(s=>s.fc===1).every(s=>s.hits%3===0),'쌍단검 난무! only fires when hits % 3 === 0: '+JSON.stringify(seq));
+
+ // 3) v28 facing: every walker faces its real movement dx; |dx|<=0.5 keeps previous; only JAEYEONG84 never flips
+ run("reset(0);startWave();spawnQueue=[];const __li=path.findIndex((p,i)=>path[i+1]&&path[i+1].x-p.x<-0.5);const __ri=path.findIndex((p,i)=>path[i+1]&&path[i+1].x-p.x>0.5);const __vi=path.findIndex((p,i)=>path[i+1]&&Math.abs(path[i+1].x-p.x)<=0.5);globalThis.__seg={l:__li,r:__ri,v:__vi};spawnQueue=[]");
+ const seg=run('__seg');assert.ok(seg.l>=0&&seg.r>=0&&seg.v>=0,'map 0 has left, right and vertical segments '+JSON.stringify(seg));
+ run(`makeEnemy('tank');{const e=enemies.at(-1);e.segment=${seg.l};e.progress=0;e.face=1;e.x=path[${seg.l}].x;e.y=path[${seg.l}].y;globalThis.__e=e;}spawnQueue=[];spawnDelay=0;tick(.05)`);
+ assert.equal(run('__e.face'),-1,'moving left (dx<-0.5) → face -1');
+ run(`{const e=__e;e.segment=${seg.r};e.progress=0;e.x=path[${seg.r}].x;e.y=path[${seg.r}].y;}spawnQueue=[];tick(.05)`);
+ assert.equal(run('__e.face'),1,'moving right (dx>0.5) → face +1');
+ run(`{const e=__e;e.face=-1;e.segment=${seg.v};e.progress=0;e.x=path[${seg.v}].x;e.y=path[${seg.v}].y;}spawnQueue=[];tick(.05)`);
+ assert.equal(run('__e.face'),-1,'vertical move (|dx|<=0.5) keeps the previous facing');
+ assert.ok(js.includes('if(b.x-a.x<-0.5)e.face=-1;else if(b.x-a.x>0.5)e.face=1'),'tick() updates e.face from the movement dx with the 0.5 threshold');
+ run("reset(0);christmasEnabled=true;startWave();spawnQueue=[];makeEnemy('tank');enemies[0].hp=1e6;enemies[0].maxHP=1e6;enemies[0].x=path[3].x-30;enemies[0].y=path[3].y;useSkill('rudolph');rudolphEvent.x=path[3].x;rudolphEvent.y=path[3].y+30;rudolphEvent.dir=1;advanceRudolph(.03)");
+ assert.equal(run('rudolphEvent.dir'),-1,'Rudolph faces left toward a target left of him');
+ run("rudolphEvent.dir=1;enemies[0].x=rudolphEvent.x+.2;advanceRudolph(.03)");
+ assert.equal(run('rudolphEvent.dir'),1,'|dx|<=0.5 keeps Rudolph previous facing');
+ assert.ok(js.includes('if(dx<-0.5)r.dir=-1;else if(dx>0.5)r.dir=1'),'Rudolph r.dir follows movement dx (0.5 threshold)');
+
+ run("delete SPRITES['slash'];ctx=canvas.getContext(\"2d\")");
+ console.log('PASS v28-1: slash.png (420×236, v=28, 50 sprites) registered; basic Rudolph hits draw screen-blended slash.png ~110~135px with per-attack tilt, 0.45→1.18→1.0 scale pop, spark burst, micro shake; X-cross/crescent fallback when not loaded');
+ console.log('PASS v28-2: every 3rd hit fires 쌍단검 난무! — up to 3 enemies around the target, 3-layer afterimages, 1.35× slash.png bursts, gold/cyan shockwave ring + base×1.6 AoE damage, floating 쌍단검 난무! text + highlighted HUD callout + shakeScreen(2.2,.22)');
+ console.log('PASS v28-3: walkers face real movement dx (left -1 / right +1 / |dx|≤0.5 keep), only JAEYEONG84 never flips, golem/lich bosses flip too; Rudolph r.dir follows dx; comic centre boss KO with fixed camera (no zoom)');
 }
