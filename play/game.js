@@ -35,8 +35,9 @@ const castleMaxHP=()=>MAX_HP+(castleLevel-1)*8;
 const castleUpgradeCost=()=>castleLevel===1?90:145;
 const survivingHP=()=>Math.round(hp/castleMaxHP()*MAX_HP);
 const isChristmas=(date=new Date())=>date.getMonth()===11&&date.getDate()>=24;
-let christmasEnabled=isChristmas(),holiday=null;
+let christmasEnabled=isChristmas(),santaEvent=null,rudolphEvent=null,sellConfirm=0;
 let best=0;try{best=Number(localStorage.getItem('rune-bastion-best')||0)||0}catch{}
+try{speed=Math.min(3,Math.max(1,Number(localStorage.getItem('rune-bastion-speed'))||1))}catch{}
 const fmt=n=>Math.floor(n).toLocaleString('ko-KR');
 // Original recorded audio assets. Playback is started only after a user gesture.
 const AUDIO={build:'audio/build.mp3',arrow:'audio/arrow.mp3',blast:'audio/blast.mp3',reward:'audio/reward.mp3'};
@@ -57,11 +58,13 @@ const center=(c,r)=>({x:52+c*DX,y:54+r*DY+(c%2)*DY/2});
 function seeded(c,r){return ((c*17389+r*11939+127)%973)/973}
 function setupMap(){let m=MAPS[mapIndex],route=new Set(m.route.map(p=>key(...p))),holes=new Set(m.holes.map(p=>key(...p)));$('app').dataset.biome=m.biome;tiles=[];tilesByKey.clear();for(let r=0;r<ROWS;r++)for(let c=0;c<COLS;c++){
 if(holes.has(key(c,r)))continue;const {x,y}=center(c,r),k=key(c,r),road=route.has(k),castle=k===key(...m.route.at(-1)),entry=k===key(...m.route[0]);let deco='';if(!road){if((c===0||c===COLS-1)&&seeded(c,r)>.52)deco='trees';else if((r===0||r===ROWS-1)&&seeded(c,r)>.73)deco='trees';else if((c===0||c===COLS-1)&&seeded(c,r)>.43)deco='rock';else if((r===0||r===ROWS-1)&&seeded(c,r)>.65)deco='rock'}const t={c,r,x,y,k,road,castle,entry,deco,variant:(c*3+r*7)%4};tiles.push(t);tilesByKey.set(k,t)}tiles.sort((a,b)=>a.y-b.y);path=m.route.map(p=>find(...p));$('region').textContent=`0${mapIndex+1} · ${m.name}`;}
-function reset(index=mapIndex){mapIndex=((index%MAPS.length)+MAPS.length)%MAPS.length;setupMap();resultKind=null;endless=false;waveBonus=0;autoTimer=0;towers=[];enemies=[];shots=[];fx=[];castleLevel=1;selectedCastle=false;holiday=null;hp=MAX_HP;gold=180;wave=0;completed=0;kills=0;score=0;speed=1;phase='ready';active=false;selectedType='arrow';selectedTower=null;selectedTile=null;spawnQueue=[];spawnDelay=0;skills={heal:1,burst:1,freeze:1,santa:christmasEnabled?1:0};elapsed=0;paused=false;freezeTimer=0;noticeTimer=0;notice='빈 타일을 눌러 타워를 건설하세요';screenShake.t=0;screenShake.amp=0;$('result').style.display='none';$('stagePicker').style.display='none';$('helpOverlay').style.display='none';sync();}
+function reset(index=mapIndex){mapIndex=((index%MAPS.length)+MAPS.length)%MAPS.length;setupMap();resultKind=null;endless=false;waveBonus=0;autoTimer=0;towers=[];enemies=[];shots=[];fx=[];castleLevel=1;selectedCastle=false;santaEvent=null;rudolphEvent=null;sellConfirm=0;hp=MAX_HP;gold=180;wave=0;completed=0;kills=0;score=0;phase='ready';active=false;selectedType='arrow';selectedTower=null;selectedTile=null;spawnQueue=[];spawnDelay=0;skills={burst:1,freeze:1,santa:christmasEnabled?1:0,rudolph:christmasEnabled?1:0};elapsed=0;paused=false;freezeTimer=0;noticeTimer=0;notice='빈 타일을 눌러 타워를 건설하세요';screenShake.t=0;screenShake.amp=0;$('result').style.display='none';$('stagePicker').style.display='none';$('helpOverlay').style.display='none';sync();}
 function say(s,sec=2.4){notice=s;noticeTimer=sec;$('notice').textContent=s}
 function costToUpgrade(t){return Math.floor(TYPES[t.type].cost*(.75+.35*t.level))}
 function towerDamage(t){return TYPES[t.type].damage*(1+.67*(t.level-1))}
 function towerRange(t){return TYPES[t.type].range+8*(t.level-1)}
+function towerReloadMax(t){return TYPES[t.type].rate/(1+.16*(t.level-1))}
+function towerReload(t){return Math.max(0,Math.min(1,1-(t.cooldown||0)/towerReloadMax(t)))}
 function towerInvested(t){if(t.invested>0)return t.invested;let total=TYPES[t.type].cost;for(let l=1;l<t.level;l++)total+=Math.floor(TYPES[t.type].cost*(.75+.35*l));return total}
 function towerSellValue(t){return Math.floor(towerInvested(t)*.7)}
 const canPlay=()=>phase==='ready'||phase==='combat';
@@ -69,30 +72,31 @@ const waveDisplay=()=>endless?`${wave}/∞`:`${wave}/${MAX_WAVES}`;
 function sync(){
  $('hp').textContent=`${hp}/${castleMaxHP()}`;$('castleLevel').textContent=`Lv.${castleLevel}`;$('castleSelect').setAttribute?.('aria-pressed',String(selectedCastle));
  $('gold').textContent=fmt(gold);$('wave').textContent=waveDisplay();$('score').textContent=fmt(score);$('speedValue').textContent=`${speed}×`;$('notice').textContent=notice;
- $('nextWave').disabled=active||phase!=='ready'||autoTimer>0;$('nextWave').textContent=active?'전투 중':autoTimer>0?`${Math.ceil(autoTimer)}초 후 공격`:wave===0?'전투 시작':'공격 시작';
+ $('nextWave').disabled=active||phase!=='ready'||autoTimer>0;$('nextWave').textContent=active?'전투 중':autoTimer>0?`${Math.ceil(autoTimer)}초 후`:wave===0?'전투 시작':'공격 시작';$('nextWave').title=autoTimer>0?`다음 공격까지 ${Math.ceil(autoTimer)}초`:'다음 웨이브 시작';
  const mode=!canPlay()?'battle':selectedCastle?'castle':selectedTower&&towers.includes(selectedTower)?'upgrade':selectedTile?'build':'battle';
  $('controls').dataset.mode=mode;
  $('towerCount').textContent=`${towers.length}기`;
  $('buildHeading').textContent=mode==='build'?'타워 건설':'타워';
  document.querySelectorAll('[data-tower]').forEach(b=>{const type=b.dataset.tower;b.classList.toggle?.('selected',mode==='upgrade'&&!!selectedTower&&selectedTower.type===type);b.dataset.affordable=String(gold>=TYPES[type].cost);b.disabled=false});
- $('combatToolbar').dataset.christmas=String(christmasEnabled);$('santa').hidden=!christmasEnabled;
- for(const k of Object.keys(skills)){let b=$(k);b.querySelector('span').textContent=skills[k];b.disabled=!skills[k]||!active||phase==='over'||(k==='heal'&&hp>=castleMaxHP())||(k==='santa'&&(!christmasEnabled||!enemies.some(e=>e.alive)))}
+ $('combatToolbar').dataset.mode=active?'combat':'ready';$('combatToolbar').dataset.christmas=String(christmasEnabled);for(const id of ['santa','rudolph']){const b=$(id);if(b)b.hidden=!christmasEnabled}
+ for(const k of Object.keys(skills)){const b=$(k);if(!b)continue;const badge=b.querySelector('.skill-count');if(badge)badge.textContent=skills[k];b.disabled=!skills[k]||!active||phase==='over'||((k==='santa'||k==='rudolph')&&(!christmasEnabled||!enemies.some(e=>e.alive)))}
  const box=$('upgrade');
  if(mode==='castle'){
   box.style.display='flex';$('towerDetail').innerHTML=`<span style="color:#ffe0a0">룬의 성채</span> Lv.${castleLevel}<small>내구도 ${hp}/${castleMaxHP()}${castleLevel<3?` → 최대 ${castleMaxHP()+8}`:''}</small><small>${castleLevel<3?'내구도 +8 회복 · 성벽 보강':'최대 강화 완료'}</small>`;
-  $('upgradeBtn').textContent=castleLevel===3?'최대 레벨':`강화 ${castleUpgradeCost()} G`;$('upgradeBtn').disabled=castleLevel===3||gold<castleUpgradeCost();$('sellTower').style.display='none';
+  $('upgradeBtn').textContent=castleLevel===3?'최대 레벨':`강화 ${castleUpgradeCost()} G`;$('upgradeBtn').disabled=castleLevel===3||gold<castleUpgradeCost();const sbCastle=$('sellTower');sbCastle.style.display='none';sbCastle.classList.toggle?.('confirm',false);sbCastle.setAttribute?.('aria-pressed','false');
  }else if(mode==='upgrade'){
   const t=selectedTower,v=TYPES[t.type];box.style.display='flex';$('towerDetail').innerHTML=`<span style="color:${v.color}">${v.name}</span> Lv.${t.level}<small>${v.role}</small><small>피해 ${Math.round(towerDamage(t))} · 사거리 ${Math.round(towerRange(t))}${t.level<3?` → ${Math.round(towerRange(t)+8)}`:''}</small>`;
   $('upgradeBtn').textContent=t.level===3?'최대 레벨':`강화 ${costToUpgrade(t)} G`;$('upgradeBtn').disabled=t.level===3||gold<costToUpgrade(t);
-  $('sellTower').style.display='';$('sellTower').textContent=`판매 +${towerSellValue(t)}G`;$('sellTower').disabled=false;
- }else{$('sellTower').style.display='none';box.style.display='none'}
+  const sb=$('sellTower');sb.style.display='';sb.textContent=sellConfirm>0?`판매 확인?\n+${towerSellValue(t)}G`:`판매 +${towerSellValue(t)}G`;sb.classList.toggle?.('confirm',sellConfirm>0);sb.setAttribute?.('aria-pressed',String(sellConfirm>0));sb.disabled=false;
+ }else{const sb=$('sellTower');sb.style.display='none';sb.classList.toggle?.('confirm',false);sb.setAttribute?.('aria-pressed','false');box.style.display='none'}
  let boss=enemies.find(e=>e.boss);$('bossbar').style.display=boss?'block':'none';if(boss)$('bossFill').style.width=`${Math.max(0,boss.hp/boss.maxHP*100)}%`;
 }
-function selectCastle(){if(!canPlay()||paused)return;selectedTile=null;selectedTower=null;selectedCastle=true;say('성채를 강화할 수 있습니다');sync()}
-function sellSelectedTower(){if(!canPlay()||!selectedTower||!towers.includes(selectedTower))return false;const t=selectedTower,refund=towerSellValue(t),x=t.tile.x,y=t.tile.y;towers=towers.filter(v=>v!==t);gold+=refund;selectedTower=null;selectedTile=null;selectedCastle=false;fxSound('reward',.28);fx.push({kind:'pop',x,y:y-26,t:1.15,max:1.15,text:`+${refund}G`,color:'#ffe083'});fx.push({kind:'ring',x,y:y+4,t:.45,max:.45,color:'#ffd97a'});for(let i=0;i<9;i++){const ang=i*2.39996+.3,life=.45+(i%3)*.1;fx.push({kind:'santaSpark',x,y:y-10,ang,dist:20+(i%4)*10,t:life,max:life,sym:i%2?'✦':'✧',color:i%2?'#ffe083':'#ffd27a'})}say(`타워 판매 · 골드 +${refund}`);sync();return true}
+function selectCastle(){if(!canPlay()||paused)return;sellConfirm=0;selectedTile=null;selectedTower=null;selectedCastle=true;say('성채를 강화할 수 있습니다');sync()}
+function sellSelectedTower(){if(!canPlay()||!selectedTower||!towers.includes(selectedTower))return false;sellConfirm=0;const t=selectedTower,refund=towerSellValue(t),x=t.tile.x,y=t.tile.y;towers=towers.filter(v=>v!==t);gold+=refund;selectedTower=null;selectedTile=null;selectedCastle=false;fxSound('reward',.28);fx.push({kind:'pop',x,y:y-26,t:1.15,max:1.15,text:`+${refund}G`,color:'#ffe083'});fx.push({kind:'ring',x,y:y+4,t:.45,max:.45,color:'#ffd97a'});for(let i=0;i<9;i++){const ang=i*2.39996+.3,life=.45+(i%3)*.1;fx.push({kind:'santaSpark',x,y:y-10,ang,dist:20+(i%4)*10,t:life,max:life,sym:i%2?'✦':'✧',color:i%2?'#ffe083':'#ffd27a'})}say(`타워 판매 · 골드 +${refund}`);sync();return true}
+function requestSellTower(){if(!canPlay()||!selectedTower||!towers.includes(selectedTower))return false;if(sellConfirm>0)return sellSelectedTower();sellConfirm=3.5;sync();return 'confirm'}
 function upgradeCastle(){if(!selectedCastle||!canPlay()||castleLevel>=3||gold<castleUpgradeCost())return false;gold-=castleUpgradeCost();castleLevel++;hp=Math.min(castleMaxHP(),hp+8);const t=path.at(-1);fx.push({kind:'ring',x:t.x,y:t.y,t:.7,max:.7,color:'#ffe19b'});fxSound('build',.32);say(`성채 Lv.${castleLevel} · 내구도 +8`);sync();return true}
-function selectTile(tile){if(!tile||!canPlay())return;if(tile.castle){selectCastle();return}selectedCastle=false;const t=towers.find(v=>v.tile===tile);if(t){selectedTile=null;selectedTower=t;say('타워를 강화할 수 있습니다');sync();return}selectedTower=null;if(tile.road||tile.deco){selectedTile=null;say(tile.road?'적의 길에는 건설할 수 없습니다':'바위와 나무가 있는 타일입니다');sync();return}selectedTile=tile;say('건설할 타워를 선택하세요');sync()}
-function build(tile,type=selectedType){if(!tile||!canPlay()||!TYPES[type])return false;let t=towers.find(v=>v.tile===tile);if(t){selectTile(tile);return false}if(tile.road||tile.deco){say(tile.road?'적의 길에는 건설할 수 없습니다':'바위와 나무가 있는 타일입니다');sync();return false}let cost=TYPES[type].cost;if(gold<cost){say(`골드가 ${cost-gold} 더 필요합니다`);sync();return false}gold-=cost;t={tile,type,level:1,cooldown:0,aim:0,invested:cost};towers.push(t);selectedTile=null;selectedTower=null;selectedCastle=false;fx.push({kind:'ring',x:tile.x,y:tile.y,t:.52,max:.52,color:TYPES[type].color});fxSound('build',.32);say(`${TYPES[type].name} 건설 완료`);sync();return true;}
+function selectTile(tile){if(!tile||!canPlay())return;sellConfirm=0;if(tile.castle){selectCastle();return}selectedCastle=false;const t=towers.find(v=>v.tile===tile);if(t){selectedTile=null;selectedTower=t;say('타워를 강화할 수 있습니다');sync();return}selectedTower=null;if(tile.road||tile.deco){selectedTile=null;say(tile.road?'적의 길에는 건설할 수 없습니다':'바위와 나무가 있는 타일입니다');sync();return}selectedTile=tile;say('건설할 타워를 선택하세요');sync()}
+function build(tile,type=selectedType){if(!tile||!canPlay()||!TYPES[type])return false;sellConfirm=0;let t=towers.find(v=>v.tile===tile);if(t){selectTile(tile);return false}if(tile.road||tile.deco){say(tile.road?'적의 길에는 건설할 수 없습니다':'바위와 나무가 있는 타일입니다');sync();return false}let cost=TYPES[type].cost;if(gold<cost){say(`골드가 ${cost-gold} 더 필요합니다`);sync();return false}gold-=cost;t={tile,type,level:1,cooldown:0,aim:0,invested:cost};towers.push(t);selectedTile=null;selectedTower=null;selectedCastle=false;fx.push({kind:'ring',x:tile.x,y:tile.y,t:.52,max:.52,color:TYPES[type].color});fxSound('build',.32);say(`${TYPES[type].name} 건설 완료`);sync();return true;}
 function startWave(){if(active||phase!=='ready'||(!endless&&wave>=MAX_WAVES))return;autoTimer=0;waveBonus=0;wave++;active=true;phase='combat';spawnQueue=[];let count=Math.min(60,8+wave*2);for(let i=0;i<count;i++){let kind=i%7===5&&wave>2?'tank':i%4===3&&wave>1?'runner':'grunt';spawnQueue.push(kind)}if(wave%4===0)spawnQueue.push('boss');spawnDelay=.1;fxSound('blast',.15);say(wave%4===0?`웨이브 ${wave} · 보스 출현!`:`웨이브 ${wave} · 적이 몰려옵니다`);sync()}
 function makeEnemy(kind){let factor=Math.pow(1.225,wave-1)*(1+mapIndex*.1),base={grunt:[43,48,5,1],runner:[28,85,6,1],tank:[96,31,10,2],boss:[430,28,36,4]}[kind];let maxHP=Math.round(base[0]*factor);let e={kind,boss:kind==='boss',hp:maxHP,maxHP,speed:base[1]+wave*.55,gold:base[2]+Math.floor(wave*.5),damage:base[3],segment:0,progress:0,x:path[0].x,y:path[0].y,slow:0,hit:0,alive:true};enemies.push(e);}
 function damage(e,amt,slow=0){if(!e.alive)return;e.hp-=amt;e.hit=.12;e.slow=Math.max(e.slow,slow);if(e.hp<=0){e.alive=false;kills++;fxSound('reward',.19);gold+=e.gold;score+=Math.round(e.maxHP*2+e.gold*25);fx.push({kind:'pop',x:e.x,y:e.y-25,t:.7,max:.7,color:'#ffe5a1',text:`+${e.gold}`});}}
@@ -111,13 +115,13 @@ function shoot(t,e){
 function tick(dt){if(paused||!canPlay())return;if(!active&&phase==='ready'&&autoTimer>0){autoTimer=Math.max(0,autoTimer-dt/speed);if(autoTimer===0){startWave();return}}elapsed+=dt;noticeTimer-=dt;if(noticeTimer<=0)notice=selectedCastle?'성채 강화 또는 선택 해제':selectedTile?'건설할 타워를 선택하세요':selectedTower?'타워 강화 또는 선택 해제':active?'전투 중 · 빈 타일을 눌러 타워 추가':wave===0?'빈 타일을 눌러 타워를 건설하세요':'전투 준비 · 타워를 정비하세요';freezeTimer=Math.max(0,freezeTimer-dt);if(active&&spawnQueue.length){spawnDelay-=dt;if(spawnDelay<=0){makeEnemy(spawnQueue.shift());spawnDelay=Math.max(.34,.75-wave*.025)}}
 screenShake.t=Math.max(0,screenShake.t-dt/speed);
 for(let e of enemies){if(!e.alive)continue;e.pt=e.pt>0?Math.max(0,e.pt-dt/speed):e.pt;e.slow=Math.max(0,e.slow-dt);e.hit=Math.max(0,(e.hit||0)-dt/speed);let movement=dt*e.speed*(freezeTimer>0?0:e.slow>0?.49:1);while(movement>0&&e.alive){let a=path[e.segment],b=path[e.segment+1];if(!b){hp=Math.max(0,hp-e.damage);e.alive=false;fx.push({kind:'ring',x:e.x,y:e.y,t:.5,max:.5,color:'#ff7968'});break}let distance=Math.hypot(b.x-a.x,b.y-a.y);let left=distance-e.progress;let adv=Math.min(movement,left);e.progress+=adv;movement-=adv;let ratio=e.progress/distance;e.x=a.x+(b.x-a.x)*ratio;e.y=a.y+(b.y-a.y)*ratio;if(e.progress>=distance-.001){e.segment++;e.progress=0}}}
-if(holiday)advanceChristmas(dt/speed);
-for(let t of towers){t.cooldown=Math.max(0,t.cooldown-dt);if(t.cooldown>0)continue;let near=enemies.filter(e=>e.alive&&Math.hypot(e.x-t.tile.x,e.y-t.tile.y)<=towerRange(t)).sort((a,b)=>b.segment-a.segment||b.progress-a.progress);if(near.length){shoot(t,near[0]);t.cooldown=TYPES[t.type].rate/(1+.16*(t.level-1));}}
+if(santaEvent)advanceSanta(dt/speed);if(rudolphEvent)advanceRudolph(dt/speed);if(sellConfirm>0)sellConfirm=Math.max(0,sellConfirm-dt/Math.max(1,speed));
+for(let t of towers){t.cooldown=Math.max(0,t.cooldown-dt);if(t.cooldown>0)continue;let near=enemies.filter(e=>e.alive&&Math.hypot(e.x-t.tile.x,e.y-t.tile.y)<=towerRange(t)).sort((a,b)=>b.segment-a.segment||b.progress-a.progress);if(near.length){shoot(t,near[0]);t.cooldown=towerReloadMax(t);}}
 enemies=enemies.filter(e=>e.alive);for(const s of shots){if((s.type==='frost'||s.type==='arrow')&&s.target.alive&&s.max-s.t<(s.type==='frost'?.24:.19)){s.tx=s.target.x;s.ty=s.target.y-targetHeight(s.target);s.gy=s.target.y}}shots=shots.filter(s=>(s.t-=dt/speed)>0);fx=fx.filter(f=>(f.t-=dt/speed)>0);
 if(hp<=0){finish(false);return}if(active&&spawnQueue.length===0&&enemies.length===0){active=false;completed=wave;gold+=22+wave*5;score+=wave*200+survivingHP()*25;waveBonus=22+wave*5;if(wave===MAX_WAVES&&!endless){finish(true);return}phase='ready';autoTimer=3;say(`웨이브 ${wave} 방어 성공 · 골드 +${waveBonus} · 자동 진행`,9);sync()}}
 function finish(win){if(phase==='over')return;active=false;if(win)score+=survivingHP()*300;let record=score>best;if(record){best=score;try{localStorage.setItem('rune-bastion-best',String(best))}catch{}}showResult(win?'win':'loss',record)}
 function showResult(kind,newBest=false){
- resultKind=kind;phase='over';active=false;autoTimer=0;holiday=null;selectedTile=null;selectedTower=null;selectedCastle=false;paused=false;
+ resultKind=kind;phase='over';active=false;autoTimer=0;santaEvent=null;rudolphEvent=null;sellConfirm=0;selectedTile=null;selectedTower=null;selectedCastle=false;paused=false;
  const win=kind==='win',loss=kind==='loss';
  $('resultCard').dataset.kind=kind;$('resultStage').textContent=`${mapIndex+1}단계 · ${MAPS[mapIndex].name}${endless?' · 무한 방어':''}`;
  $('resultEmblem').textContent=loss?'◆':'★'.repeat(survivingHP()>=15?3:survivingHP()>=7?2:1);
@@ -133,7 +137,25 @@ function beginEndless(){if(resultKind!=='win')return;endless=true;resultKind=nul
 function primaryResult(){if(resultKind==='win'){if(mapIndex<MAPS.length-1)reset(mapIndex+1);else beginEndless()}else if(resultKind==='loss')reset()}
 function openStagePicker(){if(!resultKind)return;$('result').style.display='none';$('stagePicker').style.display='flex'}
 function closeStagePicker(){$('stagePicker').style.display='none';if(resultKind)$('result').style.display='flex'}
-function useSkill(which){if(!active||!skills[which])return;const c=path.at(-1);if(which==='santa'){if(!christmasEnabled||!enemies.some(e=>e.alive))return;holiday={time:0,drops:0,gifts:[],rudy:{x:c.x,y:c.y-15,dir:1,cooldown:0,swing:0}};skills.santa--;shakeScreen(1.6,.22);fx.push({kind:'flash',x:c.x,y:c.y-22,t:.42,max:.42,r:64,color:'#ffe6a0'});for(let i=0;i<12;i++){const a=i*2.39996,r=16+(i%4)*12;fx.push({kind:'santaSpark',x:c.x+Math.cos(a)*r,y:c.y-8+Math.sin(a)*r*.5,t:.7+(i%3)*.15,max:.7+(i%3)*.15,ang:a,dist:26+(i%4)*12,sym:i%3===0?'✦':'❄',color:i%2?'#ffe08a':'#e6fbff'})}say('크리스마스 지원군 · 산타와 루돌프!',5);fxSound('reward',.32);sync();return}if(which==='heal'){if(hp>=castleMaxHP())return;const restored=Math.min(6,castleMaxHP()-hp);hp+=restored;fx.push({kind:'healRing',x:c.x,y:c.y+4,t:1.0,max:1.0});for(let i=0;i<12;i++){const a=i*2.39996,r=16+(i%4)*11,life=.65+(i%4)*.13;fx.push({kind:'healSpark',x:c.x+Math.cos(a)*r,y:c.y+8+Math.sin(a)*r*.5,t:life,max:life,color:i%3===0?'#ffe590':'#9df5b4',sym:i%2?'✚':'✦'})}fx.push({kind:'pop',x:c.x,y:c.y-56,t:1.15,max:1.15,text:`+${restored} HP`,color:'#b8ffcb'});say(`성채 내구도 +${restored}`)}else if(which==='burst'){shakeScreen(3.4,.34);fx.push({kind:'flash',x:c.x,y:c.y-10,t:.34,max:.34,r:68,color:'#ffd482'});for(let i=0;i<3;i++)fx.push({kind:'burstWave',x:c.x,y:c.y,t:.42+i*.13,max:.42+i*.13,rx:70+i*46,ry:42+i*30});for(let i=0;i<8;i++){const ang=i*Math.PI/4+.28;fx.push({kind:'burstCrack',x:c.x,y:c.y+2,ang,len:34+((i*13)%18),t:.62,max:.62,seed:i})}for(let i=0;i<10;i++){const ang=i*2.39996+.4,life=.4+(i%3)*.08;fx.push({kind:'burstSpark',x:c.x+Math.cos(ang)*10,y:c.y+Math.sin(ang)*6,ang,dist:44+(i%4)*16,t:life,max:life})}enemies.forEach(e=>{if(e.alive){damage(e,90+wave*12);e.hit=Math.max(e.hit||0,.16);recoilEnemy(e,c.x,c.y,7);fx.push({kind:'ring',x:e.x,y:e.y,t:.5,max:.5,color:'#ffce73'})}});say('룬 충격파 발동!')}else{freezeTimer=5;shakeScreen(1.2,.18);for(let i=0;i<2;i++)fx.push({kind:'freezeWave',x:c.x,y:c.y,t:.75+i*.25,max:.75+i*.25,rx:96+i*70,ry:56+i*40});for(let i=0;i<12;i++){const a=i*2.39996,r=18+(i%4)*13,life=.9+(i%3)*.15;fx.push({kind:'freezeCrystal',x:c.x+Math.cos(a)*r,y:c.y+10+Math.sin(a)*r*.55,t:life,max:life,rot:i,size:5+(i%3)*2})}say('적을 5초 동안 멈춥니다')}skills[which]--;fxSound(which==='burst'?'blast':'reward',.32);sync()}
+function useSkill(which){if(!active||!skills[which])return;const c=path.at(-1);
+ if(which==='santa'){
+  if(!christmasEnabled||!enemies.some(e=>e.alive))return;
+  santaEvent={time:0,drops:0,gifts:[]};skills.santa--;shakeScreen(1.4,.22);
+  fx.push({kind:'flash',x:c.x,y:c.y-22,t:.42,max:.42,r:64,color:'#ffe6a0'});
+  for(let i=0;i<12;i++){const a=i*2.39996,r=16+(i%4)*12;fx.push({kind:'santaSpark',x:c.x+Math.cos(a)*r,y:c.y-8+Math.sin(a)*r*.5,t:.7+(i%3)*.15,max:.7+(i%3)*.15,ang:a,dist:26+(i%4)*12,sym:i%3===0?'✦':'❄',color:i%2?'#ffe08a':'#e6fbff'})}
+  say('산타 썰매 출격 · 선물과 별똥별 폭격!',5);fxSound('reward',.32);sync();return
+ }
+ if(which==='rudolph'){
+  if(!christmasEnabled||!enemies.some(e=>e.alive))return;
+  const prev=path[path.length-2]||c;
+  rudolphEvent={time:0,x:c.x+(prev.x-c.x)*.34,y:c.y+(prev.y-c.y)*.34,dir:prev.x<c.x?-1:1,target:null,cooldown:0,swing:0,swingMax:.36,combo:0,step:0,stepMark:0,walking:false,launched:0,beams:[]};skills.rudolph--;shakeScreen(1.2,.18);
+  fx.push({kind:'flash',x:rudolphEvent.x,y:rudolphEvent.y-16,t:.36,max:.36,r:46,color:'#ffe2a8'});fx.push({kind:'ring',x:rudolphEvent.x,y:rudolphEvent.y+2,t:.55,max:.55,color:'#ffe2a8'});
+  for(let i=0;i<10;i++){const a=i*2.39996,r=14+(i%4)*10;fx.push({kind:'santaSpark',x:rudolphEvent.x+Math.cos(a)*r,y:rudolphEvent.y-12+Math.sin(a)*r*.5,t:.6+(i%3)*.12,max:.6+(i%3)*.12,ang:a,dist:22+(i%4)*10,sym:i%2?'✦':'✧',color:i%2?'#ffe08a':'#fff5e0'})}
+  say('루돌프 출격 · 쌍검기 난무!',5);fxSound('arrow',.3);sync();return
+ }
+ if(which==='burst'){shakeScreen(3.4,.34);fx.push({kind:'flash',x:c.x,y:c.y-10,t:.34,max:.34,r:68,color:'#ffd482'});for(let i=0;i<3;i++)fx.push({kind:'burstWave',x:c.x,y:c.y,t:.42+i*.13,max:.42+i*.13,rx:70+i*46,ry:42+i*30});for(let i=0;i<8;i++){const ang=i*Math.PI/4+.28;fx.push({kind:'burstCrack',x:c.x,y:c.y+2,ang,len:34+((i*13)%18),t:.62,max:.62,seed:i})}for(let i=0;i<10;i++){const ang=i*2.39996+.4,life=.4+(i%3)*.08;fx.push({kind:'burstSpark',x:c.x+Math.cos(ang)*10,y:c.y+Math.sin(ang)*6,ang,dist:44+(i%4)*16,t:life,max:life})}enemies.forEach(e=>{if(e.alive){damage(e,90+wave*12);e.hit=Math.max(e.hit||0,.16);recoilEnemy(e,c.x,c.y,7);fx.push({kind:'ring',x:e.x,y:e.y,t:.5,max:.5,color:'#ffce73'})}});say('룬 충격파 발동!')}else if(which==='freeze'){freezeTimer=5;shakeScreen(1.2,.18);for(let i=0;i<2;i++)fx.push({kind:'freezeWave',x:c.x,y:c.y,t:.75+i*.25,max:.75+i*.25,rx:96+i*70,ry:56+i*40});for(let i=0;i<12;i++){const a=i*2.39996,r=18+(i%4)*13,life=.9+(i%3)*.15;fx.push({kind:'freezeCrystal',x:c.x+Math.cos(a)*r,y:c.y+10+Math.sin(a)*r*.55,t:life,max:life,rot:i,size:5+(i%3)*2})}say('적을 5초 동안 멈춥니다')}
+ skills[which]--;fxSound(which==='burst'?'blast':'reward',.32);sync()
+}
 function poly(points,fill,stroke,width=1){ctx.beginPath();points.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));ctx.closePath();if(fill){ctx.fillStyle=fill;ctx.fill()}if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=width;ctx.stroke()}}
 function hexPts(x,y,s=1){if(landscapeView){const h=RX*LAND_Y*s,w=RY*s;return [[x-w,y-h/2],[x,y-h],[x+w,y-h/2],[x+w,y+h/2],[x,y+h],[x-w,y+h/2]]}return [[x-RX*s,y],[x-RX*.5*s,y-RY*s],[x+RX*.5*s,y-RY*s],[x+RX*s,y],[x+RX*.5*s,y+RY*s],[x-RX*.5*s,y+RY*s]]}
 function ellipse(x,y,rx,ry,color){ctx.beginPath();ctx.ellipse(x,y,rx,ry,0,0,Math.PI*2);ctx.fillStyle=color;ctx.fill()}
@@ -254,6 +276,12 @@ function drawTower(t){
   battlements(x,top,15,STONE.dark);ellipse(m.x,m.y+4,12,7,'#726386');barrel(m.x,m.y,t.aim,m.length,true);
   poly([[x-10,top-1],[x-7,top-5],[x-4,top-1],[x-7,top+3]],'#d0a9ff','#6c548e',.8)
  }
+ if(t.tile.k!==undefined){const prog=towerReload(t),cx=x,cy=y+5,rx=21.5,ry=11.2,st0=-Math.PI/2;ctx.save();
+  ctx.beginPath();ctx.ellipse(cx,cy,rx,ry,0,0,Math.PI*2);ctx.strokeStyle='#0b2029cc';ctx.lineWidth=5.2;ctx.stroke();
+  if(prog>=.999){const pulse=.58+.22*Math.sin(elapsed*4+t.tile.c);ctx.globalAlpha=pulse;ctx.beginPath();ctx.ellipse(cx,cy,rx,ry,0,0,Math.PI*2);ctx.strokeStyle=v.color;ctx.lineWidth=2.8;ctx.stroke();ctx.globalAlpha=1;label('✦',cx+rx*.72,cy-ry*.86,8+Math.sin(elapsed*5+t.tile.r),'#fff7d8')}
+  else if(prog>0){const endA=st0+prog*Math.PI*2;ctx.beginPath();ctx.ellipse(cx,cy,rx,ry,0,st0,endA);ctx.strokeStyle=v.color;ctx.globalAlpha=.34;ctx.lineWidth=6.4;ctx.stroke();ctx.globalAlpha=1;ctx.lineWidth=3.6;ctx.beginPath();ctx.ellipse(cx,cy,rx,ry,0,st0,endA);ctx.stroke();
+   const hx=cx+Math.cos(endA)*rx,hy=cy+Math.sin(endA)*ry;ctx.globalAlpha=.5;ellipse(hx,hy,4.4,4.4,v.color);ctx.globalAlpha=1;ellipse(hx,hy,2.2,2.2,'#fff8e0')}
+  ctx.restore()}
  for(let i=0;i<t.level;i++)ellipse(x+(i-(t.level-1)/2)*6,y+13,2.5,2.1,'#ffe0a0');
  if((t.original||t)===selectedTower){poly(hexPts(x,y,.73),null,v.color,3)}
 }
@@ -393,31 +421,37 @@ function drawShot(s){
  }
  ctx.restore();
 }
-// Original Christmas support animation. Real-time pacing keeps both attacks visible at 3x.
+// Original Christmas support animation. Real-time pacing keeps attacks visible at 3x.
+// Santa raid (independent): sky sleigh, golden/snow trail, gift + shooting-star bombardment only.
 function sleighPosition(t){const q=Math.min(1,t/3);return{x:-100+(W+200)*q,y:50+Math.sin(q*Math.PI)*26}}
-function advanceChristmas(dt){
- const h=holiday;h.time+=dt;
+function advanceSanta(dt){
+ const h=santaEvent;h.time+=dt;
  while(h.drops<5&&h.time>=.42+h.drops*.43){
   const targets=enemies.filter(e=>e.alive).sort((a,b)=>b.segment-a.segment||b.progress-a.progress);
   const target=targets.length?targets[Math.min(targets.length-1,Math.floor(h.drops*targets.length/5))]:null;
   const from=sleighPosition(h.time),point=target||path[Math.min(path.length-2,Math.floor(path.length*.18+h.drops*(path.length*.66/4)))];
-  h.gifts.push({launch:h.time,x:from.x,y:from.y+9,tx:point.x,ty:point.y,target,age:0,life:.72,color:h.drops%2?'#689a68':'#c4564a'});h.drops++;
+  h.gifts.push({kind:h.drops%2?'star':'gift',launch:h.time,x:from.x,y:from.y+9,tx:point.x,ty:point.y,target,age:0,life:.72,color:h.drops%2?'#689a68':'#c4564a'});h.drops++;
  }
  for(const g of h.gifts){
   g.age+=dt;if(g.target?.alive&&g.age<g.life-.14){g.tx=g.target.x;g.ty=g.target.y}
-  if(g.age>=g.life&&!g.hit){g.hit=true;fxSound('blast',.28);fx.push({kind:'flash',x:g.tx,y:g.ty-6,t:.3,max:.3,r:54,color:'#ffe4a0'});fx.push({kind:'holiday',x:g.tx,y:g.ty,t:.9,max:.9,color:'#ffde83'});for(let i=0;i<8;i++){const ang=i*2.39996+g.tx,life=.5+(i%2)*.12;fx.push({kind:'santaSpark',x:g.tx,y:g.ty-6,ang,dist:22+(i%3)*12,t:life,max:life,sym:i%2?'✦':'❄',color:i%3===0?'#ffd27a':'#f3fbff'})}shakeScreen(1.2,.16);for(const e of enemies)if(e.alive&&Math.hypot(e.x-g.tx,e.y-g.ty)<78){e.hit=Math.max(e.hit||0,.12);damage(e,100+wave*21)}}
+  if(g.age>=g.life&&!g.hit){g.hit=true;fxSound('blast',.28);fx.push({kind:'flash',x:g.tx,y:g.ty-6,t:.3,max:.3,r:56,color:'#ffe4a0'});fx.push({kind:'holiday',x:g.tx,y:g.ty,t:.9,max:.9,color:'#ffde83'});for(let i=0;i<8;i++){const ang=i*2.39996+g.tx,life=.5+(i%2)*.12;fx.push({kind:'santaSpark',x:g.tx,y:g.ty-6,ang,dist:22+(i%3)*12,t:life,max:life,sym:i%2?'✦':'❄',color:i%3===0?'#ffd27a':'#f3fbff'})}shakeScreen(1.2,.16);for(const e of enemies)if(e.alive&&Math.hypot(e.x-g.tx,e.y-g.ty)<78){e.hit=Math.max(e.hit||0,.12);damage(e,100+wave*21)}}
  }
  h.gifts=h.gifts.filter(g=>!g.hit);
- const r=h.rudy;r.cooldown=Math.max(0,r.cooldown-dt);r.swing=Math.max(0,r.swing-dt);
- if(h.time<6.5){const target=enemies.filter(e=>e.alive).sort((a,b)=>Math.hypot(a.x-r.x,a.y-r.y)-Math.hypot(b.x-r.x,b.y-r.y))[0];
-  if(target){r.targetX=target.x;r.targetY=target.y;const dx=target.x-r.x,dy=target.y-r.y,dist=Math.hypot(dx,dy);if(Math.abs(dx)>2)r.dir=dx<0?-1:1;
-   if(dist>28){const move=Math.min(dist-26,dt*145);r.x+=dx/dist*move;r.y+=dy/dist*move;}
-   else if(r.cooldown===0){r.cooldown=.43;r.swing=.25;fxSound('arrow',.22);fx.push({kind:'sword',x:target.x,y:target.y-15,t:.25,max:.25,color:'#fff3ce',dir:r.dir});fx.push({kind:'clash',x:target.x,y:target.y-15,t:.3,max:.3,dir:r.dir});if(target.alive)target.hit=Math.max(target.hit||0,.14);recoilEnemy(target,r.x,r.y,4.5);shakeScreen(1.5,.14);damage(target,46+wave*12)}
-  }
- }
- if(h.time>=7.2&&h.gifts.length===0)holiday=null;
+ if(h.time>=3.25&&h.gifts.length===0)santaEvent=null;
 }
-function drawGift(g){const pos=a=>[g.x+(g.tx-g.x)*a,g.y+(g.ty-g.y)*a-36*Math.sin(a*Math.PI)],a=Math.min(1,g.age/g.life);for(let i=3;i>=1;i--){const t2=a-i*.055;if(t2<=0)continue;const q=pos(t2);ctx.save();ctx.globalAlpha=.4-.11*i;ellipse(q[0],q[1],5.5-i,5.5-i,i%2?'#ffe6a2':'#f5f7fb');ctx.restore()}const [x,y]=pos(a);ctx.save();ctx.translate(x,y);ctx.rotate(a*7);ctx.fillStyle=g.color;ctx.fillRect(-7,-7,14,14);ctx.strokeStyle='#553e36';ctx.lineWidth=1.2;ctx.strokeRect(-7,-7,14,14);ctx.fillStyle='#f8d77c';ctx.fillRect(-2,-8,4,16);ctx.fillRect(-8,-2,16,4);ellipse(-3,-9,4,2,'#f6d78d');ellipse(3,-9,4,2,'#f6d78d');ctx.restore()}
+function drawGift(g){
+ const pos=a=>[g.x+(g.tx-g.x)*a,g.y+(g.ty-g.y)*a-36*Math.sin(a*Math.PI)],a=Math.min(1,g.age/g.life);
+ for(let i=6;i>=1;i--){const t2=a-i*.045;if(t2<=0)continue;const q=pos(t2);ctx.save();ctx.globalAlpha=.46-i*.055;if(i%2===0)ellipse(q[0],q[1],5.4-i*.5,5.4-i*.5,'#ffe6a2');else label('✦',q[0],q[1],9-i,'#fff2c4');ctx.restore()}
+ const [x,y]=pos(a),star=g.kind==='star';
+ ctx.save();ctx.translate(x,y);
+ if(star){
+  ctx.rotate(a*5);ctx.globalCompositeOperation='screen';ctx.globalAlpha=.5;ellipse(0,0,12,12,'#ffd97a');ctx.globalCompositeOperation='source-over';ctx.globalAlpha=1;
+  poly([[0,-13],[3.1,-3.1],[13,0],[3.1,3.1],[0,13],[-3.1,3.1],[-13,0],[-3.1,-3.1]],'#fff3c4','#e8a94e',1.3);ellipse(0,0,2.6,2.6,'#ffffff');
+ }else{
+  ctx.rotate(a*7);ctx.fillStyle=g.color;ctx.fillRect(-7,-7,14,14);ctx.strokeStyle='#553e36';ctx.lineWidth=1.2;ctx.strokeRect(-7,-7,14,14);ctx.fillStyle='#f8d77c';ctx.fillRect(-2,-8,4,16);ctx.fillRect(-8,-2,16,4);ellipse(-3,-9,4,2,'#f6d78d');ellipse(3,-9,4,2,'#f6d78d');
+ }
+ ctx.restore();
+}
 function drawReindeer(x,y,scale=1,redNose=false){
  ctx.save();ctx.translate(x,y);ctx.scale(scale,scale);
  ellipse(-1,0,18,9,'#9b6344');ellipse(12,-10,6,14,'#ad784d');ellipse(17,-20,9,6,'#c19264');ellipse(24,-19,3.5,3.1,redNose?'#ff4547':'#523b35');ellipse(17,-23,1.7,1.7,'#251d24');
@@ -437,9 +471,118 @@ function drawSleigh(t){
  poly([[-9,-27],[0,-41],[13,-28],[12,-25]],'#ce4145','#7e3637',1);line(-8,-27,13,-27,'#fff4df',4);ellipse(0,-41,3.5,3.5,'#fff4df');
  line(12,-8,27,-14,'#c84d45',6);ellipse(28,-14,3,3,'#f4d7c1');ctx.restore();
 }
-function rudolphSwingAngle(r){if(!(r.swing>0))return -.72;const p=1-r.swing/.25;if(p<.2)return -.72-(p/.2)*.62;const q=(p-.2)/.8,e=1-Math.pow(1-q,3);return -1.34+e*2.62}
-function drawRudolphBlade(){poly([[-8,-1.8],[-8,1.8],[-2,2.1],[-2,-2.1]],'#6f4226','#3f2515',.8);for(let k=-7;k<=-2.5;k+=1.7)line(k,-1.9,k-1,1.9,'#c99255',.7);ellipse(-9.4,0,2.5,2.5,'#f0c96c');ellipse(-9.4,0,1.1,1.1,'#fff0bd');poly([[1.6,-6.2],[4.2,-6.2],[4.2,6.2],[1.6,6.2]],'#e3b85f','#6f4e22',.9);line(2.8,-5.6,2.8,5.6,'#ffecb0',1);poly([[4.6,-3.3],[32,-3.6],[41,0],[32,3.6],[4.6,3.3]],'#f3f6f1','#4d6270',1.1);poly([[4.6,.3],[37.5,0],[41,0],[32,3.6],[4.6,3.3]],'#a9bbc7',null);line(5.4,-.2,38,-.1,'#ffffff',.9);line(8,.9,27,.9,'#7f95a4',1.2);line(9,-2.3,28,-2.4,'#ffffff',.7);poly([[37,-3.4],[41,0],[37,3.4],[38.5,0]],'#ffffff',null);}
-function drawRudolph(r,time){ctx.save();ctx.translate(r.x,r.y);ellipse(0,3,20,7,'#172d3566');ctx.scale(r.dir,1);const p=r.swing>0?1-r.swing/.25:0,curve=r.swing>0?Math.sin(p*Math.PI):0;if(curve){ctx.translate(curve*5,0);ctx.rotate(-curve*.08)}drawReindeer(-4,-11,1.0,true);poly([[4,-15],[11,-13],[1,5],[-7,2]],'#bd4546','#7e3538',1);if(curve)poly([[-7,2],[-14-curve*4,1-curve*3],[-9,5]],'#d25657','#7e3538',.8);const angle=rudolphSwingAngle(r);if(r.swing>0&&p>.2){for(let k=1;k<=2;k++){const q=Math.max(.2,p-k*.13),ep=(q-.2)/.8,ea=-1.34+(1-Math.pow(1-ep,3))*2.62;ctx.save();ctx.translate(12,-6);ctx.rotate(ea);ctx.globalAlpha=.16*(1-k*.3);poly([[5,-3.2],[32,-3.4],[40,0],[32,3.4],[5,3.2]],'#eaf3ff',null);ctx.restore()}}ctx.save();ctx.translate(12,-6);ctx.rotate(angle);drawRudolphBlade();ctx.restore();ctx.restore();if(time<6.6)label('루돌프',r.x,r.y+11,9,'#ffe5b0')}
+// Rudolph raid (independent): bipedal dual-wielding reindeer, 3-stage alternating/cross swings and crescent sword waves.
+function rudolphSwingState(r){
+ const max=r.swingMax||.36,restR=-.72,restL=-1.02,mode=(r.combo||0)%3;
+ if(!(r.swing>0))return{aL:restL,aR:restR,lean:0,lunge:0,p:0,phase:'idle',mode};
+ const p=1-r.swing/max;let aL=restL,aR=restR,lean=0,lunge=0,phase='slash';
+ if(p<.28){const q=p/.28,e=1-Math.pow(1-q,2);lean=-.10*e;lunge=-3*e;phase='windup';
+  if(mode===1){aR=restR-1.30*e;aL=restL+.12*e}
+  else if(mode===2){aL=restL+1.95*e;aR=restR+.10*e}
+  else{aR=restR-1.30*e;aL=restL+1.95*e}
+ }else if(p<.64){const q=(p-.28)/.36,e=1-Math.pow(1-q,3);lean=-.10+e*.24;lunge=-3+e*8;phase='slash';
+  if(mode===1){aR=-2.02+e*3.12;aL=restL+.12-e*.25}
+  else if(mode===2){aL=restL+1.95-e*2.28;aR=restR+.10-e*.22}
+  else{aR=-2.02+e*3.12;aL=restL+1.95-e*2.28}
+ }else{const q=(p-.64)/.36,e=1-Math.pow(1-q,2);lean=.14*(1-e);lunge=5*(1-e);phase='recover';
+  if(mode===1){aR=1.10-(1.10-restR)*e;aL=restL-.13*(1-e)}
+  else if(mode===2){aL=(restL-.33)+.33*e;aR=(restR-.12)+.12*e}
+  else{aR=1.10-(1.10-restR)*e;aL=(restL-.33)+.33*e}
+ }
+ return{aL,aR,lean,lunge,p,phase,mode};
+}
+function drawRudolphBlade(warm=true){
+ const guard=warm?'#e3b85f':'#c6d0dd',guardEdge=warm?'#6f4e22':'#3f4c5e',pom=warm?'#f0c96c':'#cfd9e4';
+ poly([[-8,-1.8],[-8,1.8],[-2,2.1],[-2,-2.1]],'#6f4226','#3f2515',.8);for(let k=-7;k<=-2.5;k+=1.7)line(k,-1.9,k-1,1.9,'#c99255',.7);ellipse(-9.4,0,2.5,2.5,pom);ellipse(-9.4,0,1.1,1.1,'#fff0bd');
+ poly([[1.6,-6.2],[4.2,-6.2],[4.2,6.2],[1.6,6.2]],guard,guardEdge,.9);line(2.8,-5.6,2.8,5.6,'#ffecb0',1);
+ poly([[4.6,-3.3],[32,-3.6],[41,0],[32,3.6],[4.6,3.3]],'#f3f6f1','#4d6270',1.1);poly([[4.6,.3],[37.5,0],[41,0],[32,3.6],[4.6,3.3]],'#a9bbc7',null);line(5.4,-.2,38,-.1,'#ffffff',.9);line(8,.9,27,.9,'#7f95a4',1.2);line(9,-2.3,28,-2.4,'#ffffff',.7);poly([[37,-3.4],[41,0],[37,3.4],[38.5,0]],'#ffffff',null);
+}
+function drawRudolphArm(px,py,angle,warm,ghost){
+ ctx.save();ctx.translate(px,py);
+ if(ghost){for(let k=1;k<=2;k++){ctx.save();ctx.rotate(-ghost*k*.22);ctx.globalAlpha=.14*(1-k*.25);poly([[5,-3.2],[32,-3.4],[41,0],[32,3.4],[5,3.2]],'#eaf3ff',null);ctx.restore()}}
+ ctx.rotate(angle);
+ line(-9,1.6,-2.5,.5,'#a46d4a',5.4);line(-9,1.6,-2.5,.5,'#cfa377',2.3);ellipse(0,0,3.1,3.1,warm?'#8f5c3e':'#744a36');
+ drawRudolphBlade(warm);
+ ctx.restore();
+}
+function drawRudolphBiped(r,time){
+ const moving=!!r.walking,stride=moving?Math.sin(r.step):0,liftL=moving?Math.max(0,Math.sin(r.step))*5.2:0,liftR=moving?Math.max(0,-Math.sin(r.step))*5.2:0;
+ const bob=moving?Math.abs(Math.cos(r.step))*3.4:Math.sin(time*2.6)*1.0+.8,st=rudolphSwingState(r),p=st.p;
+ ctx.save();ctx.translate(r.x,r.y);
+ ellipse(0,2,18-bob*.7,6.2,'#172d3566');
+ ctx.scale(r.dir,1);
+ // Bipedal hind legs: alternating raised steps with hooves and snow-dust ticks.
+ ctx.save();ctx.translate(0,-bob*.35);
+ line(-3,-17,-5-stride*4.5,-8.5-liftR*.6,'#8f5c3e',5.4);line(-5-stride*4.5,-8.5-liftR*.6,-4-stride*6.5,-1.2-liftR,'#8f5c3e',4.7);
+ poly([[-7.6-stride*6.5,-2.2-liftR],[-1.2-stride*6.5,-2.2-liftR],[-2.2-stride*6.5,1.4-liftR],[-6.4-stride*6.5,1.4-liftR]],'#3f312c');
+ line(4,-17,4+stride*4.5,-8.5-liftL*.6,'#b37b52',5.6);line(4+stride*4.5,-8.5-liftL*.6,4+stride*6.5,-1.2-liftL,'#b37b52',4.9);
+ poly([[2+stride*6.5,-2.2-liftL],[8.4+stride*6.5,-2.2-liftL],[7.4+stride*6.5,1.4-liftL],[3.2+stride*6.5,1.4-liftL]],'#3f312c');
+ ctx.restore();
+ // Upper body: lean + lunge through the three-stage swing.
+ ctx.save();ctx.translate(st.lunge*.55,-bob);ctx.rotate(st.lean);
+ poly([[-10,-23],[-18,-26+Math.sin(time*8)*2],[-13,-17]],'#c9a071','#6f4c38',.8);
+ ellipse(-2,-27,11.5,13.5,'#a56f4c');ellipse(4.5,-27,6.2,11,'#cfa377');
+ line(-11,-20,9,-22,'#5a3d2e',3);ellipse(5,-21.4,2.3,2.3,'#f0c96c');
+ poly([[-7,-37],[9,-36],[7,-31],[-6,-33]],'#c8453f','#7e3235',1.2);
+ const wave=Math.sin(time*11)*3.2*(moving?1:.55);
+ poly([[-5,-36],[-19-wave,-40+wave*.4],[-24-wave*.6,-34+wave*.3],[-9,-32]],'#d9574f','#883437',1);
+ poly([[-6,-33],[-16-wave*.5,-30+wave*.3],[-18-wave*.4,-25],[-8,-29]],'#b53c3a','#7e3235',.9);
+ poly([[-2,-36],[0,-45],[8,-44],[8,-35]],'#a56f4c');
+ ellipse(5,-48,9.8,8.8,'#b07a52');ellipse(13,-45.5,6.6,5.2,'#d9b083');
+ poly([[-2,-52],[-7,-57],[0,-56.5],[2,-51]],'#a56f4c','#6f4c38',.9);poly([[-1,-53],[-4,-55.5],[0,-55]],'#e4a394');
+ line(1,-55,0,-63,'#6b4a35',2.4);line(0,-60,-5,-64,'#6b4a35',2);line(0,-61,4,-66,'#9a7250',2);line(1.6,-57,6.6,-62,'#6b4a35',1.8);
+ line(8,-55,10,-63,'#6b4a35',2.4);line(9.5,-60,14,-64,'#6b4a35',2);line(9.7,-61,6.2,-66,'#9a7250',1.8);line(8.4,-57.5,3.4,-62,'#6b4a35',1.8);
+ ellipse(10.5,-50,2.1,2.1,'#241c22');ellipse(11.1,-50.6,.7,.7,'#ffffff');
+ ctx.globalAlpha=.32;ellipse(19.2,-45.6,6.5,5.5,'#ff5a55');ctx.globalAlpha=1;ellipse(19.2,-45.6,3.9,3.5,'#ff4547');ellipse(18.3,-46.5,1.2,1,'#ffc0bd');
+ const ghost=r.swing>0&&(st.phase==='slash'||(st.phase==='recover'&&p<.8))?1:0;
+ drawRudolphArm(1,-31,st.aL,false,ghost);
+ drawRudolphArm(13,-31,st.aR,true,ghost);
+ if(r.swing>0&&p>.3&&p<.74){const tipA=st.mode===2?st.aL:st.aR,tx=13+Math.cos(tipA)*44,ty=-31+Math.sin(tipA)*44;ctx.globalAlpha=(1-Math.abs(p-.5)/.24)*.95;label('✦',tx,ty,10,'#fff1c2');ctx.globalAlpha=1}
+ ctx.restore();
+ ctx.restore();
+ if(time<6.8)label('루돌프',r.x,r.y+13,9,'#ffe5b0');
+}
+function spawnSwordWave(r,target,hand,angleOffset=0,size=1){
+ const st=rudolphSwingState(r),angle=hand==='L'?st.aL:st.aR,pivot=hand==='L'?{x:1,y:-31}:{x:13,y:-31};
+ const tip={x:r.x+r.dir*(pivot.x+Math.cos(angle)*41),y:r.y+pivot.y+Math.sin(angle)*41};
+ const tx=target.x,ty=target.y-targetHeight(target)*.6-6;
+ const base=Math.atan2(ty-tip.y,tx-tip.x)+angleOffset,vx=Math.cos(base),vy=Math.sin(base);
+ r.beams.push({x:tip.x,y:tip.y,vx,vy,angle:base,age:0,life:.58,traveled:0,maxDist:225,speed:540,spin:(r.combo%2?1:-1)*(hand==='L'?-1:1),roll:0,size,hand,dmg:Math.max(1,Math.round((46+wave*12)/2)),hits:[]});
+}
+function advanceRudolph(dt){
+ const r=rudolphEvent;r.time+=dt;r.cooldown=Math.max(0,r.cooldown-dt);
+ const target=enemies.filter(e=>e.alive).sort((a,b)=>Math.hypot(a.x-r.x,a.y-r.y)-Math.hypot(b.x-r.x,b.y-r.y))[0];
+ r.walking=false;r.target=target||null;
+ let dist=Infinity,dx=0,dy=0;
+ if(target){dx=target.x-r.x;dy=target.y-r.y;dist=Math.hypot(dx,dy);if(r.swing<=0&&Math.abs(dx)>2)r.dir=dx<0?-1:1}
+ if(r.swing>0){
+  const p=1-r.swing/r.swingMax,mode=r.combo%3,tgt=target||null;
+  if(r.launched<1&&p>=.44&&tgt){r.launched=1;if(mode===0){spawnSwordWave(r,tgt,'R',.17,1);spawnSwordWave(r,tgt,'L',-.17,1);r.launched=2}else spawnSwordWave(r,tgt,mode===1?'R':'L',0,1)}
+  if(r.launched===1&&mode!==0&&p>=.64&&tgt){r.launched=2;spawnSwordWave(r,tgt,mode===1?'L':'R',mode===1?-.13:.13,.86)}
+  r.swing=Math.max(0,r.swing-dt);
+ }
+ if(r.time<6.6&&target){
+  if(r.swing<=0&&dist>58){const move=Math.min(dist-54,dt*155);r.x+=dx/dist*move;r.y+=dy/dist*move;r.walking=true;r.step+=dt*15.5;
+   const mark=Math.floor(r.step/Math.PI);if(mark!==r.stepMark){r.stepMark=mark;fx.push({kind:'stepDust',x:r.x-r.dir*6,y:r.y+2,t:.42,max:.42,seed:mark,dir:r.dir})}
+  }else if(r.swing<=0&&r.cooldown===0&&dist<=58){
+   r.cooldown=.43;r.swing=r.swingMax;r.launched=0;r.combo=(r.combo||0)+1;fxSound('arrow',.2);
+  }
+ }
+ for(const w of r.beams){
+  w.age+=dt;const step=w.speed*dt;w.x+=w.vx*step;w.y+=w.vy*step;w.traveled+=step;w.roll+=w.spin*dt*6.2;
+  for(const e of enemies){
+   if(!e.alive||w.hits.includes(e))continue;const ey=e.y-targetHeight(e)*.6;
+   if(Math.hypot(e.x-w.x,ey-w.y)<24){
+    w.hits.push(e);e.hit=Math.max(e.hit||0,.14);recoilEnemy(e,w.x,w.y,8.5);damage(e,w.dmg);shakeScreen(1.6,.13);fxSound('blast',.17);
+    fx.push({kind:'slashHit',x:e.x,y:e.y-14,angle:w.angle,t:.34,max:.34,dir:w.spin>=0?1:-1,color:'#fff2c8'});
+    fx.push({kind:'clash',x:e.x,y:e.y-15,t:.3,max:.3,dir:r.dir});
+    fx.push({kind:'ring',x:e.x,y:e.y,t:.42,max:.42,color:'#ffe0a0'});
+   }
+  }
+ }
+ r.beams=r.beams.filter(w=>w.age<w.life&&w.traveled<w.maxDist);
+ if(r.time>=6.9&&r.beams.length===0)rudolphEvent=null;
+}
 function drawHealRing(f,a){const e=1-Math.pow(1-a,2);ctx.save();ctx.strokeStyle='#8ef0a8';ctx.lineWidth=3.2*(1-a)+.8;ctx.globalAlpha=(1-a)*.95;ctx.beginPath();ctx.ellipse(f.x,f.y,18+e*46,10+e*25,0,0,Math.PI*2);ctx.stroke();ctx.strokeStyle='#ffe290';ctx.lineWidth=2;ctx.globalAlpha=(1-a)*.7;ctx.beginPath();ctx.ellipse(f.x,f.y,10+e*34,6+e*18,0,0,Math.PI*2);ctx.stroke();ctx.globalAlpha=(1-a)*.28;ctx.fillStyle='#9df5b4';ctx.beginPath();ctx.ellipse(f.x,f.y-10,30*(.5+e*.5),36*(.5+e*.5),0,0,Math.PI*2);ctx.fill();ctx.restore()}
 function drawHealSpark(f,a){ctx.save();ctx.globalAlpha=1-a;label(f.sym,f.x,f.y-a*34,f.sym==='✚'?13:11,f.color);ctx.restore()}
 function drawBurstWave(f,a){const e=1-Math.pow(1-a,2);ctx.save();ctx.strokeStyle='#ffe3a0';ctx.lineWidth=5*(1-a)+1;ctx.globalAlpha=(1-a)*.95;ctx.beginPath();ctx.ellipse(f.x,f.y,8+e*f.rx,5+e*f.ry,0,0,Math.PI*2);ctx.stroke();ctx.strokeStyle='#fff7dd';ctx.lineWidth=1.6;ctx.globalAlpha=(1-a)*.8;ctx.beginPath();ctx.ellipse(f.x,f.y,8+e*f.rx*.82,5+e*f.ry*.82,0,0,Math.PI*2);ctx.stroke();ctx.restore()}
@@ -452,6 +595,19 @@ function drawSantaSpark(f,a){const d=f.dist*(1-Math.pow(1-a,2)),x=f.x+Math.cos(f
 function drawClash(f,a){const e=1-Math.pow(1-a,2),dir=f.dir||1;ctx.save();ctx.strokeStyle='#ffe9b0';ctx.lineWidth=3.4*(1-a)+.8;ctx.globalAlpha=(1-a)*.95;ctx.beginPath();ctx.ellipse(f.x,f.y,8+e*26,5+e*17,0,0,Math.PI*2);ctx.stroke();ctx.strokeStyle='#fff8dc';ctx.lineWidth=4.2*(1-a)+.8;ctx.beginPath();ctx.arc(f.x,f.y,10+e*22,dir>0?-1.7:1.4,dir>0?.6:3.7);ctx.stroke();ctx.globalAlpha=(1-a)*.9;ellipse(f.x,f.y,10*(1-a*.5),10*(1-a*.5),'#fff6dc');for(let i=0;i<8;i++){const ang=i*2.39996+.7,d=(6+(i%4)*7)*(.3+a),x=f.x+Math.cos(ang)*d*1.4,y=f.y+Math.sin(ang)*d*.9;ctx.globalAlpha=1-a;line(x,y,x+Math.cos(ang)*7,y+Math.sin(ang)*5,'#ffe28e',1.8)}for(let i=0;i<4;i++){const ang=i*1.6+.5,d=10+a*24,x=f.x+Math.cos(ang)*d*dir,y=f.y+Math.sin(ang)*d*.7-a*10;ctx.globalAlpha=(1-a)*.9;poly([[x-2,y-1.5],[x+2,y],[x,y+2]],'#dfe9ee','#68798a',.6)}ctx.restore()}
 function drawSleighTrail(t){const n=14;for(let i=1;i<=n;i++){const tt=t-i*.055;if(tt<0)continue;const p=screenSleigh(tt);ctx.save();ctx.globalAlpha=.5*(1-i/(n+1))*(1-Math.min(1,t/3)*.6);if(i%3===0)label('✦',p.x+(i%2?6:-6)*Math.sin(i),p.y+6+(i%4)*3,7+(i%3),'#ffe59a');else ellipse(p.x,p.y+8+(i%3)*4,3+(i%2)*2,1.8,'#f2f7ff');ctx.restore()}}
 function drawHolidayFx(f,a){if(f.kind==='holiday'){ctx.strokeStyle='#ffe3a4';ctx.lineWidth=3.5;ctx.beginPath();ctx.ellipse(f.x,f.y,9+a*78,6+a*58,0,0,Math.PI*2);ctx.stroke();for(let i=0;i<12;i++){let q=i*Math.PI/6,rr=13+a*(38+(i%3)*12),xx=f.x+Math.cos(q)*rr,yy=f.y+Math.sin(q)*rr*.7;label(i%2?'✦':'✧',xx,yy,12+(i%3)*2,['#ffe6a0','#f5a09c','#a9e7b6'][i%3])}}else{ctx.strokeStyle='#fff7d7';ctx.lineWidth=5*(1-a)+1;ctx.beginPath();ctx.arc(f.x,f.y,12+a*23,f.dir>0?-1.7:1.4,f.dir>0?.6:3.7);ctx.stroke()}}
+function crescentPath(r){ctx.beginPath();ctx.moveTo(-.5*r,-r);ctx.quadraticCurveTo(1.32*r,-r*.9,r*.92,0);ctx.quadraticCurveTo(1.32*r,r*.9,-.5*r,r);ctx.quadraticCurveTo(r*.06,0,-.5*r,-r);ctx.closePath()}
+function drawSwordWave(w){
+ const p=viewPoint(w.x,w.y),q=viewPoint(w.x+w.vx*24,w.y+w.vy*24),va=Math.atan2(q.y-p.y,q.x-p.x),s=(w.size||1)*artScale(),fade=Math.min(1,Math.max(0,(w.life-w.age)/.12));
+ for(let k=6;k>=1;k--){const tp=viewPoint(w.x-w.vx*k*9,w.y-w.vy*k*9);ctx.save();ctx.translate(tp.x,tp.y);ctx.rotate(va+w.roll-k*.14);ctx.globalAlpha=.3*fade*(1-k/7.5);ctx.fillStyle=k%2?'#ffd27a':'#fff2cf';ctx.scale(s*(1-k*.07),s*(1-k*.07));crescentPath(17);ctx.fill();ctx.restore()}
+ ctx.save();ctx.translate(p.x,p.y);ctx.rotate(va+w.roll);ctx.scale(s,s);
+ ctx.globalCompositeOperation='screen';ctx.globalAlpha=.3*fade;ctx.fillStyle='#ffab3d';crescentPath(30);ctx.fill();ctx.globalAlpha=.58*fade;ctx.fillStyle='#ffd47c';crescentPath(23);ctx.fill();
+ ctx.globalCompositeOperation='source-over';ctx.globalAlpha=.97*fade;ctx.fillStyle=w.hand==='L'?'#eaf7ff':'#fff8e3';crescentPath(17);ctx.fill();ctx.strokeStyle='#fff0ba';ctx.lineWidth=1.4;ctx.globalAlpha=.9*fade;crescentPath(18);ctx.stroke();
+ ctx.globalCompositeOperation='screen';ctx.globalAlpha=.9*fade;ellipse(7,0,4.2,2.8,'#ffffff');ctx.restore();
+ for(let i=0;i<4;i++){const k=10+i*7+((w.age*70+i*5)%6),tp=viewPoint(w.x-w.vx*k,w.y-w.vy*k);ctx.save();ctx.globalAlpha=.5*fade*(1-i/5);label(i%2?'✦':'✧',tp.x+(i%2?4:-4),tp.y+(i%2?-3:3),7,'#ffe7a6');ctx.restore()}
+}
+function fxViewAngle(angle){return landscapeView?Math.atan2(Math.cos(angle)*LAND_Y,Math.sin(angle)):angle}
+function drawSlashHit(f,a){const e=1-Math.pow(1-a,2),ang=fxViewAngle(f.angle);ctx.save();ctx.translate(f.x,f.y);ctx.rotate(ang);ctx.globalAlpha=(1-a)*.9;ctx.strokeStyle='#fff3c8';ctx.lineWidth=5*(1-a)+1.2;ctx.beginPath();ctx.arc(-10,0,22+e*26,-1.15,1.15);ctx.stroke();ctx.strokeStyle='#ffd47a';ctx.lineWidth=3*(1-a)+.8;ctx.globalAlpha=(1-a)*.65;ctx.beginPath();ctx.arc(-14,0,26+e*26,-1.0,1.0);ctx.stroke();ctx.globalCompositeOperation='screen';ctx.globalAlpha=(1-a)*.5;ellipse(6,0,14*(1-a*.4),9*(1-a*.4),'#fff2c4');ctx.restore()}
+function drawStepDust(f,a){const dir=f.dir||1;ctx.save();ctx.globalAlpha=(1-a)*.55;ellipse(f.x,f.y-a*3,5+a*9,2.2+a*3.4,'#e9f4f7');ellipse(f.x+dir*(4+a*6),f.y-a*2,3+a*5,1.6+a*2,'#cfe3e8');ctx.globalAlpha=(1-a)*.75;label('❄',f.x+dir*(3+a*4),f.y-8-a*12,7,'#f1fbff');ctx.restore()}
 // Project ground positions, then render all sprites upright. The underlying path, damage,
 // attack ranges, cooldowns and score remain unchanged when the device turns.
 function muzzleForView(type,level,source,ground,height){
@@ -467,7 +623,7 @@ function projectTower(t){
 }
 function projectShot(s){if(!landscapeView)return s;return {...s,...muzzleForView(s.type,s.level,s.source,{x:s.tx,y:s.gy},s.gy-s.ty)}}
 function projectGift(g){if(!landscapeView)return g;const from=screenSleigh(g.launch),to=viewPoint(g.tx,g.ty);return {...g,x:from.x,y:from.y+9,tx:to.x,ty:to.y}}
-function projectFx(f){if(!landscapeView)return f;const offset=f.kind==='pop'?25:(f.kind==='sword'||f.kind==='clash')?15:0,p=viewPoint(f.x,f.y+offset);return {...f,x:p.x,y:p.y-offset*artScale()}}
+function projectFx(f){if(!landscapeView)return f;const offset=f.kind==='pop'?25:(f.kind==='sword'||f.kind==='clash'||f.kind==='slashHit')?15:0,p=viewPoint(f.x,f.y+offset);return {...f,x:p.x,y:p.y-offset*artScale()}}
 function draw(){
  const vw=viewWidth(),vh=viewHeight();ctx.clearRect(0,0,vw,vh);let m=MAPS[mapIndex];
  const sk=screenShake.t>0?screenShake.amp*(screenShake.t/screenShake.max):0,skx=sk?Math.sin(elapsed*181+screenShake.t*310)*sk:0,sky=sk?Math.cos(elapsed*157+screenShake.t*270)*sk:0;
@@ -480,11 +636,12 @@ function draw(){
  for(const t of field){if(t.deco||t.castle||t.entry)objects.push({y:t.y,f:()=>drawUpright(t.x,t.y,()=>t.castle?drawCastle(t):t.entry?drawEntry(t):t.deco==='trees'?drawTrees(t):drawRock(t))})}
  for(const tower of towers){const t=projectTower(tower);objects.push({y:t.tile.y,f:()=>drawUpright(t.tile.x,t.tile.y,()=>drawTower(t))})}
  for(const enemy of enemies){const e=viewObject(enemy);if(landscapeView){const next=path[e.segment+1];e.face=next&&viewPoint(next.x,next.y).x<e.x?-1:1}objects.push({y:e.y,f:()=>drawUpright(e.x,e.y,()=>drawEnemy(e))})}
- if(holiday&&holiday.time<6.9){const r=viewObject(holiday.rudy);if(landscapeView&&Number.isFinite(r.targetY))r.dir=r.targetY<holiday.rudy.y?-1:1;objects.push({y:r.y,f:()=>drawUpright(r.x,r.y,()=>drawRudolph(r,holiday.time))})}
+ if(rudolphEvent){const ro=rudolphEvent,r=viewObject(ro);if(landscapeView&&ro.target){const tp=viewPoint(ro.target.x,ro.target.y);r.dir=tp.x<r.x?-1:1}objects.push({y:r.y,f:()=>drawUpright(r.x,r.y,()=>drawRudolphBiped(r,ro.time))})}
  objects.sort((a,b)=>a.y-b.y).forEach(a=>a.f());
  for(const s of shots)drawShot(projectShot(s));
- if(holiday){for(const gift of holiday.gifts)drawGift(projectGift(gift));if(holiday.time<3){drawSleighTrail(holiday.time);drawSleigh(holiday.time)}}
- for(const original of fx){const f=projectFx(original),a=1-f.t/f.max;ctx.globalAlpha=1-a;if(f.kind==='holiday'||f.kind==='sword'){drawHolidayFx(f,a)}else if(f.kind==='ring'){ctx.strokeStyle=f.color;ctx.lineWidth=3;ctx.beginPath();ctx.ellipse(f.x,f.y,8+a*40,4+a*27,0,0,Math.PI*2);ctx.stroke()}else if(f.kind==='healRing')drawHealRing(f,a);else if(f.kind==='healSpark')drawHealSpark(f,a);else if(f.kind==='burstWave')drawBurstWave(f,a);else if(f.kind==='burstCrack')drawBurstCrack(f,a);else if(f.kind==='burstSpark')drawBurstSpark(f,a);else if(f.kind==='freezeWave')drawFreezeWave(f,a);else if(f.kind==='freezeCrystal')drawFreezeCrystal(f,a);else if(f.kind==='santaSpark')drawSantaSpark(f,a);else if(f.kind==='clash')drawClash(f,a);else if(f.kind==='flash')radialFlash(f.x,f.y,f.r*(.45+.55*a),1-a,f.color||'#ffd482');else label(f.text,f.x,f.y-a*26,15,f.color);ctx.globalAlpha=1}
+ if(rudolphEvent)for(const w of rudolphEvent.beams)drawSwordWave(w);
+ if(santaEvent){for(const gift of santaEvent.gifts)drawGift(projectGift(gift));if(santaEvent.time<3){drawSleighTrail(santaEvent.time);drawSleigh(santaEvent.time)}}
+ for(const original of fx){const f=projectFx(original),a=1-f.t/f.max;ctx.globalAlpha=1-a;if(f.kind==='holiday'||f.kind==='sword'){drawHolidayFx(f,a)}else if(f.kind==='ring'){ctx.strokeStyle=f.color;ctx.lineWidth=3;ctx.beginPath();ctx.ellipse(f.x,f.y,8+a*40,4+a*27,0,0,Math.PI*2);ctx.stroke()}else if(f.kind==='healRing')drawHealRing(f,a);else if(f.kind==='healSpark')drawHealSpark(f,a);else if(f.kind==='burstWave')drawBurstWave(f,a);else if(f.kind==='burstCrack')drawBurstCrack(f,a);else if(f.kind==='burstSpark')drawBurstSpark(f,a);else if(f.kind==='freezeWave')drawFreezeWave(f,a);else if(f.kind==='freezeCrystal')drawFreezeCrystal(f,a);else if(f.kind==='santaSpark')drawSantaSpark(f,a);else if(f.kind==='clash')drawClash(f,a);else if(f.kind==='slashHit')drawSlashHit(f,a);else if(f.kind==='stepDust')drawStepDust(f,a);else if(f.kind==='flash')radialFlash(f.x,f.y,f.r*(.45+.55*a),1-a,f.color||'#ffd482');else label(f.text,f.x,f.y-a*26,15,f.color);ctx.globalAlpha=1}
  if(!active&&wave===0){const e=viewObject(path[0]);label('적의 관문',e.x,Math.max(10,e.y-51*artScale()),12,'#fce6b6')}
  const c=viewObject(path.at(-1)),a=artScale();ctx.fillStyle=selectedCastle?'#ffe09a':'#193b42';ctx.fillRect(c.x-33,c.y+29*a,66,17);label(`성채 Lv.${castleLevel}`,c.x,c.y+29*a+8.5,11,selectedCastle?'#25383c':'#e8e9d5');
  ctx.restore();
@@ -514,7 +671,7 @@ canvas.addEventListener('pointerup',e=>{
  if(paused||!canPlay())return;const b=canvas.getBoundingClientRect(),vw=viewWidth(),vh=viewHeight(),scale=Math.min(b.width/vw,b.height/vh),offx=(b.width-vw*scale)/2,offy=(b.height-vh*scale)/2;
  clickViewTile((e.clientX-b.left-offx)/scale,(e.clientY-b.top-offy)/scale)
 });
-document.querySelectorAll('[data-tower]').forEach(b=>b.onclick=()=>{if(selectedTile){build(selectedTile,b.dataset.tower);return}const type=b.dataset.tower;selectedType=type;say(`${TYPES[type].name} · 빈 타일을 눌러 건설하세요`);sync()});$('castleSelect').onclick=selectCastle;const cancelBuildBtn=$('cancelBuild');if(cancelBuildBtn)cancelBuildBtn.onclick=()=>{selectedTile=null;say('건설을 취소했습니다');sync()};$('nextWave').onclick=startWave;$('speed').onclick=()=>{speed=speed===1?2:speed===2?3:1;sync()};$('upgradeBtn').onclick=()=>{if(selectedCastle){upgradeCastle();return}let t=selectedTower;if(!t||t.level>=3)return;let price=costToUpgrade(t);if(gold<price)return;gold-=price;t.invested=towerInvested(t)+price;t.level++;fxSound('build',.28);say(`${TYPES[t.type].name} Lv.${t.level} 강화 완료`);sync()};$('sellTower').onclick=sellSelectedTower;$('closeUpgrade').onclick=()=>{selectedTower=null;selectedCastle=false;say('선택을 해제했습니다');sync()};for(let k of ['heal','burst','freeze','santa'])$(k).onclick=()=>useSkill(k);$('help').onclick=()=>{closeMenu();paused=true;$('helpOverlay').style.display='flex'};$('closeHelp').onclick=()=>{paused=false;$('helpOverlay').style.display='none'};$('restart').onclick=()=>reset();$('resultPrimary').onclick=primaryResult;$('retry').onclick=()=>reset();$('endlessBtn').onclick=beginEndless;$('stagePickerBtn').onclick=openStagePicker;$('closeStagePicker').onclick=closeStagePicker;for(let i=0;i<MAPS.length;i++)$('stage'+i).onclick=()=>reset(i);$('share').onclick=async()=>{let text=`룬의 성채 ${fmt(score)}점 · ${completed}/${endless?'∞':MAX_WAVES} 웨이브 방어! ${location.href}`;try{if(navigator.share){await navigator.share({title:'룬의 성채',text});$('shareStatus').textContent=''}else if(navigator.clipboard){await navigator.clipboard.writeText(text);$('shareStatus').textContent='기록을 복사했습니다'}else{$('shareStatus').textContent=text}}catch{if(!navigator.share)$('shareStatus').textContent=text}};
+document.querySelectorAll('[data-tower]').forEach(b=>b.onclick=()=>{if(selectedTile){build(selectedTile,b.dataset.tower);return}const type=b.dataset.tower;selectedType=type;say(`${TYPES[type].name} · 빈 타일을 눌러 건설하세요`);sync()});$('castleSelect').onclick=selectCastle;const cancelBuildBtn=$('cancelBuild');if(cancelBuildBtn)cancelBuildBtn.onclick=()=>{selectedTile=null;say('건설을 취소했습니다');sync()};$('nextWave').onclick=startWave;$('speed').onclick=()=>{speed=speed===1?2:speed===2?3:1;try{localStorage.setItem('rune-bastion-speed',String(speed))}catch{};sync()};$('upgradeBtn').onclick=()=>{if(selectedCastle){upgradeCastle();return}let t=selectedTower;if(!t||t.level>=3)return;let price=costToUpgrade(t);if(gold<price)return;gold-=price;t.invested=towerInvested(t)+price;t.level++;fxSound('build',.28);say(`${TYPES[t.type].name} Lv.${t.level} 강화 완료`);sync()};$('sellTower').onclick=requestSellTower;$('closeUpgrade').onclick=()=>{selectedTower=null;selectedCastle=false;sellConfirm=0;say('선택을 해제했습니다');sync()};for(const k of ['burst','freeze','santa','rudolph']){const b=$(k);if(b)b.onclick=()=>useSkill(k)}$('help').onclick=()=>{closeMenu();paused=true;$('helpOverlay').style.display='flex'};$('closeHelp').onclick=()=>{paused=false;$('helpOverlay').style.display='none'};$('restart').onclick=()=>reset();$('resultPrimary').onclick=primaryResult;$('retry').onclick=()=>reset();$('endlessBtn').onclick=beginEndless;$('stagePickerBtn').onclick=openStagePicker;$('closeStagePicker').onclick=closeStagePicker;for(let i=0;i<MAPS.length;i++)$('stage'+i).onclick=()=>reset(i);$('share').onclick=async()=>{let text=`룬의 성채 ${fmt(score)}점 · ${completed}/${endless?'∞':MAX_WAVES} 웨이브 방어! ${location.href}`;try{if(navigator.share){await navigator.share({title:'룬의 성채',text});$('shareStatus').textContent=''}else if(navigator.clipboard){await navigator.clipboard.writeText(text);$('shareStatus').textContent='기록을 복사했습니다'}else{$('shareStatus').textContent=text}}catch{if(!navigator.share)$('shareStatus').textContent=text}};
 let uiTimer=0;function loop(time){let frame=Math.min(.05,Math.max(0,(time-(lastFrame||time))/1000));lastFrame=time;if(!paused){let dt=frame*speed;while(dt>0){let step=Math.min(dt,.033);tick(step);dt-=step}}draw();uiTimer+=frame;if(uiTimer>.12){sync();uiTimer=0}requestAnimationFrame(loop)}
 function renderTowerPreviews(){if(typeof window==='undefined')return;const boardContext=ctx;for(const type of Object.keys(TYPES)){const preview=$('preview-'+type);if(!preview||!preview.getContext)continue;try{ctx=preview.getContext('2d');if(!ctx)continue;ctx.setTransform(2,0,0,2,0,0);ctx.clearRect(0,0,90,90);drawTower({tile:{x:45,y:75},type,level:1,aim:-.4})}catch{}finally{ctx=boardContext}}}
 reset();renderTowerPreviews();refreshOrientation();if(typeof window!=='undefined'){window.addEventListener('resize',refreshOrientation,{passive:true});window.addEventListener('orientationchange',refreshOrientation,{passive:true})}requestAnimationFrame(loop);
