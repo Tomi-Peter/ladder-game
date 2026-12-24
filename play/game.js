@@ -45,6 +45,37 @@ function updateToolbarFade(){const sc=$('combatScroll'),tb=$('combatToolbar');if
 let best=0;try{best=Number(localStorage.getItem('rune-bastion-best')||0)||0}catch{}
 try{speed=Math.min(3,Math.max(1,Number(localStorage.getItem('rune-bastion-speed'))||1))}catch{}
 const fmt=n=>Math.floor(n).toLocaleString('ko-KR');
+// ── v22: 3D sprite atlas. Browser-only preloading; every renderer keeps its canvas art as an automatic fallback
+// when an image is missing, still loading, offline or running under Node (test.cjs).
+const SPRITE_VERSION=22,SPRITE_QUERY='?v='+SPRITE_VERSION;
+const SPRITE_PATHS={grunt:'./sprites/grunt.png',runner:'./sprites/runner.png',tank:'./sprites/tank.png',boss:'./sprites/boss.png',castle:'./sprites/castle.png',dragon:'./sprites/dragon.png',santa:'./sprites/santa.png',rudolph:'./sprites/rudolph.png','tower-archer':'./sprites/tower-archer.png','tower-cannon':'./sprites/tower-cannon.png','tower-frost':'./sprites/tower-frost.png','tower-sniper':'./sprites/tower-sniper.png'};
+const SPRITES={},SPRITE_TINTS={};
+const SPRITE_ENEMY_H={grunt:56,runner:48,tank:78,boss:104};
+const CASTLE_SPRITE_H=106,TOWER_SPRITE_H=70,RUDOLPH_SPRITE_H=74,SANTA_SPRITE_W=136;
+const towerSpriteHeight=t=>TOWER_SPRITE_H+(t.level-1)*6;
+// 0→1→0 squash impulse during the first quarter of a tower's reload (right after it fires).
+function towerFiringPulse(t){const reload=towerReloadMax(t),age=t.cooldown>0?Math.max(0,1-t.cooldown/reload):1;return age<.26?Math.sin(age/.26*Math.PI):0}
+function spriteReady(k){const im=SPRITES[k];return !!(im&&im.complete&&im.naturalWidth>0)}
+function preloadSprites(){
+ if(typeof window==='undefined'||typeof Image==='undefined')return;
+ for(const k of Object.keys(SPRITE_PATHS)){
+  if(SPRITES[k])continue;
+  try{const im=new Image();im.src=SPRITE_PATHS[k]+SPRITE_QUERY;im.onload=()=>{if(k.startsWith('tower-'))try{renderTowerPreviews()}catch{}};SPRITES[k]=im}catch{}
+ }
+}
+// Off-screen tinted copy of a sprite (source-atop fill) for frost slow, hit flash and castle hit effects.
+function spriteTint(k,tint){
+ if(!spriteReady(k)||typeof document==='undefined'||!document.createElement)return null;
+ const key=k+'|'+tint;if(SPRITE_TINTS[key])return SPRITE_TINTS[key];
+ try{const im=SPRITES[k],c=document.createElement('canvas');c.width=im.naturalWidth;c.height=im.naturalHeight;const g=c.getContext('2d');if(!g)return null;g.drawImage(im,0,0);g.globalCompositeOperation='source-atop';g.fillStyle=tint==='ice'?'#9be6ffbb':tint==='flash'?'#ffffffe6':tint==='red'?'#ff4a38d9':'#ffffffaa';g.fillRect(0,0,c.width,c.height);SPRITE_TINTS[key]=c;return c}catch{return null}
+}
+// Ground-anchored sprite draw: (x, groundY) is the bottom-centre contact point on the ground.
+function drawGroundSprite(k,x,groundY,h,o={}){
+ if(!spriteReady(k))return false;
+ const im=o.tint?spriteTint(k,o.tint):null,src=im||SPRITES[k],ref=SPRITES[k],w=h*ref.naturalWidth/ref.naturalHeight;
+ ctx.save();ctx.translate(x,groundY);if(o.sx!==undefined||o.sy!==undefined)ctx.scale(o.sx??1,o.sy??1);if(o.rotate)ctx.rotate(o.rotate);if(o.flip)ctx.scale(-1,1);if(o.alpha!==undefined)ctx.globalAlpha*=o.alpha;
+ ctx.drawImage(src,-w/2,-h,w,h);ctx.restore();return true;
+}
 // Original recorded audio assets. Playback is started only after a user gesture.
 const AUDIO={build:'audio/build.mp3',arrow:'audio/arrow.mp3',blast:'audio/blast.mp3',reward:'audio/reward.mp3'};
 let soundOn=true,musicOn=true,audioCtx=null,musicTrack=null,audioLoading=null,audioUnlocked=false,fxBuffers={},fxTimes={};
@@ -235,6 +266,15 @@ function banner(x,y,col,dir=1,len=17){
 function drawCastle(t){
  const x=t.x,y=t.y;ellipse(x+7,y+9,42,17,'#19323a70');
  poly(hexPts(x,y+3,.94),'#6a7c77',selectedCastle?'#ffe6a6':'#d9d1b088',selectedCastle?4:2);
+ if(spriteReady('castle')){
+  // v22 3D miniature castle: grounded shadow, hit shake + red flash, placed exactly where the canvas castle stood.
+  const hit=castleHitT>0?Math.min(1,castleHitT/1.8):0,shake=hit?Math.sin(elapsed*62)*hit*2.6:0,tilt=hit?Math.sin(elapsed*55)*hit*.028:0,baseY=y+27;
+  ellipse(x+4,baseY-2,36,9,'#0f202766');
+  drawGroundSprite('castle',x+shake,baseY,CASTLE_SPRITE_H,{rotate:tilt});
+  if(castleFlashT>0){const k=Math.min(1,castleFlashT/.42);drawGroundSprite('castle',x+shake,baseY,CASTLE_SPRITE_H,{rotate:tilt,tint:'red',alpha:k*.78});
+   ctx.save();ctx.globalCompositeOperation='lighter';ctx.globalAlpha=.3*k;ctx.fillStyle='#ff4a38';ctx.beginPath();ctx.ellipse(x,y-34,46,52,0,0,Math.PI*2);ctx.fill();ctx.restore()}
+  return;
+ }
  if(castleLevel>=2){poly(hexPts(x,y+3,.82),null,'#c9c3a3',2.2);for(const side of [-1,1]){const wall=stoneBody(x+side*32,y+11,7,15,STONE.warm);battlements(x+side*32,wall,7,STONE.warm)}}
 
  const middle=stoneBody(x,y-6,20,56,STONE.warm);const roof=castleLevel===3?['#745a9a','#403d68','#2a294d']:castleLevel===2?['#c57943','#925737','#6e3d37']:['#b9634d','#884339','#6e3d37'];peakedRoof(x,middle,23,22,roof);banner(x,middle-23,castleLevel===3?'#ffe198':'#d9a04f',1,13);
@@ -278,7 +318,13 @@ function drawCrossbow(t,m){
 function drawTower(t){
  const {x,y}=t.tile,v=TYPES[t.type],h=27+t.level*8,m=weaponMount(t);
  ellipse(x+6,y+6,22,9,'#16333b66');poly(hexPts(x,y,.57),'#758477','#c5cfb988',1.4);
- if(t.type==='arrow'){
+ if(spriteReady('tower-'+t.type)){
+  // v22 3D tower sprite: ground contact shadow, level-scaled height, firing recoil + squash & stretch bounce.
+  const sh=towerSpriteHeight(t),baseY=y+16,im=SPRITES['tower-'+t.type],w=sh*im.naturalWidth/im.naturalHeight;
+  const sq=towerFiringPulse(t);
+  ellipse(x,baseY-1,w*.42,5.5,'#0d1a2066');
+  ctx.save();ctx.translate(x-Math.cos(t.aim||0)*5*sq,baseY-Math.sin(t.aim||0)*5*sq);ctx.scale(1+.09*sq,1-.12*sq);ctx.drawImage(im,-w/2,-sh,w,sh);ctx.restore();
+ }else if(t.type==='arrow'){
   const top=stoneBody(x,y,12,h-9,STONE.warm);
   // Timber upper story, open firing platform and proper crossbow.
   const yy=top-9;
@@ -313,7 +359,7 @@ function drawEnemy(e){
  const runner=e.kind==='runner',tank=e.kind==='tank',boss=e.boss,icy=e.slow>0||freezeTimer>0;
  const bob=freezeTimer>0?0:Math.sin(elapsed*(runner?22:13)+e.segment*1.4+e.progress*.13)*2.5;
  const step=freezeTimer>0?0:Math.sin(elapsed*(runner?22:13)+e.segment*1.4+e.progress*.13);
- const face=e.face??(path[e.segment+1]?.x<e.x?-1:1),ink='#232b36',flash=e.hit>0;
+ const face=e.face??(path[e.segment+1]?.x<e.x?-1:1),ink='#232b36',flash=e.hit>0,useSprite=spriteReady(e.kind);
  // Local-space helpers: every point is scaled by the enemy size and anchored on its ground position.
  const P=(pts,col,stroke=ink,w=1)=>poly(pts.map(([px,py])=>[x+px*s,y+py*s]),col,stroke,w*s);
  const L=(a,b,c,d,col,w)=>line(x+a*s,y+b*s,x+c*s,y+d*s,col,w*s);
@@ -336,7 +382,18 @@ function drawEnemy(e){
  }
  E(3,3.6,boss?21:13.5,boss?7.2:6.2,'#12242e9e');
  E(3,3.6,boss?13:8.4,boss?4.6:3.4,'#0d1a2055');
- if(runner){
+ if(useSprite){
+   // v22 3D enemy sprite: ground contact shadow, walking bounce + gentle sway, horizontal flip along travel direction
+   // (never for BOSS · JAEYEONG84 so the cap lettering stays readable), frost tint and white hit flash.
+   const sh=SPRITE_ENEMY_H[e.kind],im=SPRITES[e.kind],ew=sh*im.naturalWidth/im.naturalHeight,gy=y+3;
+   const hop=freezeTimer>0?0:Math.abs(Math.sin(elapsed*(runner?16:tank?8:11)+e.segment*1.4+e.progress*.13))*(runner?4:tank?2.6:3);
+   const sway=freezeTimer>0?0:Math.sin(elapsed*(runner?16:9)+e.segment*.7+e.progress*.05)*(runner?.06:tank?.025:.04);
+   const fl=!boss&&face<0,sx=1-hop*.006,sy=1+hop*.018;
+   ellipse(x,gy,ew*.35,Math.max(4.5,ew*.12),'#0d1a2066');
+   drawGroundSprite(e.kind,x,gy-hop,sh,{flip:fl,rotate:sway,sx,sy});
+   if(icy)drawGroundSprite(e.kind,x,gy-hop,sh,{flip:fl,rotate:sway,sx,sy,tint:'ice',alpha:.62});
+   if(flash)drawGroundSprite(e.kind,x,gy-hop,sh,{flip:fl,rotate:sway,sx,sy,tint:'flash',alpha:Math.min(1,(e.hit||0)*6)});
+ }else if(runner){
    // ── RUNNER: hooded sprinter with a streaming crimson scarf, twin daggers and speed afterimages.
    const rHi=icy?'#e6fcff':'#f1b877',rMid=icy?'#9fd8ee':'#c97b50',rLo=icy?'#4f86a3':'#7e4a3c',rEdge=icy?'#2f5b70':'#4a2c26',sc1=icy?'#9fd8ee':'#ff9a4d',sc2=icy?'#6fa9c8':'#e2452f',glow=icy?'#d5fbff':'#ffe3a0';
    ctx.save();
@@ -526,9 +583,10 @@ function drawEnemy(e){
    P([[-4.6,-35.4],[-3,-38],[0,-37.6],[-1.6,-35.2]],crest,ink,.8);
    P([[4.6,-35.4],[3,-38],[0,-37.6],[1.6,-35.2]],crest,ink,.8);
  }
- if(flash){ctx.globalAlpha=Math.min(.85,(e.hit||0)*5);effectRing(x,y-16*s,12*s,14*s,'#fff5e4',2.4*s);ctx.globalAlpha=1}
- if(icy){ctx.globalAlpha=.3;E(0,-20,boss?13:11,boss?19:16,'#a5e6ff');E(0,-31,boss?10:8,boss?8:7,'#d6f6ff');ctx.globalAlpha=1}
- const hw=(boss?34:tank?25:22)*s,hy=y-(boss?46.5:39)*s,bh=boss?5.6:3.8;
+ const sprH=useSprite?SPRITE_ENEMY_H[e.kind]:0,sprW=useSprite?sprH*SPRITES[e.kind].naturalWidth/SPRITES[e.kind].naturalHeight:0;
+ if(flash){ctx.globalAlpha=Math.min(.85,(e.hit||0)*5);if(useSprite)effectRing(x,y-sprH*.52,sprW*.42,sprH*.44,'#fff5e4',2.6);else effectRing(x,y-16*s,12*s,14*s,'#fff5e4',2.4*s);ctx.globalAlpha=1}
+ if(icy&&!useSprite){ctx.globalAlpha=.3;E(0,-20,boss?13:11,boss?19:16,'#a5e6ff');E(0,-31,boss?10:8,boss?8:7,'#d6f6ff');ctx.globalAlpha=1}
+ const hw=useSprite?(boss?62:tank?44:runner?30:32):(boss?34:tank?25:22)*s,hy=useSprite?(y+3-sprH-5):(y-(boss?46.5:39)*s),bh=boss?6.4:3.8;
  if(boss)fitText('BOSS · JAEYEONG84',x,hy-8.5,9.5,hw*1.25,'#ffe08a','#34140f',2.4);
  ctx.fillStyle='#162a33';ctx.fillRect(x-hw/2-1.5,hy-1.5,hw+3,bh+3);
  if(boss){ctx.strokeStyle='#ffd166';ctx.lineWidth=1.4;ctx.strokeRect(x-hw/2-1.5,hy-1.5,hw+3,bh+3)}
@@ -647,7 +705,15 @@ function drawReindeer(x,y,scale=1,redNose=false){
 }
 function screenSleigh(t){const q=Math.min(1,t/3);return landscapeView?{x:-150+(LAND_W+300)*q,y:LAND_H*.44+Math.sin(q*Math.PI)*LAND_H*.12}:sleighPosition(t)}
 function drawSleigh(t){
- const p=screenSleigh(t),s=landscapeView?SANTA_SCALE_LANDSCAPE:SANTA_SCALE_PORTRAIT;ctx.save();ctx.translate(p.x,p.y);ctx.scale(s,s);
+ const p=screenSleigh(t),s=landscapeView?SANTA_SCALE_LANDSCAPE:SANTA_SCALE_PORTRAIT;
+ if(spriteReady('santa')){
+  // v22 3D Santa sleigh sprite crossing the middle band with a gentle vertical float + warm glow underneath.
+  const im=SPRITES.santa,w=SANTA_SPRITE_W,h=w*im.naturalHeight/im.naturalWidth,float=Math.sin(t*6.2)*5;
+  ctx.save();ctx.translate(p.x,p.y+float);ctx.scale(s,s);
+  ctx.globalAlpha=.28;ellipse(4,24,66,7,'#ffe08a');ctx.globalAlpha=.16;ellipse(-12,38,54,5.5,'#fff3c4');ctx.globalAlpha=1;
+  ctx.drawImage(im,-w/2,-h/2,w,h);ctx.restore();return;
+ }
+ ctx.save();ctx.translate(p.x,p.y);ctx.scale(s,s);
  // Warm golden glow beneath the runners, then reins, reindeer team and ornate curved runners.
  ctx.globalAlpha=.28;ellipse(8,21,62,6,'#ffe08a');ctx.globalAlpha=1;
  line(-3,-8,48,-15,'#ad7851',1.8);drawReindeer(51,-8,.7,false);drawReindeer(88,-13,.7,false);
@@ -663,21 +729,25 @@ function drawSleigh(t){
  poly([[-9,-27],[0,-41],[13,-28],[12,-25]],'#ce4145','#7e3637',1);line(-8,-27,13,-27,'#fff4df',4);ellipse(0,-41,3.5,3.5,'#fff4df');
  line(12,-8,27,-14,'#c84d45',6);ellipse(28,-14,3,3,'#f4d7c1');ctx.restore();
 }
-// Ice dragon raid (independent, always available): v21 top-view, left-right symmetric crystal dragon.
-// It climbs vertically from below the castle (bottom of the screen) to the enemy gate (top of the screen) in ~4s.
-// Head, swept-back horns, glowing eyes and mouth face UP along the flight path; huge crystal wings spread left and
-// right and flap in sync; the long crystal tail sways below; the breath blasts upward across the whole battlefield.
-const DRAGON_FLIGHT=4.0,DRAGON_SCALE_PORTRAIT=1.4,DRAGON_SCALE_LANDSCAPE=1.2,DRAGON_MOUTH_V=104,DRAGON_BREATH_SPREAD=.86,DRAGON_SWAY=10;
-function dragonPosition(t){const q=Math.max(0,Math.min(1,t/DRAGON_FLIGHT));return{x:W*.5+Math.sin(q*Math.PI*2+.4)*DRAGON_SWAY,y:880-1110*q}}
-function dragonAngle(t){const a=dragonPosition(t),b=dragonPosition(Math.min(DRAGON_FLIGHT,t+.02));return Math.atan2(b.y-a.y,b.x-a.x)}
+// Ice dragon raid (independent, always available): v22 3D sprite climbing the battlefield in a wide zigzag
+// from below the castle (bottom) to the enemy gate (top) in ~4.2s while breathing frost upward across the whole field.
+const DRAGON_FLIGHT=4.2,DRAGON_SCALE_PORTRAIT=.8,DRAGON_SCALE_LANDSCAPE=.78,DRAGON_MOUTH_V=164,DRAGON_BREATH_SPREAD=.86,DRAGON_ZIGZAG=.28,DRAGON_CYCLES=3.0,DRAGON_TILT_MAX=.44;
+function dragonPosition(t){const q=Math.max(0,Math.min(1,t/DRAGON_FLIGHT));return{x:W*.5+Math.sin(q*Math.PI*DRAGON_CYCLES)*W*DRAGON_ZIGZAG,y:880-1110*q}}
+// Horizontal zigzag velocity folded into a gentle heading tilt (max ±25°) so the head always leads upward.
+function dragonTilt(t,lat=1){const q=Math.max(0,Math.min(1,t/DRAGON_FLIGHT)),dx=W*DRAGON_ZIGZAG*Math.PI*DRAGON_CYCLES*Math.cos(q*Math.PI*DRAGON_CYCLES)*lat;return Math.max(-DRAGON_TILT_MAX,Math.min(DRAGON_TILT_MAX,Math.atan2(dx,1110)))}
+function dragonAngle(t){return -Math.PI/2+dragonTilt(t)}
 function screenDragon(t){
  const w=dragonPosition(t);
- if(landscapeView){const p=viewPoint(w.x,w.y);return{x:p.x,y:p.y,ang:Math.PI,scale:DRAGON_SCALE_LANDSCAPE}}
- return{x:w.x,y:w.y,ang:dragonAngle(t),scale:DRAGON_SCALE_PORTRAIT}
+ if(landscapeView){const p=viewPoint(w.x,w.y);return{x:p.x,y:p.y,ang:-Math.PI/2+dragonTilt(t,LAND_Y),scale:DRAGON_SCALE_LANDSCAPE}}
+ return{x:w.x,y:w.y,ang:-Math.PI/2+dragonTilt(t),scale:DRAGON_SCALE_PORTRAIT}
 }
-function dragonMouthWorld(t){const p=dragonPosition(t);return{x:p.x,y:p.y-DRAGON_MOUTH_V*DRAGON_SCALE_PORTRAIT}}
-function dragonMouthScreen(t){const p=dragonPosition(t);return landscapeView?{x:p.y-DRAGON_MOUTH_V*DRAGON_SCALE_LANDSCAPE,y:LAND_PAD+p.x*LAND_Y}:{x:p.x,y:p.y-DRAGON_MOUTH_V*DRAGON_SCALE_PORTRAIT}}
-function dragonBeamEnd(t){const mw=dragonMouthWorld(t);return landscapeView?{x:-30,y:LAND_PAD+mw.x*LAND_Y}:{x:mw.x,y:-30}}
+function dragonMouthWorld(t){const p=dragonPosition(t),a=dragonTilt(t),d=DRAGON_MOUTH_V*DRAGON_SCALE_PORTRAIT;return{x:p.x+Math.sin(a)*d,y:p.y-Math.cos(a)*d}}
+function dragonMouthScreen(t){
+ if(!landscapeView)return dragonMouthWorld(t);
+ const p=dragonPosition(t),a=dragonTilt(t),d=DRAGON_MOUTH_V*DRAGON_SCALE_LANDSCAPE,m=viewPoint(p.x+Math.sin(a)*d,p.y-Math.cos(a)*d);
+ return{x:m.x,y:m.y};
+}
+function dragonBeamEnd(t){const mw=dragonMouthWorld(t);return landscapeView?{x:-30,y:dragonMouthScreen(t).y}:{x:mw.x,y:-30}}
 function dragonSweepX(t){return Math.max(18,Math.min(W-18,W*.5+Math.sin(t*2.6-.4)*W*.42))}
 function advanceDragon(dt){
  const d=dragonEvent;d.time+=dt;
@@ -855,6 +925,15 @@ function drawDragonHead(time,open,pulse){
 }
 function drawDragon(time,open=false){
  const p=screenDragon(time),s=p.scale,flap=Math.sin(time*9.2),flap2=Math.sin(time*9.2+.9),span=.84+.16*Math.cos(time*9.2),pulse=.5+.5*Math.sin(time*7);
+ if(spriteReady('dragon')){
+  // v22 3D dragon sprite: tilts gently along the zigzag heading, subtle wing-scale pulse, frost aura and mouth glow while breathing.
+  const img=SPRITES.dragon,w=img.naturalWidth,h=img.naturalHeight,wing=1+.05*Math.sin(time*10),ap=.5+.5*Math.sin(time*7);
+  ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.ang);ctx.scale(s*wing,s);
+  ctx.save();ctx.globalCompositeOperation='screen';ctx.globalAlpha=.22+ap*.08;ellipse(0,10,186,148,'#4cc4ff');ctx.globalAlpha=.12+ap*.05;ellipse(0,-8,236,196,'#2f8fe0');ctx.restore();
+  ctx.drawImage(img,-w/2,-h/2,w,h);
+  if(open){ctx.save();ctx.globalCompositeOperation='screen';ctx.globalAlpha=.5+pulse*.25;ellipse(0,-h/2+10,30,24,'#e4fbff');ctx.restore()}
+  ctx.restore();return;
+ }
  ctx.save();ctx.translate(p.x,p.y);
  if(landscapeView)ctx.transform(0,LAND_Y,1,0,0,0);
  ctx.scale(s,s);
@@ -946,6 +1025,19 @@ function drawRudolphArm(px,py,angle,warm,ghost){
 function drawRudolphBiped(r,time){
  const moving=!!r.walking,stride=moving?Math.sin(r.step):0,liftL=moving?Math.max(0,Math.sin(r.step))*5.2:0,liftR=moving?Math.max(0,-Math.sin(r.step))*5.2:0;
  const bob=moving?Math.abs(Math.cos(r.step))*3.4:Math.sin(time*2.6)*1.0+.8,st=rudolphSwingState(r),p=st.p;
+ if(spriteReady('rudolph')){
+  // v22 3D Rudolph sprite: running hop, lean/lunge into each dual-dagger swing and gold/cyan crescent ghosts.
+  const img=SPRITES.rudolph,h=RUDOLPH_SPRITE_H,w=h*img.naturalWidth/img.naturalHeight,hop=moving?Math.abs(Math.cos(r.step))*4:Math.sin(time*2.6)*1.1+.8;
+  ellipse(r.x,r.y+2,22,6.4,'#172d3566');
+  ctx.save();ctx.translate(r.x+r.dir*st.lunge*.6,r.y+2-hop);ctx.rotate(st.lean*.7+(moving?stride*.03:0));ctx.scale(r.dir,1);
+  ctx.drawImage(img,-w/2,-h,w,h);
+  if(r.swing>0&&(st.phase==='slash'||(st.phase==='recover'&&p<.8))){
+   for(const [ang,warm,px] of [[st.aL,false,-w*.28],[st.aR,true,w*.16]]){ctx.save();ctx.translate(px,-h*.52);ctx.rotate(ang);ctx.fillStyle=warm?'#ffcf6e':'#c8f1ff';ctx.globalAlpha=.42;crescentPath(23);ctx.fill();ctx.fillStyle=warm?'#fff3c4':'#ffffff';ctx.globalAlpha=.55;crescentPath(14);ctx.fill();ctx.restore()}
+  }
+  ctx.restore();
+  if(time<6.8)label('루돌프',r.x,r.y+13,9,'#ffe5b0');
+  return;
+ }
  ctx.save();ctx.translate(r.x,r.y);
  ellipse(0,2,18-bob*.7,6.2,'#172d3566');
  ctx.scale(r.dir,1);
@@ -1157,4 +1249,4 @@ let uiTimer=0;function loop(time){let frame=Math.min(.05,Math.max(0,(time-(lastF
 function renderTowerPreviews(){if(typeof window==='undefined')return;const boardContext=ctx;for(const type of Object.keys(TYPES)){const preview=$('preview-'+type);if(!preview||!preview.getContext)continue;try{ctx=preview.getContext('2d');if(!ctx)continue;ctx.setTransform(2,0,0,2,0,0);ctx.clearRect(0,0,90,90);drawTower({tile:{x:45,y:75},type,level:1,aim:-.4})}catch{}finally{ctx=boardContext}}}
 const urlChallenge=parseChallenge(typeof location!=='undefined'?location.search:'');challengeScore=urlChallenge.score;challengeMap=urlChallenge.map;
 const combatScrollEl=$('combatScroll');if(combatScrollEl&&combatScrollEl.addEventListener)combatScrollEl.addEventListener('scroll',updateToolbarFade,{passive:true});
-reset(challengeMap!==null?challengeMap:mapIndex);renderTowerPreviews();refreshOrientation();if(typeof window!=='undefined'){window.addEventListener('resize',refreshOrientation,{passive:true});window.addEventListener('orientationchange',refreshOrientation,{passive:true});window.addEventListener('resize',updateToolbarFade,{passive:true})}requestAnimationFrame(loop);
+reset(challengeMap!==null?challengeMap:mapIndex);preloadSprites();renderTowerPreviews();refreshOrientation();if(typeof window!=='undefined'){window.addEventListener('resize',refreshOrientation,{passive:true});window.addEventListener('orientationchange',refreshOrientation,{passive:true});window.addEventListener('resize',updateToolbarFade,{passive:true})}requestAnimationFrame(loop);

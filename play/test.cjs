@@ -75,7 +75,7 @@ assert.equal(run('isChristmas(new Date(2026,11,23))'),false);assert.equal(run('i
  assert.ok(tb.includes('id="combatScroll"')||html.indexOf('id="combatScroll"')>html.indexOf('id="combatToolbar"'));
  assert.ok(/\.combat-toolbar\[data-mode=ready\][^{]*\{[^}]*display:none/.test(html)||/\[data-mode=ready\][^{]*\.skill\{display:none/.test(html),'ready state must hide speed/skill buttons');
  assert.ok(/\[data-mode=combat\][^{]*\.wave\{display:none/.test(html),'combat state must hide the wave button');
- assert.ok(html.includes('game.js?v=21'),'cache version must be v=21');
+ assert.ok(html.includes('game.js?v=22'),'cache version must be v=22');
  // HUD: compact group (성채·골드·공격) + larger score box + menu right
  assert.ok(/<div class="hud-group"[^>]*>[\s\S]*?id="castleSelect"[\s\S]*?id="gold"[\s\S]*?id="wave"[\s\S]*?<\/div>\s*<div class="hud-cell score-cell"/.test(html),'HUD must group 성채·골드·공격 and separate score box');
  assert.ok(html.indexOf('id="scoreBox"')<html.indexOf('id="menuToggle"'));
@@ -434,16 +434,19 @@ console.log('PASS: collapsed HUD menu opens/closes and holds sound, music and he
  assert.ok(dAll.includes('horns')&&dAll.includes('eyes')&&dAll.includes('flap'),'dragon needs horns, glowing eyes and flapping wings');
  assert.ok(dAll.includes('crystal scales')||dAll.includes('crystal'),'dragon needs angular crystal scales');
  assert.ok(db.includes('❄')&&db.includes('poly(')&&db.includes('frostMark'),'breath must render cone + frost crystals + impact frost');
- // v21: vertical climb from below the castle (bottom) to the enemy gate (top), centered with only a slight sway
- const flight=run('DRAGON_FLIGHT');assert.ok(flight>=3.5&&flight<=4.2,'dragon flight must last 3.5–4.2s: '+flight);
+ // v22: zigzag climb from below the castle (bottom) to the enemy gate (top): x = W/2 + sin(q*π*3)*W*0.28
+ const flight=run('DRAGON_FLIGHT');assert.ok(flight>=4.1&&flight<=4.3,'dragon flight must last ~4.2s: '+flight);
  const p0=run('dragonPosition(0)'),pm=run(`dragonPosition(${flight/2})`),p1=run(`dragonPosition(${flight})`);
  assert.ok(p0.y>656&&p1.y<0,'dragon must climb bottom→top across the whole map: '+JSON.stringify([p0,pm,p1]));
  assert.ok(pm.y>656*.4&&pm.y<656*.56,'dragon crosses the middle band halfway up: '+pm.y);
- assert.ok(run(`[0,.1,.25,.5,.75,.9,1].every(q=>{const p=dragonPosition(q*DRAGON_FLIGHT);return Math.abs(p.x-212)<=14})`),'dragon stays on the vertical centre line (only slight sway): '+JSON.stringify([p0,pm,p1]));
- const pa=run(`dragonPosition(${flight*.25})`),pb=run(`dragonPosition(${flight*.75})`);
- assert.ok(Math.abs(pa.x-pb.x)<=25,'dragon must not sweep far sideways: '+JSON.stringify([pa,pb]));
+ assert.ok(run(`[0,.1667,.5,.8333,1].every(q=>{const p=dragonPosition(q*DRAGON_FLIGHT);return Math.abs(p.x-(212+Math.sin(q*Math.PI*3)*424*.28))<.05})`),'v22 zigzag formula W/2 + sin(q*π*3)*W*0.28: '+JSON.stringify([p0,pm,p1]));
+ assert.ok(run(`(()=>{const xs=[0,.1,.2,.3,.4,.5,.6,.7,.8,.9,1].map(q=>dragonPosition(q*DRAGON_FLIGHT).x);return Math.min(...xs)<212-424*.25&&Math.max(...xs)>212+424*.25})()`),'dragon weaves widely left↔right across the field');
+ const pa=run(`dragonPosition(${flight*.1667})`),pb=run(`dragonPosition(${flight*.5})`);
+ assert.ok(Math.abs(pa.x-pb.x)>=424*.5,'dragon sweeps from right peak to left peak: '+JSON.stringify([pa,pb]));
  assert.ok(run(`[0,${flight/2},${flight}].every(t=>Number.isFinite(dragonAngle(t)))`),'dragon tilt angle must be finite');
- assert.ok(!dd.includes('ctx.rotate(p.ang'),'top-view dragon must not be tilted sideways along the path');
+ assert.ok(run('DRAGON_TILT_MAX>=.35&&DRAGON_TILT_MAX<=.45'),'heading tilt is capped at about ±25°: '+run('DRAGON_TILT_MAX'));
+ assert.ok(run(`(()=>{let m=0;for(let i=0;i<=42;i++)m=Math.max(m,Math.abs(dragonTilt(i*.1)));return m<=DRAGON_TILT_MAX+.001&&m>=.35})()`),'dragon tilts up to but never beyond the ±25° cap');
+ assert.ok(dd.includes('ctx.rotate(p.ang'),'v22 3D dragon sprite follows the zigzag heading tilt');
  // Breaths: damage 120+wave*18, 51% slow (e.slow=1.6), hit flash + fx
  let breathSeen=false,hpAfter=null;
  for(let i=0;i<200;i++){
@@ -521,7 +524,8 @@ console.log('PASS: collapsed HUD menu opens/closes and holds sound, music and he
  const html=fs.readFileSync('index.html','utf8');
  for(const m of ['og:type','og:title','og:description','og:url','og:image'])assert.ok(html.includes(`property="${m}"`),`missing meta ${m}`);
  for(const m of ['twitter:card','twitter:title','twitter:description','twitter:image'])assert.ok(html.includes(`name="${m}"`),`missing meta ${m}`);
- assert.ok(html.includes('content="https://tomi-peter.github.io/ladder-game/play/og-preview.png"'),'og:image must point to deployed og-preview.png');
+ assert.ok(html.includes('content="https://tomi-peter.github.io/ladder-game/play/og-preview.png?v=22"'),'og:image must point to deployed og-preview.png with v=22 cache busting');
+ assert.ok(html.includes('name="twitter:image" content="https://tomi-peter.github.io/ladder-game/play/og-preview.png?v=22"'),'twitter:image must use the same v=22 thumbnail URL');
  assert.ok(html.includes('content="summary_large_image"'));
  assert.ok(html.includes('산타·루돌프·얼음 드래곤'));
  assert.equal(run('challengeScore'),0);assert.equal(run('challengeMap'),null);assert.equal(run('$("challengeTag").hidden'),true);
@@ -622,10 +626,11 @@ console.log('PASS: collapsed HUD menu opens/closes and holds sound, music and he
  assert.ok(dh.includes('0,-104')&&dh.includes('-side*.42'),'snout and slanted eyes point up (-y) toward the travel direction / enemy gate');
  assert.ok(dt.includes('Math.sin(time*3.6'),'tail sways gently');
  // flight: bottom→top, ~4s, centre line
- const flight=run('DRAGON_FLIGHT');assert.ok(flight>=3.9&&flight<=4.1,'flight about 4.0s: '+flight);
+ const flight=run('DRAGON_FLIGHT');assert.ok(flight>=4.1&&flight<=4.3,'flight about 4.2s: '+flight);
  const p0=run('dragonPosition(0)'),p2=run(`dragonPosition(${flight/2})`),p1=run(`dragonPosition(${flight})`);
  assert.ok(p0.y>656&&p1.y<0&&p0.y>p2.y&&p2.y>p1.y,'dragon rises monotonically from below the screen to above the top');
- assert.ok(Math.abs(p2.x-212)<=14,'dragon centred on the battlefield');
+ assert.ok(Math.abs(p2.x-(212-424*.28))<.1,'halfway through the zigzag the dragon is at the left peak: '+p2.x);
+ assert.ok(Math.abs(run(`dragonPosition(${flight/6}).x`)-(212+424*.28))<.1,'one-sixth in the dragon is at the right peak');
  // breath: whole-width cone blasting upward from the mouth
  assert.ok(run('DRAGON_BREATH_SPREAD')>=.75,'breath cone is very wide: '+run('DRAGON_BREATH_SPREAD'));
  run('reset(0);christmasEnabled=true;startWave();enemies=[];useSkill("dragon")');
@@ -633,7 +638,7 @@ console.log('PASS: collapsed HUD menu opens/closes and holds sound, music and he
  const br=run('dragonEvent.breaths.map(b=>({bx:b.bx,by:b.by,tx:b.tx,ty:b.ty,age:b.age,life:b.life}))');
  assert.ok(br.length>=1,'breath cones are alive mid-flight');
  const b0=br[0];
- assert.ok(Math.abs(b0.bx-212)<=16,'breath streams out of the centred mouth: '+b0.bx);
+ assert.ok(Math.abs(b0.bx-run('dragonMouthScreen(1.6).x'))<.01&&b0.bx>20&&b0.bx<404,'breath streams out of the moving zigzag mouth (head): '+b0.bx);
  assert.ok(b0.ty<0&&b0.tx===b0.bx,'breath target is straight up at the top of the map: '+JSON.stringify(b0));
  assert.ok(b0.by>b0.ty,'breath starts at the mouth below the target');
  const half=Math.tan(run('DRAGON_BREATH_SPREAD'))*(b0.by-b0.ty);
@@ -658,4 +663,54 @@ console.log('PASS: collapsed HUD menu opens/closes and holds sound, music and he
  assert.ok(gc.includes('#ff453a'),'countdown plate border is bright red');
  run('reset(0);autoTimer=3;paused=true;draw();drawGateCountdown(3,0)');
  console.log('PASS: v21 top-view symmetric ice dragon climbing bottom→top (head up, horns, two glowing eyes, mirrored flapping wings, swaying tail), whole-width 3-layer frost breath + frost rings + storm wash, landscape-safe, castle HP bar below castle, 24px bold red countdown badge');
+}
+
+// --- v22: 12-sprite 3D atlas (browser-only preload + canvas fallback), 3D enemies/castle/towers/heroes, zigzag ice dragon ---
+{
+ const html=fs.readFileSync('index.html','utf8'),js=fs.readFileSync('game.js','utf8');
+ const paths=['grunt','runner','tank','boss','castle','dragon','santa','rudolph','tower-archer','tower-cannon','tower-frost','tower-sniper'];
+ const table=run('SPRITE_PATHS');
+ assert.deepEqual(Object.keys(table).sort(),paths.slice().sort(),'SPRITE_PATHS must list exactly the 12 sprites');
+ for(const k of paths){assert.equal(table[k],`./sprites/${k}.png`);assert.ok(fs.existsSync(`sprites/${k}.png`),`missing sprite file sprites/${k}.png`);assert.ok(fs.statSync(`sprites/${k}.png`).size>20000,`sprite ${k}.png too small`)}
+ assert.equal(run('SPRITE_VERSION'),22);assert.equal(run('SPRITE_QUERY'),'?v=22');
+ assert.equal(run('typeof preloadSprites'),'function');assert.equal(run('typeof spriteReady'),'function');assert.equal(run('typeof drawGroundSprite'),'function');assert.equal(run('typeof spriteTint'),'function');
+ assert.equal(run('spriteReady("grunt")'),false,'Node fallback: no image loaded → canvas art');
+ assert.equal(run('drawGroundSprite("grunt",10,10,50)'),false,'drawGroundSprite is a safe no-op without an image');
+ assert.equal(run('preloadSprites()'),undefined,'preloadSprites is browser-only and safe under Node');
+ assert.ok(js.includes('new Image()')&&js.includes('SPRITE_PATHS[k]+SPRITE_QUERY')&&js.includes('im.complete&&im.naturalWidth>0'),'browser-only Image preloader with complete && naturalWidth check');
+ assert.ok(js.includes('ctx.drawImage(')&&js.includes('function spriteTint('),'sprites drawn with ctx.drawImage + tinted copies');
+ assert.ok(js.includes('preloadSprites();renderTowerPreviews()'),'preloadSprites is called at init before tower previews');
+ // no 2D/3D toggle: always-on 3D with automatic fallback
+ assert.ok(!/toggle3d|view3d|mode3d|data-dim/i.test(html+js),'no 2D/3D toggle menu (fixed 3D, automatic fallback)');
+ // every renderer draws its preloaded sprite first and keeps the canvas art as fallback
+ const de=run('drawEnemy.toString()'),dc=run('drawCastle.toString()'),dt=run('drawTower.toString()'),ds=run('drawSleigh.toString()'),drb=run('drawRudolphBiped.toString()'),dd=run('drawDragon.toString()');
+ assert.ok(de.includes('spriteReady(e.kind)')&&de.includes('drawGroundSprite(e.kind'),'drawEnemy uses the 3D enemy sprites');
+ assert.ok(dc.includes("spriteReady('castle')")&&dc.includes("drawGroundSprite('castle'"),'drawCastle uses the 3D castle sprite');
+ assert.ok(dt.includes("spriteReady('tower-'+t.type)")&&dt.includes("SPRITES['tower-'+t.type]"),'drawTower uses the 3D tower sprites');
+ assert.ok(ds.includes("spriteReady('santa')")&&ds.includes('SANTA_SPRITE_W'),'drawSleigh uses the 3D Santa sprite');
+ assert.ok(drb.includes("spriteReady('rudolph')")&&drb.includes('RUDOLPH_SPRITE_H'),'drawRudolphBiped uses the 3D Rudolph sprite');
+ assert.ok(dd.includes("spriteReady('dragon')")&&dd.includes('ctx.drawImage(img'),'drawDragon uses the 3D dragon sprite');
+ // enemies: ground shadow, bounce, sway, flip along dx, boss never flipped, frost tint, hit flash, HP bar/name tag kept
+ assert.ok(de.includes('const fl=!boss&&face<0')&&de.includes('rotate:sway')&&de.includes('sy=1+hop*.018'),'walking bounce + sway + dx-based flip, boss never flipped');
+ assert.ok(de.includes("tint:'ice'")&&de.includes("tint:'flash'"),'frost tint and white hit flash preserved on sprites');
+ assert.ok(de.includes("fitText('BOSS · JAEYEONG84'")&&de.includes("'#ffd166'"),'BOSS · JAEYEONG84 name tag + golden aura kept');
+ const eh=run('SPRITE_ENEMY_H');assert.ok(eh.boss>eh.tank&&eh.tank>eh.grunt&&eh.grunt>eh.runner,'enemy scale: boss > tank > grunt > runner');
+ // castle: hit shake, red flash, label/HP bar untouched
+ assert.ok(dc.includes("tint:'red'&&")===false&&dc.includes("tint:'red'")&&dc.includes('Math.sin(elapsed*62)'),'castle hit shake + red flash');
+ // towers: level badge + recoil/squash-stretch
+ assert.ok(dt.includes('towerSpriteHeight(t)')&&dt.includes('sq')&&dt.includes('1+.09*sq,1-.12*sq'),'tower recoil + squash & stretch');
+ assert.ok(run('towerSpriteHeight({level:1})')===70&&run('towerSpriteHeight({level:3})')===82,'tower sprite grows with level');
+ // heroes: santa float, rudolph hop + crescent ghosts
+ assert.ok(ds.includes('Math.sin(t*6.2)*5'),'Santa 3D sleigh gentle float');
+ assert.ok(drb.includes('hop')&&drb.includes('crescentPath(23)')&&drb.includes('st.lean'),'Rudolph 3D hop + lean + gold/cyan crescent ghosts');
+ // dragon: zigzag 4.2s climb, heading tilt cap, wing pulse, mouth-anchored whole-width breath
+ assert.equal(run('DRAGON_FLIGHT'),4.2);
+ assert.ok(dd.includes('1+.05*Math.sin(time*10)'),'dragon wing scale pulse 1 + 0.05·sin(10t)');
+ assert.ok(dd.includes('ctx.rotate(p.ang)'),'dragon sprite rotates with the zigzag heading');
+ assert.ok(run('Math.abs(dragonMouthWorld(2).y-(dragonPosition(2).y-Math.cos(dragonTilt(2))*164*.8))<1e-6'),'mouth (breath origin) sits at the dragon head');
+ assert.ok(run('dragonMouthWorld(2).y<dragonPosition(2).y'),'breath origin is above the dragon body (head)');
+ // node smoke: full scene with every sprite key unavailable falls back to the canvas renderers without throwing
+ run('reset(0);christmasEnabled=true;gold=5000;for(const t of tiles){if(!t.road&&!t.deco&&towers.length<4)build(t,["arrow","cannon","frost","sniper"][towers.length])}startWave();makeEnemy("grunt");makeEnemy("runner");makeEnemy("tank");makeEnemy("boss");enemies.forEach(e=>{e.x=path[5].x;e.y=path[5].y});useSkill("santa");useSkill("rudolph");useSkill("dragon");for(let i=0;i<30;i++){advanceSanta(.03);advanceRudolph(.03);advanceDragon(.03)}draw()');
+ assert.equal(run('enemies.length'),4);assert.equal(run('towers.length'),4);assert.ok(run('santaEvent!==null&&rudolphEvent!==null&&dragonEvent!==null'));
+ console.log('PASS: v22 12-sprite 3D atlas (browser-only preload + v=22 query + automatic canvas fallback), 3D enemies (boss never flipped), 3D castle (hit shake/red flash), 3D towers (recoil + squash/stretch + level height), 3D Santa/Rudolph heroes, 4.2s zigzag ice dragon (W/2+sin(q·π·3)·W·0.28, ±25° tilt, wing pulse, head-anchored breath)');
 }
