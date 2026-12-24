@@ -3,7 +3,8 @@ const nodes=new Map();const blank=()=>{};const mockContext=new Proxy({}, {get:(_
 function node(id){if(!nodes.has(id))nodes.set(id,{style:{},dataset:{},textContent:'',innerHTML:'',disabled:false,classList:{toggle:blank,remove:blank},querySelector(){return node(id+'-span')},getContext(){return mockContext},addEventListener:blank});return nodes.get(id)}
 const buttons=['arrow','cannon','frost','sniper'].map(t=>({...node(t),dataset:{tower:t}}));const sandbox={document:{getElementById:node,querySelectorAll:()=>buttons},localStorage:{getItem:()=>0,setItem:blank},requestAnimationFrame:blank,console,Math,location:{href:'https://example.com/'},navigator:{}};vm.createContext(sandbox);vm.runInContext(fs.readFileSync('game.js','utf8'),sandbox);const run=s=>vm.runInContext(s,sandbox);
 for(let i=0;i<5;i++){run(`reset(${i})`);assert.equal(run('tiles.length'),run('COLS*ROWS-MAPS[mapIndex].holes.length'));assert.ok(run('tiles.filter(t=>!t.road&&!t.deco).length')>=13);assert.equal(run('path.every(t=>t&&t.road)'),true);assert.equal(run('path.every((t,i)=>i===0||Math.hypot(t.x-path[i-1].x,t.y-path[i-1].y)<79)'),true,`route ${i} has nonadjacent path`);assert.equal(run('hp'),20);assert.equal(run('gold'),180);}
-run('reset(0); selectTile(tiles.find(t=>!t.road&&!t.deco));');assert.equal(run('gold'),180);assert.equal(run('towers.length'),0);assert.equal(run('$("buildPanel").style.display'),'block');run('$("cancelBuild").onclick()');assert.equal(run('gold'),180);assert.equal(run('towers.length'),0);assert.equal(run('$("buildPanel").style.display'),'none');run('selectTile(tiles.find(t=>!t.road&&!t.deco)); document.querySelectorAll("[data-tower]")[1].onclick()');assert.equal(run('gold'),105);assert.equal(run('towers.length'),1);assert.equal(run('towers[0].type'),'cannon');assert.equal(run('$("buildPanel").style.display'),'none');run('selectTile(towers[0].tile); $("upgradeBtn").onclick()');assert.equal(run('towers[0].level'),2);assert.equal(run('gold'),23);assert.equal(run('$("buildPanel").style.display'),'none');
+run('reset(0); document.querySelectorAll("[data-tower]")[0].onclick()');assert.equal(run('towers.length'),0);assert.equal(run('gold'),180);assert.ok(run('notice').includes('빈 타일'));assert.equal(run('$("buildPanel").style.display')==='none',false);assert.equal(run('document.querySelectorAll("[data-tower]").every(b=>b.disabled===false&&b.dataset.affordable==="true")'),true);
+run('reset(0); selectTile(tiles.find(t=>!t.road&&!t.deco));');assert.equal(run('gold'),180);assert.equal(run('towers.length'),0);assert.equal(run('$("controls").dataset.mode'),'build');assert.equal(run('$("buildHeading").textContent'),'타워 건설');run('$("cancelBuild").onclick()');assert.equal(run('gold'),180);assert.equal(run('towers.length'),0);assert.equal(run('$("controls").dataset.mode'),'battle');assert.equal(run('$("buildHeading").textContent'),'타워');run('selectTile(tiles.find(t=>!t.road&&!t.deco)); document.querySelectorAll("[data-tower]")[1].onclick()');assert.equal(run('gold'),105);assert.equal(run('towers.length'),1);assert.equal(run('towers[0].type'),'cannon');assert.equal(run('$("controls").dataset.mode'),'battle');run('selectTile(towers[0].tile); $("upgradeBtn").onclick()');assert.equal(run('towers[0].level'),2);assert.equal(run('gold'),23);assert.equal(run('$("controls").dataset.mode'),'upgrade');
 run('reset(0); build(path[0]);');assert.equal(run('towers.length'),0);assert.equal(run('gold'),180);
 run('startWave(); tick(.2)');assert.equal(run('wave'),1);assert.equal(run('enemies.length'),1);run('useSkill("freeze")');assert.equal(run('skills.freeze'),0);assert.equal(run('freezeTimer'),5);run('useSkill("burst")');assert.equal(run('skills.burst'),0);assert.equal(run('kills'),1);
 run('reset(0); hp=1; startWave(); for(let i=0;i<4000;i++)tick(.033)');assert.equal(run('phase'),'over');assert.equal(run('hp'),0);
@@ -36,7 +37,7 @@ for(const kind of ['grunt','runner','tank','boss']){
 }
 console.log('PASS: all four enemy visuals and frost/impact status');
 
-run('reset(0);selectTile(tiles.find(t=>!t.road&&!t.deco))');assert.equal(run('$("controls").dataset.mode'),'build');assert.equal(run('$("buildPanel").style.display'),'block');
+run('reset(0);selectTile(tiles.find(t=>!t.road&&!t.deco))');assert.equal(run('$("controls").dataset.mode'),'build');assert.equal(run('$("buildHeading").textContent'),'타워 건설');
 run('$("cancelBuild").onclick()');assert.equal(run('$("controls").dataset.mode'),'battle');
 run('selectTile(tiles.find(t=>!t.road&&!t.deco));document.querySelectorAll("[data-tower]")[0].onclick();selectTile(towers[0].tile)');assert.equal(run('$("controls").dataset.mode'),'upgrade');
 run('$("closeUpgrade").onclick()');assert.equal(run('$("controls").dataset.mode'),'battle');assert.equal(run('$("upgrade").style.display'),'none');
@@ -82,9 +83,15 @@ run('setLandscape(false);draw()');assert.ok(run('holiday!==null'));
 console.log('PASS: all five landscape camera bounds, invertible touch targets, state-preserving rotate, castle/tower hits, projected muzzle and holiday effects');
 
 for(const horizontal of [false,true]){
- run(`setLandscape(${horizontal});reset(0)`);assert.equal(run('$("buildPanel").style.display'),'none');assert.equal(run('$("idleDock").hidden'),false);
- run('selectTile(tiles.find(t=>!t.road&&!t.deco))');assert.equal(run('$("buildPanel").style.display'),'block');assert.equal(run('$("idleDock").hidden'),true);
- run('$("cancelBuild").onclick()');assert.equal(run('$("buildPanel").style.display'),'none');assert.equal(run('$("idleDock").hidden'),false);
- run('selectCastle()');assert.equal(run('$("buildPanel").style.display'),'none');assert.equal(run('$("upgrade").style.display'),'flex');assert.equal(run('$("idleDock").hidden'),true);
+ run(`setLandscape(${horizontal});reset(0)`);assert.equal(run('$("controls").dataset.mode'),'battle');assert.equal(run('$("buildPanel").style.display')==='none',false);assert.equal(run('$("towerCount").textContent'),'0기');assert.equal(run('$("upgrade").style.display'),'none');
+ run('selectTile(tiles.find(t=>!t.road&&!t.deco))');assert.equal(run('$("controls").dataset.mode'),'build');
+ run('$("cancelBuild").onclick()');assert.equal(run('$("controls").dataset.mode'),'battle');
+ run('selectCastle()');assert.equal(run('$("controls").dataset.mode'),'castle');assert.equal(run('$("upgrade").style.display'),'flex');
 }
-console.log('PASS: stable contextual bottom drawer hidden until tile or castle selection in both orientations');
+console.log('PASS: permanent bottom tower bar (always shown, never a popup), battle/build/upgrade/castle modes in both orientations');
+run('reset(0); $("menuPop").hidden=true');
+run('$("menuToggle").onclick()');assert.equal(run('$("menuPop").hidden'),false);
+run('$("menuToggle").onclick()');assert.equal(run('$("menuPop").hidden'),true);
+run('$("menuToggle").onclick()');run('$("help").onclick()');assert.equal(run('$("menuPop").hidden'),true);assert.equal(run('$("helpOverlay").style.display'),'flex');run('$("closeHelp").onclick()');
+run('$("soundToggle").onclick()');assert.equal(run('soundOn'),false);run('$("soundToggle").onclick()');assert.equal(run('soundOn'),true);
+console.log('PASS: collapsed HUD menu opens/closes and holds sound, music and help toggles');

@@ -3,49 +3,111 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover"><meta name="theme-color" content="#102e38"><title>룬의 성채 | Rune Bastion</title>
 <style>
-*{box-sizing:border-box}html,body{margin:0;min-height:100%;background:#0e222d;color:#f7f8ed;font-family:system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;overscroll-behavior:none}button{font:inherit;cursor:pointer;border:0;touch-action:manipulation;color:inherit}button:disabled{opacity:.47;cursor:not-allowed}button:focus-visible{outline:3px solid #ffcf71;outline-offset:3px}.app{max-width:530px;margin:auto;min-height:100dvh;display:flex;flex-direction:column;background:radial-gradient(ellipse at 50% 30%,#2c6971 0,#133945 56%,#102630 100%);position:relative;overflow:hidden;box-shadow:0 0 90px #0008;padding:env(safe-area-inset-top) 12px env(safe-area-inset-bottom)}.top{display:flex;align-items:center;justify-content:space-between;padding:13px 4px 8px}.brand{display:flex;gap:7px;align-items:center;font-weight:900;font-size:19px;letter-spacing:-.7px}.brand small{font-size:10px;color:#a4d2ca;letter-spacing:1.5px;font-weight:800;display:block}.rune{width:30px;height:30px;display:grid;place-items:center;border:1px solid #d4dc8e;background:#294b46;transform:rotate(45deg);border-radius:8px}.rune span{transform:rotate(-45deg);color:#f6db82;font-size:18px}.iconbtn{border:1px solid #7ca9a855;background:#203f49;border-radius:12px;width:43px;height:40px;font-size:17px;font-weight:800}.stats{display:grid;grid-template-columns:1fr 1fr 1fr 1.23fr;gap:6px}.stat{background:#0d2833d9;border:1px solid #779ba34a;border-radius:11px;padding:9px 8px;text-align:center;min-width:0}.stat span{display:block;font-size:11px;font-weight:650;color:#9cbdc3;white-space:nowrap}.stat b{font-size:20px;line-height:1.2;display:block;font-variant-numeric:tabular-nums;white-space:nowrap;letter-spacing:-.5px}.stat .gold{color:#fbd16c}.stat .heart{color:#ff9b88}.game-area{position:relative;flex:1;min-height:280px;display:flex;align-items:center;justify-content:center;overflow:hidden;margin:5px -9px 0}.game-area canvas{width:100%;height:100%;min-height:0;display:block;object-fit:contain;touch-action:none;max-height:calc(100dvh - 260px);aspect-ratio:520/748}.maptag{position:absolute;left:14px;top:7px;font-size:10px;letter-spacing:1.4px;font-weight:800;color:#afd9d2;pointer-events:none}.bossbar{position:absolute;top:25px;left:16%;right:16%;background:#112c38ed;border:1px solid #7fbbaf66;padding:8px 10px;border-radius:12px;text-align:center;font-weight:800;font-size:12px;display:none;pointer-events:none}.bossbar i{display:block;margin-top:5px;height:7px;background:#ffb38c; border-radius:5px}.notice{position:absolute;bottom:8px;left:50%;transform:translateX(-50%);width:max-content;max-width:92%;padding:7px 12px;border-radius:99px;background:#0b2736eb;border:1px solid #9abdc04d;color:#e8f4df;font-size:12px;font-weight:750;text-align:center;pointer-events:none;box-shadow:0 4px 12px #0004}.controls{padding:6px 2px 12px}.actionrow{display:flex;align-items:center;gap:7px;margin-bottom:8px}.wave{flex:1;background:linear-gradient(180deg,#eacb78,#d99a49);color:#25312d;box-shadow:0 3px 0 #926232;border-radius:12px;padding:11px 8px;font-weight:900;min-height:43px;letter-spacing:-.4px}.wave:disabled{box-shadow:none;background:#456267;color:#abd0ca;opacity:1}.speed{min-width:62px;border:1px solid #769d9d66;border-radius:11px;background:#254b56;font-weight:900;padding:10px 8px}.shop{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}.towerbtn{display:flex;align-items:center;gap:8px;padding:9px 8px;min-width:0;border:1px solid #7baca759;border-radius:12px;background:#1d424b;text-align:left;min-height:64px;position:relative}.towerbtn.selected{border:2px solid #f9d386;background:#325856;padding:8px 7px;box-shadow:0 0 0 2px #eec77822}.towerbtn .glyph{flex:0 0 30px;width:30px;height:33px;border-radius:9px;display:grid;place-items:center;font-size:23px;background:#16323c;border:1px solid #83a99c44}.towerbtn b{display:block;font-size:13px;white-space:nowrap}.towerbtn small{color:#e6c67d;font-size:12px;font-weight:800;display:block;margin-top:2px}.upgrade{display:none;border:1px solid #e1c0808c;border-radius:13px;background:#173941;padding:9px;align-items:center;gap:6px;margin:0 0 7px}.upgrade .desc{flex:1;font-size:13px;font-weight:850;line-height:1.4}.upgrade small{display:block;color:#9dc5c5;font-size:11px;font-weight:400}.mini{border-radius:9px;background:#3d6866;padding:10px 8px;font-weight:800;font-size:12px;white-space:nowrap}.up{background:#e8c179;color:#27312e}.skills{display:flex;gap:6px;margin-top:8px}.skill{flex:1;background:#15313d;border:1px solid #759a9d4d;border-radius:9px;padding:7px 3px;font-size:12px;font-weight:700;white-space:nowrap}.skill span{color:#b1e2d8}.overlay{position:absolute;inset:0;background:#071d2bce;display:none;align-items:center;justify-content:center;z-index:20;padding:22px;backdrop-filter:blur(4px)}.modal{max-width:395px;width:100%;background:#16333e;border:1px solid #82bbb780;border-radius:22px;padding:23px;box-shadow:0 22px 75px #0007;text-align:center}.modal h1{margin:0 0 4px;font-size:26px;letter-spacing:-1.1px}.modal p{color:#a9cacc;font-size:14px;line-height:1.6;margin:8px 0 15px}.modal .score{font-size:48px;font-weight:900;letter-spacing:-2px;color:#f6d38a;font-variant-numeric:tabular-nums}.record{font-size:13px;font-weight:750;color:#b6d7c8}.modalstats{display:grid;grid-template-columns:repeat(3,1fr);background:#102a35;border-radius:12px;margin:18px 0;padding:12px 4px}.modalstats span{display:block;font-size:11px;color:#a6c6c8}.modalstats b{font-size:22px}.modalbtn{display:block;width:100%;padding:13px;border-radius:11px;background:#e2bd6d;color:#203139;font-weight:900;margin-top:8px}.secondary{background:#244b56;color:#e9f2ed;border:1px solid #65959455}.help-list{text-align:left;font-size:14px;line-height:1.65;color:#cde3df;padding-left:20px}.help-list li{margin-bottom:7px}.smallnote{font-size:11px;color:#9dbdc3}.modal .close{position:absolute}.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0)}@media(max-height:710px){.top{padding-top:7px;padding-bottom:6px}.brand{font-size:16px}.stat{padding:6px}.stat b{font-size:18px}.towerbtn{min-height:52px;padding:6px}.towerbtn.selected{padding:5px}.game-area canvas{max-height:calc(100dvh - 228px)}.controls{padding-bottom:6px}.skills{margin-top:5px}.actionrow{margin-bottom:6px}.wave{min-height:36px;padding:7px}.speed{padding:7px}.notice{bottom:2px;font-size:11px}}
-
-/* Fit the complete play field and all controls within the visible viewport. */
-html,body{height:100%;overflow:hidden}
-.app{height:100vh;height:100dvh;min-height:0;max-height:100dvh;overflow:hidden}
-.top,.stats,.controls{flex:0 0 auto}
-.game-area{display:block;flex:1 1 0;min-height:0;margin:4px -9px 0;overflow:hidden}
-.game-area canvas{position:absolute;inset:0;display:block;width:100%;height:100%;min-height:0;max-height:none;aspect-ratio:auto;object-fit:contain}
-.notice{position:static;transform:none;align-self:center;width:max-content;max-width:96%;min-height:26px;flex:0 0 auto;margin:1px 0 3px;padding:5px 11px;white-space:normal;line-height:1.2;pointer-events:none}
-.controls{padding:4px 2px 8px}
-.modal{max-height:100%;overflow-y:auto;overscroll-behavior:contain}
-@media(max-height:710px){.notice{min-height:22px;padding:4px 9px;font-size:11px;margin:0 0 2px}.controls{padding:3px 2px 5px}.upgrade{padding:5px;margin-bottom:4px}.mini{padding:7px}.skills{margin-top:5px}}
-@media(max-height:580px){.top{padding:4px 2px}.brand small{display:none}.iconbtn{height:31px}.stat{padding:3px 4px}.stat span{font-size:10px}.stat b{font-size:16px}.towerbtn{min-height:43px}.towerbtn .glyph{height:25px;flex-basis:26px;font-size:18px}.towerbtn b{font-size:12px}.towerbtn small{font-size:10px}.skill{padding:4px 2px;font-size:11px}.actionrow{margin-bottom:4px}.wave,.speed{min-height:32px;padding:5px}.controls{padding-bottom:3px}}
-
-.build-panel{display:none;background:#15333e;border:1px solid #739c9766;border-radius:13px;padding:7px;margin:4px 0 7px}.build-heading{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:0 1px 6px;color:#f5df9f;font-size:13px;font-weight:850}.build-heading .dismiss{padding:3px 10px;line-height:1.3;font-size:18px;background:#294f59}.towerbtn em{display:block;color:#a6c5bf;font-size:10px;font-style:normal;white-space:nowrap;margin-top:1px}.towerbtn:disabled{opacity:.42}.towerbtn{min-height:72px}.build-panel .towerbtn{padding:7px 6px;gap:6px}.build-panel .towerbtn .glyph{flex-basis:27px;width:27px}.build-panel .towerbtn small{font-size:12px}.build-panel .shop{gap:5px}.actionrow{margin-bottom:4px}
-@media(max-width:340px){.build-panel{padding:5px}.build-panel .towerbtn{gap:4px;padding:5px 4px}.build-panel .towerbtn .glyph{flex-basis:22px;width:22px;font-size:18px}.towerbtn b{font-size:12px}.towerbtn em{font-size:9px}}
-@media(max-height:670px){.build-panel{padding:5px;margin:3px 0}.build-heading{padding-bottom:4px;font-size:12px}.build-panel .towerbtn{min-height:54px;padding:4px}.towerbtn em{display:none}}
-
-/* Tile menus float above the board; they must never alter board dimensions. */
-.build-panel,.upgrade{position:absolute;z-index:10;left:12px;right:12px;top:0;width:auto;margin:0;border:1px solid #d2c28a91;box-shadow:0 10px 30px #061a28aa,0 0 0 1px #122a38;background:#173945f7;overflow:hidden}
-.build-panel{padding:8px}.upgrade{padding:10px}.build-heading{padding-bottom:6px}.build-panel .towerbtn{min-height:69px;background:#244b56}.build-panel .towerbtn:disabled{opacity:.43}.upgrade .mini{min-height:36px}
-@media(max-height:670px){.build-panel{padding:6px}.build-panel .towerbtn{min-height:54px}.upgrade{padding:7px}}
-
-/* Crisp information hierarchy and steady, high-contrast battlefield. */
-.app{background:radial-gradient(ellipse at 50% 40%,#24626a 0,#173b48 55%,#0e2835 100%)}
-.header-actions{display:flex;gap:5px;align-items:center;flex:0 0 auto}.header-actions .iconbtn{height:36px;width:36px;padding:0;display:grid;place-items:center;background:#214b56;border:1px solid #79a6a477;color:#e2f7ef;font-size:17px}.header-actions .audio-btn[aria-pressed="false"]{color:#82999c;background:#132e38;border-color:#59838a44;opacity:.72}.brand{font-size:19px}.brand small{font-size:9px;color:#bfd9d0}.brand .rune{width:27px;height:27px}.stat{background:#102e3bee;border-color:#719b9a75;padding:8px 5px}.stat span{color:#b7d4d3;font-size:11px}.stat b{font-size:clamp(17px,4.6vw,23px);color:#f4f8f0}.stat .gold{color:#ffdc6f}.stat .heart{color:#ffac9f}
-.notice{height:27px;min-height:27px;max-height:27px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:12px;color:#eaf8e8;background:#0d2834f5;border-color:#b5d9d35c;padding:5px 12px;line-height:16px;max-width:97%}
-.wave{background:linear-gradient(180deg,#ffe08c,#e9b351);color:#173339;font-size:15px;letter-spacing:-.3px;box-shadow:0 3px 0 #9c7137,0 4px 14px #0002}.wave:disabled{background:#325862;color:#c8dedb}.speed{background:#254f5e;border-color:#a6c7c17a;color:#f6fffa}.skill{background:#153a49;color:#f2fbf6;border-color:#91bab769}.skill:not(:disabled){background:#275a66;border-color:#aad4c8ae}.skill:disabled{opacity:.68;color:#aac9c5}.skill span{color:#ffdf8b;font-weight:900}
-.build-panel,.upgrade{background:#103541;box-shadow:0 12px 35px #02151ecc,0 0 0 1px #152e35;border:1.5px solid #f4d285;border-radius:15px}.build-panel{padding:9px}.build-heading{font-size:14px;color:#fff0bd;padding:1px 1px 8px}.build-heading .dismiss{background:#2f5862;border:1px solid #9bc0bd6f;color:#eafff5;padding:3px 10px}.build-panel .towerbtn{background:linear-gradient(#315b66,#20434e);border:1px solid #89b3ad8c;gap:6px;padding:8px 6px;box-shadow:0 3px 0 #082a35}.build-panel .towerbtn b{color:#fbfff9;font-size:13px}.build-panel .towerbtn small{color:#ffe087;font-size:13px;font-weight:900}.build-panel .towerbtn em{color:#b5d5d0;font-size:10px}.build-panel .towerbtn .glyph{background:#143942;border-color:#95b4ab66}.build-panel .towerbtn:disabled{opacity:.5}.upgrade .desc{color:#f0f6ed;font-size:14px}.upgrade small{color:#a8cfcb}.upgrade .up{background:#ffdb82;color:#1b3b3c}.upgrade .mini{border:1px solid #97b9b36b}
-@media(max-width:360px){.header-actions{gap:4px}.header-actions .iconbtn{width:32px;height:33px}.brand{font-size:17px}.brand .rune{width:24px;height:24px}.stat span{font-size:10px}.build-panel .towerbtn{gap:4px;padding:6px 4px}.build-panel .towerbtn b{font-size:12px}.build-panel .towerbtn small{font-size:12px}.build-panel .towerbtn .glyph{flex-basis:23px;width:23px;font-size:19px}.build-panel .towerbtn em{font-size:9px}}
-@media(max-height:670px){.header-actions .iconbtn{height:32px}.stat{padding:5px}.notice{height:23px;min-height:23px;max-height:23px;font-size:11px;padding:3px 9px}.build-panel{padding:6px}.build-heading{padding-bottom:5px;font-size:13px}.build-panel .towerbtn{min-height:55px}.skill{padding:5px 3px}.wave{font-size:14px}}
-
-/* Compact, high-density battlefield and four readable weapon choices. */
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#0e222d;color:#f7f8ed;font-family:system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;overscroll-behavior:none;overflow:hidden}
+button{font:inherit;cursor:pointer;border:0;touch-action:manipulation;color:inherit;padding:0;background:none}
+button:disabled{opacity:.47;cursor:not-allowed}
+button:focus-visible{outline:3px solid #ffcf71;outline-offset:2px}
+.app{max-width:530px;margin:auto;height:100vh;height:100dvh;min-height:0;display:flex;flex-direction:column;background:radial-gradient(ellipse at 50% 40%,#24626a 0,#173b48 55%,#0e2835 100%);position:relative;overflow:hidden;box-shadow:0 0 90px #0008;padding:env(safe-area-inset-top) 4px env(safe-area-inset-bottom)}
 .app[data-biome=ice]{background:radial-gradient(ellipse at 50% 40%,#4d899e,#25495f 64%,#172e43)}
 .app[data-biome=forest]{background:radial-gradient(ellipse at 50% 40%,#465f55,#303d50 65%,#1b283e)}
 .app[data-biome=lava]{background:radial-gradient(ellipse at 50% 43%,#9b483d,#502d3a 63%,#251b2b)}
 .app[data-biome=desert]{background:radial-gradient(ellipse at 50% 42%,#a58c5b,#5f5547 65%,#302e35)}
-.maptag{font-size:11px;letter-spacing:.2px;background:#122b35c9;border:1px solid #9dbab85c;border-radius:6px;padding:4px 7px;top:3px;left:9px;color:#f2f9ec}
-.build-panel .shop{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
-.build-panel .towerbtn{padding:8px 9px;gap:8px;min-height:64px}
-.build-panel .towerbtn .glyph{flex-basis:34px;width:34px;height:38px;font-size:26px}
-.build-panel .towerbtn b{font-size:14px}.build-panel .towerbtn small{font-size:13px}.build-panel .towerbtn em{display:block;font-size:11px}
-.towerbtn[data-tower=arrow]{border-left:3px solid #f3ce73}.towerbtn[data-tower=cannon]{border-left:3px solid #ffa56a}.towerbtn[data-tower=frost]{border-left:3px solid #83d8fb}.towerbtn[data-tower=sniper]{border-left:3px solid #c99cff}
+
+/* ── Single-row HUD ─────────────────────────────── */
+.hud{position:relative;display:grid;grid-template-columns:1.18fr .82fr .86fr .86fr 34px;gap:4px;align-items:stretch;flex:0 0 auto;padding:2px 0 2px;z-index:30}
+.hud-cell{background:#0e2b38ee;border:1px solid #719b9a75;border-radius:9px;padding:1px 3px;min-width:0;min-height:34px;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.08;color:#f4f8f0}
+.hud-label{font-size:9.5px;font-weight:700;color:#a8c8c8;white-space:nowrap;letter-spacing:-.2px}
+.hud-cell b{font-size:clamp(14px,4.1vw,18px);font-weight:900;font-variant-numeric:tabular-nums;white-space:nowrap;letter-spacing:-.4px;line-height:1.12}
+.hud-cell .heart{color:#ffac9f}
+.hud-cell .gold{color:#ffdc6f}
+.castle-cell{cursor:pointer;font:inherit;touch-action:manipulation}
+.castle-cell .castle-level{color:#e4c985;font-size:9px;margin-left:3px;display:inline}
+.castle-cell[aria-pressed=true]{border-color:#ffe2a0;box-shadow:inset 0 0 0 1px #ffe2a080}
+.menu-btn{width:34px;border-radius:9px;background:#214b56;border:1px solid #79a6a477;color:#e2f7ef;font-size:18px;font-weight:900;display:grid;place-items:center;line-height:1}
+.menu-pop{position:absolute;right:0;top:calc(100% + 1px);z-index:60;display:flex;flex-direction:column;gap:4px;background:#103541;border:1.5px solid #f4d285;border-radius:11px;padding:5px;box-shadow:0 12px 30px #02151ecc;min-width:156px}
+.menu-pop[hidden]{display:none}
+.menu-item{display:flex;align-items:center;gap:7px;padding:9px 11px;border-radius:8px;background:#234a56;border:1px solid #8fb3ad66;font-size:13px;font-weight:800;white-space:nowrap;text-align:left;color:#f2fbf6}
+.menu-item[aria-pressed=false]{color:#93aaa9;background:#173540}
+.menu-item:active{filter:brightness(1.15)}
+
+/* ── Battlefield ────────────────────────────────── */
+.game-area{position:relative;flex:1 1 0;min-height:0;margin:0 -4px;overflow:hidden;isolation:isolate}
+.game-area canvas{position:absolute;inset:0;display:block;width:100%;height:100%;min-height:0;object-fit:contain;touch-action:none}
+.bossbar{position:absolute;top:4px;left:22%;right:22%;background:#112c38ed;border:1px solid #7fbbaf66;padding:5px 9px;border-radius:10px;text-align:center;font-weight:800;font-size:11px;display:none;pointer-events:none;z-index:3}
+.bossbar i{display:block;margin-top:4px;height:6px;background:#ffb38c;border-radius:5px}
+.statusline{display:flex;align-items:center;gap:6px;flex:0 0 21px;min-width:0;min-height:21px;margin:1px 1px 1px}
+.statusline .maptag{flex:0 0 auto;font-size:9.5px;font-weight:800;letter-spacing:-.2px;padding:3px 5px;border-radius:5px;line-height:1.1;background:#122b35c9;border:1px solid #9dbab85c;color:#f2f9ec;white-space:nowrap}
+.statusline .notice{flex:1;min-width:0;font-size:10.5px;font-weight:700;text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#dfeee4}
+
+/* ── Contextual upgrade strip (only while a tower/castle is selected) ── */
+.upgrade{display:none;flex:0 0 auto;align-items:center;gap:6px;margin:0 0 4px;padding:5px 6px;border:1px solid #e1c0808c;border-radius:10px;background:#173941}
+.upgrade .desc{flex:1;min-width:0;font-size:12.5px;font-weight:850;line-height:1.25;letter-spacing:-.3px;overflow:hidden}
+.upgrade .desc small{display:block;color:#9dc5c5;font-size:10px;font-weight:500;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mini{border-radius:8px;background:#3d6866;padding:8px 9px;font-weight:800;font-size:12px;white-space:nowrap}
+.upgrade .mini{min-height:38px}
+.up{background:#e8c179;color:#27312e}
+.controls[data-mode=castle] .upgrade{border-color:#efd08da5;background:#213e46}
+
+/* ── Combat / skill bar (always outside the map) ── */
+.combat-toolbar{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,.72fr) repeat(3,minmax(0,1fr));gap:4px;flex:0 0 auto;margin:0 0 4px;padding:3px;background:#102e39;border:1px solid #83a8aa59;border-radius:10px;overflow:hidden}
+.combat-toolbar[data-christmas=true]{grid-template-columns:minmax(0,1.22fr) minmax(0,.62fr) repeat(4,minmax(0,1fr))}
+.combat-toolbar [hidden]{display:none!important}
+.combat-toolbar button{height:44px;min-height:44px;min-width:0;padding:2px 1px;border:1px solid #769eaa77;border-radius:7px;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:0;line-height:1.08;white-space:nowrap;font-size:10.5px;letter-spacing:-.35px;font-weight:800}
+.combat-toolbar .wave{background:linear-gradient(#ffe197,#e6b45b);color:#26383b;border-color:#fbe2a899;box-shadow:0 2px 0 #936735;font-size:11.5px;white-space:normal;text-align:center}
+.combat-toolbar .wave:disabled{background:#193b48;color:#c1d8d6;border-color:#668d9666;box-shadow:none;opacity:1}
+.combat-toolbar .speed{background:#284e5b;color:#f7f9ef;border-color:#90b1b6aa;box-shadow:0 2px 0 #0c2631}
+.combat-toolbar .speed b{font-size:16px;line-height:1}
+.combat-toolbar .speed small{font-size:9px;color:#b7d1cc}
+.combat-toolbar .skill{background:#23505b;color:#eef9f4;position:relative;font-size:10.5px}
+.combat-toolbar .skill .skill-symbol{font-size:16px;line-height:1.05;font-weight:850;font-style:normal;color:var(--skill-color,#ffdfa0)}
+.combat-toolbar .skill .skill-count{position:absolute;right:3px;top:2px;min-width:14px;height:14px;border-radius:7px;background:#102d39;color:#ffdfa0;text-align:center;font-size:9.5px;line-height:14px}
+.combat-toolbar #heal{--skill-color:#ffaaa0}.combat-toolbar #burst{--skill-color:#ffda7e}.combat-toolbar #freeze{--skill-color:#92dffd}.combat-toolbar .santa-skill{--skill-color:#ffd9a0}
+.combat-toolbar .skill:disabled{opacity:1;background:#142f3c;border-color:#5f838b66;color:#b4c9ca}
+.combat-toolbar .skill:disabled .skill-symbol{color:#94a9a9}
+.combat-toolbar .skill:disabled .skill-count{color:#afc1bd}
+.combat-toolbar .santa-skill:not(:disabled){background:linear-gradient(#8f3d39,#633436);border-color:#edb87a;color:#fff5d5;box-shadow:inset 0 0 0 1px #edb87a}
+.combat-toolbar button:not(:disabled):active{transform:translateY(1px);filter:brightness(1.12)}
+
+/* ── Permanent bottom tower bar ─────────────────── */
+.controls{flex:0 0 auto;padding:0 0 3px}
+.towerbar{background:#103541;border:1px solid #739c9766;border-radius:12px;padding:4px 5px 5px}
+.towerbar-head{display:flex;align-items:center;gap:6px;height:17px;padding:0 2px 2px}
+.towerbar-head #buildHeading{font-size:11px;font-weight:850;color:#f5df9f;letter-spacing:-.2px;white-space:nowrap}
+.tower-count{font-size:10px;color:#a9c6c4;font-weight:700;white-space:nowrap}
+.tower-count b{color:#d7e9e2;font-size:10px}
+.towerbar .dismiss{margin-left:auto;width:28px;height:17px;padding:0;font-size:15px;line-height:1;border-radius:6px;background:#2f5862;border:1px solid #9bc0bd6f;color:#eafff5;display:grid;place-items:center}
+.controls:not([data-mode=build]) .dismiss{visibility:hidden}
+.controls[data-mode=build] .towerbar{border-color:#f4d285;box-shadow:0 0 0 1px #f4d28533}
+.controls[data-mode=build] .towerbar-head #buildHeading{color:#fff0bd}
+.shop{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
+.towerbtn{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;min-width:0;height:58px;padding:2px 1px;border:1px solid #90a8a880;border-top:3px solid var(--weapon-color);border-radius:8px;background:linear-gradient(#284f5a,#1b3c47);box-shadow:0 2px 0 #0a2835;text-align:center;position:relative;color:#fff}
+.towerbtn[data-tower=arrow]{--weapon-color:#f3ce73}.towerbtn[data-tower=cannon]{--weapon-color:#ffa56a}.towerbtn[data-tower=frost]{--weapon-color:#83d8fb}.towerbtn[data-tower=sniper]{--weapon-color:#c99cff}
+.towerbtn .glyph{flex:0 0 29px;width:34px;height:29px;display:grid;place-items:center;overflow:visible;background:transparent}
+.weapon-preview{display:block;width:29px;height:29px;object-fit:contain;pointer-events:none}
+.towerbtn b{display:block;font-size:clamp(9.5px,2.75vw,12px);line-height:1.12;letter-spacing:-.45px;white-space:nowrap}
+.towerbtn small{display:block;font-size:11px;line-height:1.15;font-weight:900;color:#ffdf83;font-variant-numeric:tabular-nums}
+.towerbtn em{display:none}
+.towerbtn[data-affordable=false] small{color:#ffac9f}
+.towerbtn[data-affordable=false] .weapon-preview{opacity:.5}
+.towerbtn.selected{border-color:#f9d386;box-shadow:0 0 0 2px #eec77855,0 2px 0 #0a2835;background:linear-gradient(#35606a,#244a56)}
+.controls[data-mode=build] .towerbtn{border-color:#f4d285a8}
+.controls[data-mode=build] .towerbtn[data-affordable=false]{border-color:#7b929567}
+.towerbtn:not(:disabled):active{transform:translateY(1px);filter:brightness(1.1)}
+
+/* ── Overlays & modals ──────────────────────────── */
+.overlay{position:absolute;inset:0;background:#071d2bce;display:none;align-items:center;justify-content:center;z-index:80;padding:20px;backdrop-filter:blur(4px)}
+.modal{max-width:395px;width:100%;background:#16333e;border:1px solid #82bbb780;border-radius:22px;padding:23px;box-shadow:0 22px 75px #0007;text-align:center;max-height:100%;overflow-y:auto;overscroll-behavior:contain}
+.modal h1{margin:0 0 4px;font-size:26px;letter-spacing:-1.1px}
+.modal p{color:#a9cacc;font-size:14px;line-height:1.6;margin:8px 0 15px}
+.modalstats{display:grid;grid-template-columns:repeat(3,1fr);background:#102a35;border-radius:12px;margin:18px 0;padding:12px 4px}
+.modalstats span{display:block;font-size:11px;color:#a6c6c8}
+.modalstats b{font-size:22px}
+.modalbtn{display:block;width:100%;padding:13px;border-radius:11px;background:#e2bd6d;color:#203139;font-weight:900;margin-top:8px}
+.secondary{background:#244b56;color:#e9f2ed;border:1px solid #65959455}
+.help-list{text-align:left;font-size:14px;line-height:1.65;color:#cde3df;padding-left:20px}
+.help-list li{margin-bottom:7px}
+.smallnote{font-size:11px;color:#9dbdc3}
 .result-card,.stage-card{max-width:420px;background:linear-gradient(155deg,#244650,#132e3b 65%);border:1px solid #b9d1c9a0;border-radius:23px;padding:23px 20px;box-shadow:0 18px 55px #020e18c9;overflow:auto}
 .result-stage{font-size:13px;letter-spacing:.2px;font-weight:800;color:#c6e2db}
 .result-emblem{font-size:clamp(32px,9vw,51px);line-height:1.12;letter-spacing:5px;color:#ffd57a;filter:drop-shadow(0 3px 0 #88602f);margin:12px 0 8px}
@@ -55,144 +117,155 @@ html,body{height:100%;overflow:hidden}
 .result-card .score::after{content:'점';font-size:.32em;margin-left:5px;letter-spacing:0;color:#ebf0e7}
 .result-card .record{display:inline-block;padding:6px 11px;border-radius:99px;background:#ffda8020;color:#ffdc8c;font-size:12px;font-weight:800}
 .result-card .modalstats{margin:17px 0 12px;padding:13px 6px;background:#0b2634b3;border:1px solid #789e9d4d;gap:5px}
-.result-card .modalstats span{color:#bbd6d2;font-size:11px}.result-card .modalstats b{font-size:clamp(17px,5.7vw,23px);line-height:1.5;font-variant-numeric:tabular-nums}
-.reward-row{display:flex;justify-content:space-between;align-items:center;padding:10px 13px;margin-bottom:12px;background:#66562f48;border:1px solid #e6c67558;border-radius:10px;font-size:13px;color:#f3e0b0}.reward-row b{color:#ffdf83;font-size:17px;font-weight:900}
+.result-card .modalstats span{color:#bbd6d2;font-size:11px}
+.result-card .modalstats b{font-size:clamp(17px,5.7vw,23px);line-height:1.5;font-variant-numeric:tabular-nums}
+.reward-row{display:flex;justify-content:space-between;align-items:center;padding:10px 13px;margin-bottom:12px;background:#66562f48;border:1px solid #e6c67558;border-radius:10px;font-size:13px;color:#f3e0b0}
+.reward-row b{color:#ffdf83;font-size:17px;font-weight:900}
 .result-primary{font-size:17px;min-height:49px;background:linear-gradient(#ffdf85,#e7b357);box-shadow:0 3px 0 #946735;color:#18333a}
-.result-actions{display:flex;gap:7px;margin-top:10px}.result-actions .modalbtn{flex:1;min-width:0;padding:11px 4px;font-size:13px;margin:0;min-height:44px;white-space:nowrap}
+.result-actions{display:flex;gap:7px;margin-top:10px}
+.result-actions .modalbtn{flex:1;min-width:0;padding:11px 4px;font-size:13px;margin:0;min-height:44px;white-space:nowrap}
 .result-share{font-size:14px;color:#cce7e0;background:#122e3d;border:1px solid #7fa7a885;padding:11px}
-.result-card #shareStatus:empty{display:none}.result-card #shareStatus{margin:8px 0 0;font-size:11px}
-.stage-card h1{font-size:24px}.stage-card p{margin:6px 0 12px}.stage-list{display:grid;gap:8px}.stage-choice{display:flex;gap:11px;align-items:center;width:100%;text-align:left;background:#153340;border:1px solid #80a6a16b;padding:10px 11px;border-radius:12px;color:#f4faee}.stage-choice>span:nth-child(2){flex:1}.stage-choice b,.stage-choice small{display:block}.stage-choice b{font-size:15px}.stage-choice small{font-size:11px;color:#b8d3d0;margin-top:4px}.stage-choice>span:last-child{font-size:23px;color:#c9e5d7}.stage-swatch{height:34px;width:34px;flex:0 0 34px;border-radius:9px;border:1px solid #eaf8ea80;background:#7eaa79}.stage-swatch.ice{background:#aad4e3}.stage-swatch.forest{background:#716c8a}.stage-swatch.lava{background:#b9644f}.stage-swatch.desert{background:#d5bb80}
-@media(max-width:360px){.build-panel .towerbtn{gap:5px;padding:6px}.build-panel .towerbtn .glyph{width:29px;flex-basis:29px;height:33px;font-size:22px}.build-panel .towerbtn b{font-size:12px}.build-panel .towerbtn em{font-size:10px}.result-card{padding:18px 13px}.overlay{padding:14px}.result-actions .modalbtn{font-size:12px}}
-@media(max-height:670px){.result-card,.stage-card{padding:13px 15px}.result-emblem{font-size:30px;margin:5px 0}.result-card h1{font-size:21px}.result-card .score{font-size:44px;margin:4px 0}.result-card .modalstats{margin:10px 0 7px;padding:5px}.reward-row{margin-bottom:7px;padding:6px 10px}.result-primary{min-height:42px;padding:8px}.result-actions{margin-top:7px}.result-actions .modalbtn{min-height:36px;padding:6px 4px}.result-share{padding:7px}.stage-choice{padding:7px 9px}.stage-card p{margin:2px 0 8px}.build-panel .towerbtn{min-height:54px;padding:6px}.build-panel .towerbtn em{display:block;font-size:10px}}
+.result-card #shareStatus:empty{display:none}
+.result-card #shareStatus{margin:8px 0 0;font-size:11px}
+.stage-card h1{font-size:24px}
+.stage-card p{margin:6px 0 12px}
+.stage-list{display:grid;gap:8px}
+.stage-choice{display:flex;gap:11px;align-items:center;width:100%;text-align:left;background:#153340;border:1px solid #80a6a16b;padding:10px 11px;border-radius:12px;color:#f4faee}
+.stage-choice>span:nth-child(2){flex:1}
+.stage-choice b,.stage-choice small{display:block}
+.stage-choice b{font-size:15px}
+.stage-choice small{font-size:11px;color:#b8d3d0;margin-top:4px}
+.stage-choice>span:last-child{font-size:23px;color:#c9e5d7}
+.stage-swatch{height:34px;width:34px;flex:0 0 34px;border-radius:9px;border:1px solid #eaf8ea80;background:#7eaa79}
+.stage-swatch.ice{background:#aad4e3}.stage-swatch.forest{background:#716c8a}.stage-swatch.lava{background:#b9644f}.stage-swatch.desert{background:#d5bb80}
 
-/* Permanent combat controls: never replaced by the construction or upgrade dock. */
-.combat-toolbar{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,.74fr) repeat(3,minmax(0,1fr));gap:5px;flex:0 0 auto;margin:7px 0 5px;align-items:stretch}
-.combat-toolbar button{height:46px;min-height:44px;min-width:0;padding:3px 2px;border:1px solid #769eaa77;border-radius:10px;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:1px;line-height:1.1;white-space:nowrap;font-size:12px;letter-spacing:-.35px;font-weight:800}
-.combat-toolbar .wave{background:linear-gradient(#ffe197,#e6b45b);color:#26383b;border-color:#fbe2a899;box-shadow:0 2px 0 #936735;font-size:12px;white-space:normal;text-align:center}
-.combat-toolbar .wave:disabled{background:#193b48;color:#c1d8d6;border-color:#668d9666;box-shadow:none;opacity:1}
-.combat-toolbar .speed{background:#284e5b;color:#f7f9ef;border-color:#90b1b6aa;box-shadow:0 2px 0 #0c2631}
-.combat-toolbar .speed b{font-size:17px;line-height:1}.combat-toolbar .speed small{font-size:10px;color:#b7d1cc}
-.combat-toolbar .skill{background:#244956;color:#eef9f4;position:relative;font-size:11px;padding:3px 1px}
-.combat-toolbar .skill .skill-symbol{font-size:17px;line-height:1.1;font-weight:850;color:var(--skill-color)}
-.combat-toolbar .skill .skill-count{position:absolute;right:4px;top:3px;min-width:15px;height:15px;border-radius:8px;background:#102d39;color:#ffdfa0;text-align:center;font-size:10px;line-height:15px}
-.combat-toolbar #heal{--skill-color:#ffaaa0}.combat-toolbar #burst{--skill-color:#ffda7e}.combat-toolbar #freeze{--skill-color:#92dffd}
-.combat-toolbar .skill:disabled{opacity:1;background:#142f3c;border-color:#5f838b66;color:#b4c9ca}.combat-toolbar .skill:disabled .skill-symbol{color:#94a9a9}.combat-toolbar .skill:disabled .skill-count{color:#afc1bd}
-.combat-toolbar button:not(:disabled):active{transform:translateY(1px);filter:brightness(1.12)}
-.stat.castle-stat{cursor:pointer;position:relative;background:#102e3bee;color:inherit;font:inherit;touch-action:manipulation}
-.stat.castle-stat .heart{font-size:clamp(16px,4.5vw,22px)}
-.stat.castle-stat .castle-level{color:#e4c985;font-size:10px;margin-left:3px;display:inline}
-.stat.castle-stat[aria-pressed=true]{border-color:#ffe2a0;box-shadow:inset 0 0 0 1px #ffe2a080}
-.game-area{margin-top:0}
-.statusline{display:flex;align-items:center;gap:6px;flex:0 0 27px;min-width:0;min-height:27px;margin:0 0 4px}
-.statusline .maptag{position:static;flex:0 0 auto;font-size:10px;letter-spacing:-.25px;padding:4px 5px;border-radius:6px;line-height:1.2}
-.statusline .notice{flex:1;min-width:0;width:auto;max-width:none;margin:0;min-height:24px;height:24px;max-height:24px;padding:3px 6px;font-size:11px;text-align:right;line-height:16px;background:transparent;border:none;box-shadow:none;color:#dfeee4}
-/* Context dock always reserves the same space; only its contents switch. */
-.controls{position:relative;flex:0 0 122px;height:122px;min-height:122px;padding:0;display:block}
-.controls .build-panel,.controls .upgrade{position:absolute;inset:0 0 4px;margin:0;max-width:100%;width:auto;height:auto;z-index:10;box-shadow:0 2px 9px #071a2277;border-radius:13px;border:1px solid #c6ae7c93;background:#16343f;overflow:hidden}
-.controls .build-panel{padding:4px 5px 5px}
-.controls .build-heading{height:22px;padding:0 3px 3px;font-size:12px;line-height:1.1;color:#f7e7b9}
-.controls .build-heading .dismiss{width:31px;height:23px;font-size:18px;line-height:1;padding:0;background:#2f5360}
-.controls[data-mode=battle] .build-heading .dismiss{visibility:hidden}
-.controls[data-mode=battle] .build-heading{color:#bad3d0}
-.controls .shop{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;height:calc(100% - 22px)}
-.controls .build-panel .towerbtn{display:flex;flex-direction:column;justify-content:center;text-align:center;align-items:center;gap:0;padding:2px 1px;min-height:0;max-height:none;height:100%;border:1px solid #90a8a880;border-top:3px solid var(--weapon-color);border-radius:9px;box-shadow:0 2px 0 #0a2835;font-size:11px}
-.controls .towerbtn[data-tower=arrow]{--weapon-color:#f3ce73}.controls .towerbtn[data-tower=cannon]{--weapon-color:#ffa56a}.controls .towerbtn[data-tower=frost]{--weapon-color:#83d8fb}.controls .towerbtn[data-tower=sniper]{--weapon-color:#c99cff}
-.controls .build-panel .towerbtn .glyph{background:transparent;border:0;flex:0 0 35px;width:39px;height:35px;display:grid;place-items:center;border-radius:0;overflow:visible}
-.weapon-preview{display:block;width:39px;height:39px;object-fit:contain;pointer-events:none}
-.controls .build-panel .towerbtn b{font-size:clamp(10px,3.08vw,13px);line-height:1.15;letter-spacing:-.45px;white-space:nowrap;color:#fff}
-.controls .build-panel .towerbtn small{font-size:12px;line-height:1.15;margin-top:1px;color:#ffdf83;font-variant-numeric:tabular-nums}
-.controls .build-panel .towerbtn em{font-size:10px;line-height:1.1;margin-top:1px;color:#c4d9d5;display:block;white-space:nowrap}
-.controls .build-panel .towerbtn:disabled{opacity:1;background:#183741;box-shadow:none;border-color:#7b929567;border-top-color:var(--weapon-color)}
-.controls .build-panel .towerbtn:disabled b{color:#c4d6d1}.controls .towerbtn[data-affordable=false] small{color:#ffac9f!important}
-.controls .upgrade{padding:10px;align-items:center;gap:7px}
-.controls .upgrade .desc{font-size:16px;line-height:1.3;overflow:hidden;letter-spacing:-.35px}
-.controls .upgrade .desc small{font-size:11px;line-height:1.5;white-space:normal}
-.controls .upgrade .mini{min-height:44px;padding:8px 10px;font-size:13px}
-.controls #closeUpgrade{min-width:37px;font-size:20px}
-.controls[data-mode=castle] .upgrade{border-color:#efd08da5;background:#213e46}
-@media(max-width:360px){.combat-toolbar{gap:3px}.combat-toolbar button{font-size:11px}.combat-toolbar .skill{font-size:10px}.combat-toolbar .wave{font-size:11px}.combat-toolbar .skill .skill-count{right:2px}.controls .shop{gap:3px}.controls .build-panel{padding:4px 4px 5px}.controls .build-panel .towerbtn em{font-size:9px}.controls .build-panel .towerbtn small{font-size:11px}.controls .upgrade .desc{font-size:14px}.controls .upgrade .mini{font-size:12px;padding:8px}.statusline .notice{font-size:10px}}
-@media(max-height:670px){.combat-toolbar{margin:5px 0 3px}.combat-toolbar button{height:43px;min-height:43px}.combat-toolbar .skill .skill-symbol{font-size:15px}.controls{height:112px;min-height:112px;flex-basis:112px}.controls .build-panel .towerbtn .glyph{height:29px;flex-basis:29px}.weapon-preview{width:33px;height:33px}.controls .build-panel .towerbtn em{font-size:9px}.statusline{flex-basis:24px;min-height:24px;margin-bottom:3px}.statusline .notice{font-size:10px}}
-/* The holiday skill occupies its own slot; all other controls remain present. */
-.combat-toolbar [hidden]{display:none!important}
-.combat-toolbar[data-christmas=true]{grid-template-columns:minmax(0,1.25fr) minmax(0,.74fr) repeat(4,minmax(0,1fr));gap:4px}
-.combat-toolbar .santa-skill:not(:disabled){background:linear-gradient(#8f3d39,#633436);border-color:#edb87a;color:#fff5d5;box-shadow:0 0 10px #e6a85544}
-.combat-toolbar .santa-skill .skill-symbol{font-size:17px}
-@media(max-width:360px){.combat-toolbar[data-christmas=true]{gap:3px}.combat-toolbar[data-christmas=true] .skill{font-size:9.5px;letter-spacing:-.4px}.combat-toolbar[data-christmas=true] .wave{font-size:10px}}
-/* Landscape: wide camera and compact side rail with independent, always-visible controls. */
-@media(orientation:landscape) and (max-height:600px){
- .app{max-width:none;display:grid;grid-template-columns:minmax(0,1fr) clamp(218px,30vw,316px);grid-template-rows:27px 36px 72px 22px minmax(0,1fr);grid-template-areas:"board top" "board stats" "board combat" "board status" "board dock";gap:3px 6px;padding:3px max(6px,env(safe-area-inset-right)) max(3px,env(safe-area-inset-bottom)) max(6px,env(safe-area-inset-left))}
- .top{grid-area:top;padding:0 1px;min-height:0;height:100%}.brand{font-size:14px;gap:5px;white-space:nowrap}.brand small{display:none}.brand .rune{width:20px;height:20px}.rune span{font-size:13px}.header-actions{gap:3px}.header-actions .iconbtn{width:26px;height:26px;font-size:13px;border-radius:8px}
- .stats{grid-area:stats;gap:3px;min-height:0}.stat{padding:2px 1px;border-radius:7px;display:flex;flex-direction:column;justify-content:center}.stat span{font-size:9px;line-height:1.12}.stat b,.stat.castle-stat .heart{font-size:14px;line-height:1.15;letter-spacing:-.5px}.stat.castle-stat .castle-level{font-size:8px;margin-left:1px}
- .combat-toolbar,.combat-toolbar[data-christmas=true]{grid-area:combat;margin:0;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));gap:3px;min-height:0}.combat-toolbar button{height:100%;min-height:0;font-size:11px;gap:1px;padding:2px 1px;border-radius:7px}.combat-toolbar .skill{font-size:10px}.combat-toolbar .speed b{font-size:15px}.combat-toolbar .speed small{font-size:9px}.combat-toolbar .skill .skill-symbol{font-size:13px;line-height:1}.combat-toolbar .skill .skill-count{top:2px;right:3px;font-size:9px;min-width:13px;height:13px;line-height:13px}.combat-toolbar:not([data-christmas=true]) .wave{grid-column:span 2}
- .game-area{grid-area:board;margin:0;min-height:0;width:100%;height:100%;align-self:stretch;isolation:isolate}
- .game-area canvas{width:100%;height:100%;object-fit:contain}
- .bossbar{top:2px;left:30%;right:30%;font-size:10px;padding:4px 7px;z-index:2}.bossbar i{height:5px;margin-top:3px}
- .statusline{grid-area:status;margin:0;height:100%;min-height:0;align-self:stretch;gap:3px;overflow:hidden}.statusline .notice{font-size:9px;text-align:right;padding:2px 1px;height:auto;min-height:0;line-height:1.2}.statusline .maptag{font-size:9px;padding:3px 3px;letter-spacing:-.4px}
- .controls{grid-area:dock;height:100%;min-height:0;align-self:stretch;overflow:hidden}.controls .build-panel,.controls .upgrade{bottom:0;border-radius:9px}
- .controls .build-panel{padding:3px}.controls .build-heading{height:19px;min-height:19px;font-size:11px;padding:0 3px 2px;line-height:1.1}.controls .build-heading .dismiss{height:19px;width:25px;font-size:15px}
- .controls .shop{height:calc(100% - 19px);grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));gap:3px}
- .controls .build-panel .towerbtn{min-height:0;flex-direction:row;text-align:left;justify-content:flex-start;align-items:center;gap:3px;padding:1px 3px;border-radius:6px;border-top:1px solid #90a8a880;border-left:3px solid var(--weapon-color);box-shadow:none}
- .controls .build-panel .towerbtn .glyph{width:28px;height:29px;flex:0 0 28px}.weapon-preview{width:30px;height:30px}
- .controls .build-panel .towerbtn b{font-size:11px;letter-spacing:-.35px;line-height:1.08}.controls .build-panel .towerbtn small{font-size:11px;line-height:1.1;margin-top:1px}.controls .build-panel .towerbtn em{display:none}
- .controls[data-mode=castle] .upgrade,.controls[data-mode=upgrade] .upgrade{display:grid!important;grid-template-columns:minmax(0,1fr) 31px;grid-template-rows:minmax(0,1fr) 31px;align-items:center;gap:3px;padding:5px}
- .controls .upgrade .desc{grid-column:1/-1;font-size:13px;line-height:1.2;min-width:0}.controls .upgrade .desc small{font-size:10px;line-height:1.18}
- .controls .upgrade .mini{min-height:30px;height:30px;font-size:12px;padding:3px 5px}.controls #closeUpgrade{min-width:0;font-size:17px}
- .overlay{padding:8px}.modal{max-height:100%;padding:12px}.result-card .modalstats{margin:6px 0}.result-card .score{font-size:37px}.result-emblem{font-size:24px}.stage-list{grid-template-columns:1fr 1fr}.stage-card{max-width:560px}
+/* ── Tight portrait / short heights ─────────────── */
+@media (max-width:360px){
+ .hud{grid-template-columns:1.18fr .8fr .86fr .86fr 32px;gap:3px}
+ .hud-cell b{font-size:14px}.hud-label{font-size:9px}
+ .menu-btn{width:32px;font-size:16px}
+ .combat-toolbar{gap:3px}
+ .combat-toolbar button{font-size:10px}
+ .combat-toolbar .skill{font-size:10px}
+ .combat-toolbar[data-christmas=true] .skill{font-size:9px;letter-spacing:-.45px}
+ .combat-toolbar[data-christmas=true] .wave{font-size:10.5px}
+ .towerbtn b{font-size:10px}.towerbtn small{font-size:10px}
+ .result-card{padding:18px 13px}
+ .result-actions .modalbtn{font-size:12px}
 }
-/* Short landscape viewports with the mobile browser toolbar still visible. */
-@media(orientation:landscape) and (max-height:280px){
- .app{grid-template-rows:23px 32px 65px 17px minmax(0,1fr);gap:2px 5px;padding-top:2px;padding-bottom:2px}
- .header-actions .iconbtn{width:23px;height:23px;font-size:12px}
- .combat-toolbar .skill .skill-symbol{font-size:12px}.controls .build-panel .towerbtn .glyph{width:24px;height:24px;flex-basis:24px}.weapon-preview{width:26px;height:26px}
- .controls .build-panel .towerbtn b,.controls .build-panel .towerbtn small{font-size:10px;line-height:1.05}.controls .build-heading{height:17px;min-height:17px;font-size:10px}.controls .build-heading .dismiss{height:17px}.controls .shop{height:calc(100% - 17px)}
+@media (max-height:700px){
+ .hud{padding-top:2px;padding-bottom:2px}.hud-cell{min-height:31px}
+ .hud-cell b{font-size:14px}
+ .combat-toolbar button{height:40px;min-height:40px}
+ .combat-toolbar .skill .skill-symbol{font-size:14px}
+ .towerbtn{height:52px}.towerbtn .glyph{height:25px;flex-basis:25px}.weapon-preview{width:25px;height:25px}
+ .statusline{flex-basis:20px;min-height:20px}
+ .upgrade .desc{font-size:12px}.upgrade .desc small{font-size:9.5px}.upgrade .mini{min-height:34px;padding:6px 8px}
 }
-@media(orientation:landscape) and (max-height:225px){
- .app{grid-template-columns:minmax(0,1fr) 210px;grid-template-rows:22px 29px 57px 14px minmax(0,1fr);gap:2px 4px}
- .controls .build-panel{padding:2px}.controls .build-panel .towerbtn .glyph{height:18px;width:20px;flex-basis:20px}.weapon-preview{width:21px;height:21px}.controls .build-panel .towerbtn b,.controls .build-panel .towerbtn small{font-size:9px}
+@media (max-height:600px) and (orientation:portrait){
+ .hud-cell b{font-size:13px}
+ .combat-toolbar button{height:36px;min-height:36px}
+ .towerbtn{height:46px}.towerbtn .glyph{height:22px;flex-basis:22px}.weapon-preview{width:22px;height:22px}
+ .result-card,.stage-card{padding:13px 15px}
+ .result-emblem{font-size:30px;margin:5px 0}
+ .result-card h1{font-size:21px}
+ .result-card .score{font-size:44px;margin:4px 0}
+ .result-card .modalstats{margin:10px 0 7px;padding:5px}
+ .reward-row{margin-bottom:7px;padding:6px 10px}
+ .result-primary{min-height:42px;padding:8px}
+ .result-actions{margin-top:7px}
+ .result-actions .modalbtn{min-height:36px;padding:6px 4px}
+ .result-share{padding:7px}
+ .stage-choice{padding:7px 9px}
+ .stage-card p{margin:2px 0 8px}
 }
-@media(orientation:landscape) and (min-height:380px) and (max-height:600px){
- .app{grid-template-rows:35px 47px 90px 25px minmax(0,1fr);gap:5px 8px}
- .header-actions .iconbtn{height:31px;width:31px}.brand{font-size:16px}.stats .stat b{font-size:17px}
- .combat-toolbar button{font-size:13px}.combat-toolbar .skill{font-size:12px}.combat-toolbar .skill .skill-symbol{font-size:17px}
- .controls .build-panel .towerbtn{gap:6px;padding:3px 5px}.controls .build-panel .towerbtn .glyph{height:40px;width:40px;flex-basis:40px}.weapon-preview{width:43px;height:43px}.controls .build-panel .towerbtn b{font-size:13px}.controls .build-panel .towerbtn small{font-size:12px}.controls .build-panel .towerbtn em{display:block;font-size:9px;line-height:1.1}
+
+/* ── Landscape: wide battlefield left, control rail right ── */
+@media (orientation:landscape) and (max-height:600px){
+ .app{max-width:none;display:grid;grid-template-columns:minmax(0,1fr) clamp(224px,30vw,320px);grid-template-rows:auto auto auto auto minmax(0,1fr);grid-template-areas:"board hud" "board status" "board upgrade" "board combat" "board dock";gap:3px 6px;padding:3px max(6px,env(safe-area-inset-right)) max(3px,env(safe-area-inset-bottom)) max(6px,env(safe-area-inset-left))}
+ .hud{grid-area:hud;grid-template-columns:1.18fr .8fr .84fr .84fr 28px;gap:3px;padding:0}
+ .hud-cell{padding:1px 2px;border-radius:6px;min-height:26px}
+ .hud-label{font-size:8.5px}
+ .hud-cell b,.hud-cell .heart{font-size:13px;letter-spacing:-.5px}
+ .castle-cell .castle-level{font-size:8px;margin-left:1px}
+ .menu-btn{width:28px;height:100%;min-height:26px;font-size:15px;border-radius:6px}
+ .menu-item{padding:6px 9px;font-size:12px}
+ .game-area{grid-area:board;margin:0;min-height:0;width:100%;height:100%;align-self:stretch}
+ .statusline{grid-area:status;margin:0;height:100%;min-height:0;align-self:stretch;gap:3px;flex-basis:auto;overflow:hidden}
+ .statusline .maptag{font-size:9px;padding:2px 4px;letter-spacing:-.4px}
+ .statusline .notice{font-size:9px;line-height:1.2}
+ .upgrade{grid-area:upgrade;margin:0;padding:4px 6px;gap:4px}
+ .upgrade .desc{font-size:11.5px;line-height:1.2}
+ .upgrade .desc small{font-size:9px;line-height:1.25}
+ .upgrade .mini{min-height:30px;height:30px;font-size:11px;padding:3px 6px}
+ .combat-toolbar{grid-area:combat;margin:0;padding:2px;grid-template-columns:repeat(12,minmax(0,1fr));gap:2px;border-radius:8px}
+ .combat-toolbar .wave,.combat-toolbar[data-christmas=true] .wave{grid-column:span 8}
+ .combat-toolbar[data-christmas=true] .wave{grid-column:span 7}
+ .combat-toolbar .speed{grid-column:span 4}
+ .combat-toolbar[data-christmas=true] .speed{grid-column:span 5}
+ .combat-toolbar .skill{grid-column:span 4}
+ .combat-toolbar[data-christmas=true] .skill{grid-column:span 3}
+ .combat-toolbar button{height:38px;min-height:38px;font-size:10.5px;border-radius:6px}
+ .combat-toolbar .wave{font-size:11px}
+ .combat-toolbar .speed b{font-size:14px}
+ .combat-toolbar .speed small{font-size:8.5px}
+ .combat-toolbar .skill{font-size:10px}
+ .combat-toolbar .skill .skill-symbol{font-size:14px}
+ .combat-toolbar .skill .skill-count{top:2px;right:2px;font-size:8.5px;min-width:12px;height:12px;line-height:12px}
+ .controls{grid-area:dock;height:100%;min-height:0;align-self:stretch;display:flex;padding:0}
+ .towerbar{flex:1;min-height:0;display:flex;flex-direction:column;padding:3px;border-radius:9px}
+ .towerbar-head{height:16px;min-height:16px;padding:0 2px 2px}
+ .towerbar-head #buildHeading{font-size:10px}
+ .tower-count{font-size:9px}.tower-count b{font-size:9px}
+ .towerbar .dismiss{height:15px;width:24px;font-size:12px}
+ .shop{flex:1;min-height:0;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));gap:3px}
+ .towerbtn{height:auto;min-height:0;flex-direction:row;text-align:left;justify-content:flex-start;align-items:center;gap:4px;padding:1px 4px;border-radius:6px;border-top:1px solid #90a8a880;border-left:3px solid var(--weapon-color);box-shadow:none}
+ .towerbtn .glyph{width:26px;height:26px;flex:0 0 26px}
+ .weapon-preview{width:26px;height:26px}
+ .towerbtn b{font-size:10.5px;letter-spacing:-.35px;line-height:1.08}
+ .towerbtn small{font-size:10.5px;line-height:1.1}
+ .overlay{padding:8px}
+ .modal{padding:12px}
+ .result-card .modalstats{margin:6px 0}
+ .result-card .score{font-size:37px}
+ .result-emblem{font-size:24px}
+ .stage-list{grid-template-columns:1fr 1fr}
+ .stage-card{max-width:560px}
 }
-/* One status strip and one combat strip instead of ten unrelated dashboard cards. */
-.stats{background:#102d38;border:1px solid #739e9b65;border-radius:11px;gap:0;overflow:hidden}
-.stats .stat,.stats .castle-stat{background:transparent;border:0;border-radius:0;box-shadow:none;position:relative}
-.stats .stat:not(:last-child){border-right:1px solid #79a7a740}
-.stats .castle-stat[aria-pressed=true]{background:#f4d28c20;box-shadow:inset 0 -2px #f5d590}
-.combat-toolbar{background:#102e39;border:1px solid #83a8aa59;border-radius:11px;padding:3px;gap:3px;overflow:hidden}
-.combat-toolbar .skill{border:0;border-radius:6px;background:#1a3e4a;box-shadow:none}
-.combat-toolbar .skill:not(:disabled){background:#23505b}
-.combat-toolbar .skill:disabled{background:transparent;color:#a4bfc0}
-.combat-toolbar .skill:not(:first-of-type){box-shadow:inset 1px 0 #83a8aa25}
-.combat-toolbar .wave,.combat-toolbar .speed{border-radius:7px}
-.combat-toolbar .santa-skill:not(:disabled){background:linear-gradient(#8f3d39,#633436);box-shadow:inset 0 0 0 1px #edb87a}
-@media(orientation:landscape) and (max-height:600px){
- .stats{border-radius:8px}
- .combat-toolbar,.combat-toolbar[data-christmas=true]{grid-template-columns:repeat(12,minmax(0,1fr));gap:2px;padding:2px;border-radius:8px}
- .combat-toolbar .wave,.combat-toolbar:not([data-christmas=true]) .wave{grid-column:span 8}.combat-toolbar .speed{grid-column:span 4}
- .combat-toolbar .skill{grid-column:span 4}.combat-toolbar[data-christmas=true] .skill{grid-column:span 3}
- .combat-toolbar .skill .skill-count{background:#0e2c36}
- .controls .build-panel,.controls .upgrade{border-color:#79a6a76b}.controls[data-mode=build] .build-panel,.controls[data-mode=castle] .upgrade,.controls[data-mode=upgrade] .upgrade{border-color:#d6c08ba8}
+@media (orientation:landscape) and (max-height:280px){
+ .app{grid-template-rows:auto auto auto auto minmax(0,1fr);gap:2px 5px;padding-top:2px;padding-bottom:2px}
+ .hud-label{display:none}
+ .hud-cell{min-height:22px}.hud-cell b,.hud-cell .heart{font-size:12px}
+ .menu-btn{min-height:22px;font-size:13px}
+ .combat-toolbar button{height:30px;min-height:30px;font-size:9.5px}
+ .combat-toolbar .skill .skill-symbol{font-size:12px}
+ .combat-toolbar .wave{font-size:10px}
+ .towerbtn .glyph{width:22px;height:22px;flex-basis:22px}
+ .weapon-preview{width:22px;height:22px}
+ .towerbtn b,.towerbtn small{font-size:9.5px;line-height:1.05}
+ .towerbar-head{height:14px;min-height:14px}
+ .towerbar .dismiss{height:14px}
 }
-/* The builder is a true contextual bottom drawer, not a permanent row of disabled cards. */
-.controls .idle-dock[hidden]{display:none!important}
-.controls .idle-dock{position:absolute;inset:0 0 4px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;border-top:1px solid #86aca447;color:#a9c6c4}
-.idle-title{font-size:13px;font-weight:800;color:#c7dcd4;display:flex;align-items:center;gap:9px}
-.idle-title b{font-size:12px;color:#f2d49a;font-variant-numeric:tabular-nums}
-.idle-instruction{font-size:11px;letter-spacing:-.4px;text-align:center;color:#a2c2bd;line-height:1.4;padding:0 6px}
-.controls .build-panel,.controls .upgrade{animation:drawer-rise .17s ease-out}
-@keyframes drawer-rise{from{transform:translateY(14px);opacity:0}to{transform:translateY(0);opacity:1}}
-@media(prefers-reduced-motion:reduce){.controls .build-panel,.controls .upgrade{animation:none}}
-@media(orientation:landscape) and (max-height:600px){
- .controls .idle-dock{inset:0;gap:4px}
- .idle-title{font-size:12px}.idle-title b{font-size:11px}.idle-instruction{font-size:10px}
+@media (orientation:landscape) and (min-height:380px) and (max-height:600px){
+ .hud-cell b,.hud-cell .heart{font-size:14px}
+ .combat-toolbar button{height:42px;min-height:42px;font-size:11.5px}
+ .combat-toolbar .skill .skill-symbol{font-size:16px}
+ .towerbtn .glyph{width:34px;height:34px;flex-basis:34px}.weapon-preview{width:34px;height:34px}
+ .towerbtn b{font-size:12px}.towerbtn small{font-size:12px}
 }
 </style></head><body>
 <main class="app" id="app">
-<header class="top"><div class="brand"><div class="rune"><span>✦</span></div><div>룬의 성채<small>RUNE BASTION</small></div></div><div class="header-actions"><button class="iconbtn audio-btn" id="soundToggle" aria-label="효과음 켜기 또는 끄기" aria-pressed="true" title="효과음">🔊</button><button class="iconbtn audio-btn" id="musicToggle" aria-label="배경음악 켜기 또는 끄기" aria-pressed="true" title="배경음악">♪</button><button class="iconbtn" id="help" aria-label="게임 방법">?</button></div></header>
-<section class="stats" aria-label="게임 상태"><button class="stat castle-stat" id="castleSelect" aria-label="성채 강화" aria-pressed="false"><span>성채 <span class="castle-level" id="castleLevel">Lv.1</span></span><b class="heart" id="hp">20/20</b></button><div class="stat"><span>골드</span><b class="gold" id="gold">180</b></div><div class="stat"><span>공격</span><b id="wave">0/12</b></div><div class="stat"><span>점수</span><b id="score">0</b></div></section>
+<header class="hud">
+<button class="hud-cell castle-cell" id="castleSelect" aria-label="성채 강화" aria-pressed="false"><span class="hud-label">성채<b class="castle-level" id="castleLevel">Lv.1</b></span><b class="heart" id="hp">20/20</b></button>
+<div class="hud-cell"><span class="hud-label">골드</span><b class="gold" id="gold">180</b></div>
+<div class="hud-cell"><span class="hud-label">공격</span><b id="wave">0/12</b></div>
+<div class="hud-cell"><span class="hud-label">점수</span><b id="score">0</b></div>
+<button class="menu-btn" id="menuToggle" aria-label="메뉴" aria-expanded="false">⋯</button>
+<nav class="menu-pop" id="menuPop" hidden aria-label="게임 메뉴"><button class="menu-item audio-btn" id="soundToggle" aria-pressed="true" title="효과음"><span class="menu-ico">🔊</span>효과음</button><button class="menu-item audio-btn" id="musicToggle" aria-pressed="true" title="배경음악"><span class="menu-ico">♪</span>배경음악</button><button class="menu-item" id="help"><span class="menu-ico">?</span>게임 방법</button></nav>
+</header>
+<section class="game-area"><canvas id="board" width="848" height="1312" aria-label="육각형 타일 전장. 빈 타일을 누른 뒤 건설할 타워를 선택하세요."></canvas><div class="bossbar" id="bossbar">고대 수호자<i id="bossFill"></i></div></section>
+<div class="statusline"><div class="maptag" id="region">01 · 녹빛 협곡</div><div class="notice" id="notice" role="status">빈 타일을 눌러 타워를 건설하세요</div></div>
+<section class="upgrade" id="upgrade"><div class="desc" id="towerDetail"></div><button class="mini up" id="upgradeBtn">강화</button><button class="mini" id="closeUpgrade" aria-label="선택 해제">×</button></section>
 <section class="combat-toolbar" id="combatToolbar" aria-label="전투 조작">
 <button class="wave" id="nextWave">전투 시작</button><button class="speed" id="speed" aria-label="진행 속도"><b id="speedValue">1×</b><small>배속</small></button>
 <button class="skill" id="heal"><i class="skill-symbol" aria-hidden="true">✚</i>수리<span class="skill-count">1</span></button>
@@ -200,8 +273,12 @@ html,body{height:100%;overflow:hidden}
 <button class="skill" id="freeze"><i class="skill-symbol" aria-hidden="true">❄</i>시간 정지<span class="skill-count">1</span></button>
 <button class="skill santa-skill" id="santa" hidden aria-label="크리스마스 특수 공격: 산타 폭격과 루돌프 검술"><i class="skill-symbol" aria-hidden="true">🎅</i>산타 공격<span class="skill-count">1</span></button>
 </section>
-<section class="game-area"><canvas id="board" width="848" height="1312" aria-label="육각형 타일 전장. 빈 타일을 누른 뒤 건설할 타워를 선택하세요."></canvas><div class="bossbar" id="bossbar">고대 수호자<i id="bossFill"></i></div></section><div class="statusline"><div class="maptag" id="region">01 · 녹빛 협곡</div><div class="notice" id="notice" role="status">빈 타일을 눌러 타워를 건설하세요</div></div>
-<section class="controls" id="controls" data-mode="battle"><div class="idle-dock" id="idleDock"><div class="idle-title">설치된 타워 <b id="towerCount">0기</b></div><div class="idle-instruction">빈 타일을 눌러 건설 · 성채 또는 타워를 눌러 강화</div></div><div class="upgrade" id="upgrade"><div class="desc" id="towerDetail"></div><button class="mini up" id="upgradeBtn">강화</button><button class="mini" id="closeUpgrade" aria-label="선택 해제">×</button></div><div class="build-panel" id="buildPanel" aria-label="타워 건설"><div class="build-heading"><b id="buildHeading">타워 건설</b><button class="mini dismiss" id="cancelBuild" aria-label="건설 취소">×</button></div><div class="shop"><button class="towerbtn" data-tower="arrow"><span class="glyph" style="color:#f2ce80"><canvas class="weapon-preview" id="preview-arrow" width="180" height="180" aria-hidden="true"></canvas></span><span><b>수정 궁수</b><small>45 G</small><em>빠른 단일</em></span></button><button class="towerbtn" data-tower="cannon"><span class="glyph" style="color:#ffab75"><canvas class="weapon-preview" id="preview-cannon" width="180" height="180" aria-hidden="true"></canvas></span><span><b>화염 포탑</b><small>75 G</small><em>범위 폭발</em></span></button><button class="towerbtn" data-tower="frost"><span class="glyph" style="color:#94ddf7"><canvas class="weapon-preview" id="preview-frost" width="180" height="180" aria-hidden="true"></canvas></span><span><b>서리 첨탑</b><small>65 G</small><em>감속 51%</em></span></button><button class="towerbtn" data-tower="sniper"><span class="glyph" style="color:#d7a8ff"><canvas class="weapon-preview" id="preview-sniper" width="180" height="180" aria-hidden="true"></canvas></span><span><b>룬 저격탑</b><small>100 G</small><em>장거리</em></span></button></div></div></section>
+<section class="controls" id="controls" data-mode="battle">
+<div class="towerbar" id="buildPanel" aria-label="타워 건설">
+<div class="towerbar-head"><b id="buildHeading">타워</b><span class="tower-count">설치 <b id="towerCount">0기</b></span><button class="mini dismiss" id="cancelBuild" aria-label="건설 취소">×</button></div>
+<div class="shop"><button class="towerbtn" data-tower="arrow"><span class="glyph" style="color:#f2ce80"><canvas class="weapon-preview" id="preview-arrow" width="180" height="180" aria-hidden="true"></canvas></span><span><b>수정 궁수</b><small>45 G</small><em>빠른 단일</em></span></button><button class="towerbtn" data-tower="cannon"><span class="glyph" style="color:#ffab75"><canvas class="weapon-preview" id="preview-cannon" width="180" height="180" aria-hidden="true"></canvas></span><span><b>화염 포탑</b><small>75 G</small><em>범위 폭발</em></span></button><button class="towerbtn" data-tower="frost"><span class="glyph" style="color:#94ddf7"><canvas class="weapon-preview" id="preview-frost" width="180" height="180" aria-hidden="true"></canvas></span><span><b>서리 첨탑</b><small>65 G</small><em>감속 51%</em></span></button><button class="towerbtn" data-tower="sniper"><span class="glyph" style="color:#d7a8ff"><canvas class="weapon-preview" id="preview-sniper" width="180" height="180" aria-hidden="true"></canvas></span><span><b>룬 저격탑</b><small>100 G</small><em>장거리</em></span></button></div>
+</div>
+</section>
 <div class="overlay" id="result" role="dialog" aria-modal="true" aria-labelledby="resultTitle"><div class="modal result-card" id="resultCard">
 <div class="result-stage" id="resultStage">1단계 · 녹빛 협곡</div>
 <div class="result-emblem" id="resultEmblem" aria-hidden="true">★★★</div><h1 id="resultTitle">단계 방어 성공!</h1><div class="score" id="finalScore">0</div><div class="record" id="record"></div>
@@ -216,6 +293,6 @@ html,body{height:100%;overflow:hidden}
 <button class="stage-choice" id="stage2"><span class="stage-swatch forest"></span><span><b>3단계 · 황혼 숲</b><small>어두운 숲길과 돌출 지형</small></span><span>›</span></button>
 <button class="stage-choice" id="stage3"><span class="stage-swatch lava"></span><span><b>4단계 · 불꽃 균열</b><small>용암과 검붉은 암석</small></span><span>›</span></button>
 <button class="stage-choice" id="stage4"><span class="stage-swatch desert"></span><span><b>5단계 · 태양의 유적</b><small>사막과 고대 석조 유적</small></span><span>›</span></button></div><button id="closeStagePicker" class="modalbtn secondary">돌아가기</button></div></div>
-<div class="overlay" id="helpOverlay"><div class="modal"><h1>성채를 지켜라</h1><p>5개의 전장에서 각 12웨이브를 막아 성채를 지키세요.</p><ol class="help-list"><li>길이 아닌 빈 육각 타일을 누르고 건설할 타워를 선택하세요.</li><li>건설된 타워나 성채를 누르면 강화할 수 있습니다. 성채 강화는 최대 내구도를 늘리고 내구도를 일부 회복합니다. 타워는 제거할 수 없습니다.</li><li>첫 전투만 시작하면 이후 웨이브는 3초 준비 시간 뒤 자동 진행됩니다. 적을 처치하면 골드를 얻습니다.</li><li>상단 전투 바에서 배속을 바꾸고, 위험할 때 수리·충격파·시간 정지를 한 번씩 사용하세요. 건설·강화 중에도 사용할 수 있습니다.</li><li>4·8·12웨이브에는 강력한 보스가 나타납니다. 룬 저격탑은 일반 타워보다 먼 적까지 공격합니다.</li></ol><button id="closeHelp" class="modalbtn">전투로 돌아가기</button><button id="restart" class="modalbtn secondary">현재 전장 다시 시작</button></div></div>
+<div class="overlay" id="helpOverlay"><div class="modal"><h1>성채를 지켜라</h1><p>5개의 전장에서 각 12웨이브를 막아 성채를 지키세요.</p><ol class="help-list"><li>길이 아닌 빈 육각 타일을 누르고 하단 타워 바에서 건설할 타워를 선택하세요.</li><li>건설된 타워나 성채를 누르면 강화 창이 열립니다. 성채 강화는 최대 내구도를 늘리고 내구도를 일부 회복합니다. 타워는 제거할 수 없습니다.</li><li>첫 전투만 시작하면 이후 웨이브는 3초 준비 시간 뒤 자동 진행됩니다. 적을 처치하면 골드를 얻습니다.</li><li>맵 아래 전투 바에서 배속을 바꾸고, 위험할 때 수리·충격파·시간 정지를 한 번씩 사용하세요. 건설·강화 중에도 사용할 수 있습니다.</li><li>4·8·12웨이브에는 강력한 보스가 나타납니다. 룬 저격탑은 일반 타워보다 먼 적까지 공격합니다.</li></ol><button id="closeHelp" class="modalbtn">전투로 돌아가기</button><button id="restart" class="modalbtn secondary">현재 전장 다시 시작</button></div></div>
 </main>
-<audio id="bgmAudio" src="audio/bgm.mp3" preload="none" loop></audio><script src="game.js?v=14"></script></body></html>
+<audio id="bgmAudio" src="audio/bgm.mp3" preload="none" loop></audio><script src="game.js?v=15"></script></body></html>
