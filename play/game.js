@@ -1,6 +1,6 @@
 'use strict';
 const $=id=>document.getElementById(id), canvas=$('board'), ctx=canvas.getContext('2d');
-const W=520,H=748,RX=43,RY=34,DX=64,DY=64,MAX_WAVES=12,MAX_HP=20;
+const W=520,H=790,RX=43,RY=34,DX=64,DY=64,MAX_WAVES=12,MAX_HP=20;
 const TYPES={arrow:{name:'수정 궁수',cost:45,damage:16,range:109,rate:.55,color:'#f8d481',base:'#246a68'},cannon:{name:'화염 포탑',cost:75,damage:43,range:114,rate:1.35,color:'#ff9a65',base:'#a05741'},frost:{name:'서리 첨탑',cost:65,damage:10,range:106,rate:.82,color:'#81d9fd',base:'#4c8396'}};
 const MAPS=[{name:'녹빛 협곡',land:['#7fab83','#86b68a','#92bc88','#75a282'],side:'#4d795e',path:'#c5b289',pathSide:'#95845f',water:'#2c6770',route:[[4,0],[4,1],[3,1],[2,2],[2,3],[3,3],[4,4],[4,5],[3,5],[2,6],[2,7],[3,7],[4,8],[3,8],[3,9],[3,10]]},{name:'서리 고원',land:['#a3b9bc','#b5cacc','#a1b8c3','#9eafb5'],side:'#577a8d',path:'#cbbca3',pathSide:'#8c847d',water:'#35556e',route:[[2,0],[2,1],[3,1],[4,2],[5,2],[5,3],[4,4],[3,4],[2,5],[1,5],[1,6],[2,7],[3,7],[4,8],[3,8],[3,9],[3,10]]},{name:'황혼 숲',land:['#8b9270','#a0a377','#909776','#9da47f'],side:'#5c6a52',path:'#c6ab79',pathSide:'#92774d',water:'#4a485d',route:[[3,0],[3,1],[4,2],[4,3],[3,3],[2,4],[1,4],[1,5],[2,6],[3,6],[4,7],[5,7],[5,8],[4,9],[3,9],[3,10]]}];
 const key=(c,r)=>`${c},${r}`, find=(c,r)=>tilesByKey.get(key(c,r));
