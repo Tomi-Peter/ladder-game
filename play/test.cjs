@@ -68,12 +68,14 @@ assert.equal(run('isChristmas(new Date(2026,11,23))'),false);assert.equal(run('i
  assert.ok(!html.includes('id="heal"')&&!/수리/.test(html),'heal skill button/label must be removed');
  assert.ok(!/['"]heal['"]/.test(fs.readFileSync('game.js','utf8')),'game.js must not reference a heal skill');
  const tb=html.slice(html.indexOf('id="combatToolbar"'),html.indexOf('</section>',html.indexOf('id="combatToolbar"')));
- assert.equal((tb.match(/<button/g)||[]).length,6,'combat toolbar must have exactly 6 buttons (전투 시작·배속·충격파·시간 정지·산타·루돌프)');
- for(const id of ['nextWave','speed','burst','freeze','santa','rudolph'])assert.ok(tb.includes(`id="${id}"`),`missing toolbar button ${id}`);
+ assert.equal((tb.match(/<button/g)||[]).length,7,'combat toolbar must have exactly 7 buttons (전투 시작·배속·충격파·시간 정지·산타·루돌프·얼음 드래곤)');
+ for(const id of ['nextWave','speed','burst','freeze','santa','rudolph','dragon'])assert.ok(tb.includes(`id="${id}"`),`missing toolbar button ${id}`);
  assert.ok(/id="santa"[^>]*hidden/.test(tb)&&/id="rudolph"[^>]*hidden/.test(tb));
+ assert.ok(/id="dragon"[^>]*aria-label="[^"]*얼음 드래곤/.test(tb)&&!/id="dragon"[^>]*hidden/.test(tb),'dragon must be always visible (never hidden)');
+ assert.ok(tb.includes('id="combatScroll"')||html.indexOf('id="combatScroll"')>html.indexOf('id="combatToolbar"'));
  assert.ok(/\.combat-toolbar\[data-mode=ready\][^{]*\{[^}]*display:none/.test(html)||/\[data-mode=ready\][^{]*\.skill\{display:none/.test(html),'ready state must hide speed/skill buttons');
  assert.ok(/\[data-mode=combat\][^{]*\.wave\{display:none/.test(html),'combat state must hide the wave button');
- assert.ok(html.includes('game.js?v=18'),'cache version must be v=18');
+ assert.ok(html.includes('game.js?v=19'),'cache version must be v=19');
  // HUD: compact group (성채·골드·공격) + larger score box + menu right
  assert.ok(/<div class="hud-group"[^>]*>[\s\S]*?id="castleSelect"[\s\S]*?id="gold"[\s\S]*?id="wave"[\s\S]*?<\/div>\s*<div class="hud-cell score-cell"/.test(html),'HUD must group 성채·골드·공격 and separate score box');
  assert.ok(html.indexOf('id="scoreBox"')<html.indexOf('id="menuToggle"'));
@@ -362,7 +364,7 @@ console.log('PASS: collapsed HUD menu opens/closes and holds sound, music and he
  const html=fs.readFileSync('index.html','utf8');
  const m=html.match(/\.hud-group \.hud-cell b\{font-size:([^}]+)\}/),sc=html.match(/\.score-cell b\{font-size:([^}]+)\}/);
  assert.ok(m&&sc,'HUD group and score font rules must exist');
- assert.ok(/clamp\(21px/.test(sc[1]),'score must be larger than the compact group numbers');
+ assert.ok(Number((sc[1].match(/clamp\((\d+)px/)||[])[1])>=24,'score must be larger than the compact group numbers: '+sc[1]);
  assert.ok(/<div class="hud-group"/.test(html)&&/<div class="hud-cell score-cell"/.test(html));
  console.log('PASS: HUD groups 성채·골드·공격 in a compact box and shows 점수 larger in its own highlight box');
 }
@@ -393,4 +395,146 @@ console.log('PASS: collapsed HUD menu opens/closes and holds sound, music and he
  for(let i=0;i<140;i++){run('advanceRudolph(.03);draw()');}
  assert.ok(run('enemies[0].hp<100000'),'dual-dagger waves still deal damage');
  console.log('PASS: Rudolph dual daggers (short blades, swept guard, wrapped grip) with gold/cyan arc ghosts, X cross slash flash, spark burst, ring and glowing crescent waves');
+}
+
+// --- v19: combat bar becomes a smooth horizontal scroller; ice dragon is an independent always-available skill ---
+{
+ const html=fs.readFileSync('index.html','utf8');
+ assert.ok(/\.combat-scroll\{[^}]*display:flex[^}]*flex-wrap:nowrap/.test(html),'combat scroll track must be a nowrap flex row');
+ assert.ok(/\.combat-toolbar\[data-mode=combat\] \.combat-scroll\{[^}]*overflow-x:auto/.test(html),'combat mode must enable horizontal scrolling');
+ assert.ok(/\.combat-toolbar\[data-mode=combat\] \.combat-scroll\{[^}]*-webkit-overflow-scrolling:touch/.test(html),'combat scroller needs touch momentum scrolling');
+ assert.ok(/\.combat-toolbar\[data-mode=combat\] \.combat-scroll\{[^}]*scrollbar-width:none/.test(html),'scrollbar must be hidden (Firefox)');
+ assert.ok(/\.combat-scroll::-webkit-scrollbar\{display:none/.test(html),'scrollbar must be hidden (webkit)');
+ assert.ok(/\.combat-toolbar\[data-mode=combat\] \.combat-scroll \.speed\{flex:0 0 48px;width:48px\}/.test(html),'speed keeps a comfortable fixed touch width');
+ assert.ok(/\.combat-toolbar\[data-mode=combat\] \.combat-scroll \.skill\{flex:1 0 64px;min-width:64px\}/.test(html),'skills keep a 64px touch-friendly minimum width and never shrink');
+ assert.ok(/\.combat-toolbar\[data-mode=ready\] \.combat-scroll \.wave\{flex:1 1 100%\}/.test(html),'ready state keeps the single wide 전투 시작 button');
+ assert.ok(/\.combat-toolbar\[data-fade-right=true\]::after/.test(html)&&/\.combat-toolbar\[data-fade-left=true\]::before/.test(html),'edge fade hints exist for overflow');
+ assert.ok(html.indexOf('id="combatScroll"')>html.indexOf('id="combatToolbar"')&&html.indexOf('id="combatScroll"')<html.indexOf('id="nextWave"'),'toolbar buttons live inside the #combatScroll track');
+ assert.ok(!/\.combat-toolbar\[data-mode=combat\]\{[^}]*height/.test(html)&&!/\.combat-toolbar\[data-mode=combat\] \.combat-scroll\{[^}]*height/.test(html),'combat mode must not change toolbar height (ready/combat same height)');
+ run('reset(0);christmasEnabled=true;sync()');assert.equal(run('$("combatToolbar").dataset.mode'),'ready');
+ assert.equal(run('updateToolbarFade()'),undefined);
+ run('startWave();sync()');assert.equal(run('$("combatToolbar").dataset.mode'),'combat');
+ assert.equal(run('updateToolbarFade()'),undefined);
+ // Dragon button + independent charge
+ run('reset(0);christmasEnabled=false;sync()');
+ assert.equal(run('skills.dragon'),1,'dragon charge must exist outside Christmas');
+ assert.equal(run('$("dragon").hidden'),false,'dragon button must stay visible outside Christmas');
+ assert.equal(run('$("santa").hidden'),true);assert.equal(run('$("rudolph").hidden'),true);
+ run('reset(0);christmasEnabled=true;sync()');
+ assert.equal(run('skills.dragon'),1);assert.equal(run('$("dragon").hidden'),false);
+ // Solo activation
+ run('reset(0);christmasEnabled=true;startWave();makeEnemy("tank");enemies[0].hp=50000;enemies[0].maxHP=50000;enemies[0].x=path.at(-4).x;enemies[0].y=path.at(-4).y;useSkill("dragon")');
+ assert.equal(run('skills.dragon'),0);assert.equal(run('skills.santa'),1);assert.equal(run('skills.rudolph'),1);
+ assert.equal(run('dragonEvent!==null'),true);assert.equal(run('santaEvent'),null);assert.equal(run('rudolphEvent'),null);
+ run('sync()');assert.equal(run('String($("dragon").querySelector(".skill-count").textContent)'),'0');assert.equal(run('$("dragon").disabled'),true);
+ // Drawing: crystal wings, frost aura, horns, glowing eye, flapping
+ const dd=run('drawDragon.toString()'),db=run('drawDragonBreath.toString()'),dw=run('drawDragonWing.toString()');
+ assert.ok(dd.includes('drawDragonWing')&&dd.includes('drawDragonAura')&&dw.includes('dragonWingPath'),'dragon needs crystal wings + frost aura');
+ assert.ok(dd.includes('horn')&&dd.includes('eye')&&dd.includes('flap'),'dragon needs horns, glowing eye and flapping wings');
+ assert.ok(dd.includes('crystal scales')||dd.includes('crystal'),'dragon needs angular crystal scales');
+ assert.ok(db.includes('❄')&&db.includes('poly(')&&db.includes('frostMark'),'breath must render cone + frost crystals + impact frost');
+ // Flight path sweeps across the map
+ const p0=run('dragonPosition(0)'),pm=run('dragonPosition(1.7)'),p1=run('dragonPosition(3.3)');
+ assert.ok(p0.x<0&&p1.x>410&&pm.x>180&&pm.x<250,'dragon must fly left→right across the battlefield: '+JSON.stringify([p0,pm,p1]));
+ assert.ok(pm.y>656*.4&&pm.y<656*.56,'dragon dives through the middle band: '+pm.y);
+ // Breaths: damage 120+wave*18, 51% slow (e.slow=1.6), hit flash + fx
+ let breathSeen=false,hpAfter=null;
+ for(let i=0;i<200;i++){
+  run('advanceDragon(.03);draw()');
+  if(run('dragonEvent&&dragonEvent.breaths.length>=1'))breathSeen=true;
+  if(run('enemies[0].hp<50000')){hpAfter=run('enemies[0].hp');break;}
+ }
+ assert.ok(breathSeen,'dragon must breathe while crossing');
+ assert.equal(hpAfter,50000-(120+1*18),'first ice breath deals 120+wave*18');
+ assert.ok(run('enemies[0].slow>=1.6'),'ice breath must apply the 51% slow (1.6s)');
+ assert.ok(run('enemies[0].hit>0'),'breath hit must flash the enemy');
+ assert.ok(run('fx.some(f=>f.kind==="freezeCrystal")&&fx.some(f=>f.kind==="ring"&&f.color==="#9fe8ff")&&fx.some(f=>f.kind==="santaSpark"&&f.color==="#bff0ff")'),'breath hit must spawn frost crystals, ice ring and snow particles');
+ assert.ok(run('screenShake.t>0'),'breath must trigger a subtle shake');
+ assert.ok(run('!fx.some(f=>f.kind==="holiday"||f.kind==="sword"||f.kind==="slashHit"||f.kind==="clash"||f.kind==="stepDust")'),'dragon alone must not spawn Santa/Rudolph fx');
+ // Landscape-safe projection & drawing
+ run('setLandscape(true);draw();dragonEvent.breaths.length=0;advanceDragon(1.2)');
+ assert.ok(run('dragonEvent.breaths.every(b=>[b.bx,b.by,b.tx,b.ty,b.age,b.life].every(Number.isFinite))'),'landscape breath coords must be finite');
+ assert.ok(run('(p=>[p.x,p.y,p.scale].every(Number.isFinite))(screenDragon(1.7))'));
+ run('setLandscape(false);draw()');
+ // Flight completes and clears without restoring the charge
+ run('for(let i=0;i<400&&dragonEvent;i++)advanceDragon(.03)');assert.equal(run('dragonEvent'),null);assert.equal(run('skills.dragon'),0);
+ // Independence: Santa, Rudolph and Dragon all run together
+ run('reset(0);christmasEnabled=true;startWave();makeEnemy("tank");enemies[0].hp=100000;enemies[0].maxHP=100000;enemies[0].x=path.at(-2).x;enemies[0].y=path.at(-2).y;useSkill("santa");for(let i=0;i<10;i++)advanceSanta(.03)');
+ const sTime=run('santaEvent.time');
+ run('useSkill("rudolph");useSkill("dragon")');
+ assert.equal(run('skills.santa'),0);assert.equal(run('skills.rudolph'),0);assert.equal(run('skills.dragon'),0);
+ assert.ok(run('santaEvent!==null&&rudolphEvent!==null&&dragonEvent!==null'));
+ run('advanceDragon(.15)');assert.equal(run('santaEvent.time'),sTime,'advancing dragon must not advance Santa');
+ const rTime=run('rudolphEvent.time'),dTime=run('dragonEvent.time');
+ run('advanceSanta(.1)');assert.equal(run('rudolphEvent.time'),rTime);assert.equal(run('dragonEvent.time'),dTime,'advancing Santa must not advance dragon');
+ run('advanceRudolph(.1)');assert.equal(run('dragonEvent.time'),dTime,'advancing Rudolph must not advance dragon');
+ run('for(let i=0;i<15;i++)tick(.033)');assert.ok(run('santaEvent!==null&&rudolphEvent!==null&&dragonEvent!==null'),'tick must advance all three independent events');
+ run('reset(0)');assert.equal(run('dragonEvent'),null);assert.equal(run('skills.dragon'),1);
+ console.log('PASS: combat bar horizontal scroll (nowrap flex, overflow-x auto, hidden scrollbar, touch min widths, fixed height) + ice dragon (#dragon) independent charge/event, crystal-wing flight, frost cone breaths (120+18w, 51% slow), landscape safe');
+}
+
+// --- v19: centered high-contrast status line, bottom→top gold gauge, score box label hidden ---
+{
+ const html=fs.readFileSync('index.html','utf8');
+ assert.ok(/\.statusline\{[^}]*justify-content:center/.test(html),'status line must center its content');
+ assert.ok(/\.statusline\{[^}]*text-align:center/.test(html),'status line text centered');
+ assert.ok(/\.statusline \.notice\{[^}]*text-align:center/.test(html)&&!/\.statusline \.notice\{[^}]*text-align:right/.test(html),'notice text must be centered (no longer right-aligned)');
+ const nm=html.match(/\.statusline \.notice\{[^}]*font-size:([0-9.]+)px/);assert.ok(nm&&Number(nm[1])>=13,'status notice font must be 13px+ (was 10.5px): '+(nm&&nm[1]));
+ assert.ok(/\.statusline \.notice\{[^}]*font-weight:(800|900)/.test(html)&&/\.statusline \.notice\{[^}]*color:#f/.test(html),'notice must be bold and bright');
+ const mm=html.match(/\.statusline \.maptag\{[^}]*font-size:([0-9.]+)px/);assert.ok(mm&&Number(mm[1])>=12,'map tag font enlarged too: '+(mm&&mm[1]));
+ assert.ok(/\.statusline \.challenge\{[^}]*font-size:1[01]/.test(html),'challenge tag legible');
+ assert.ok(/\.statusline\{[^}]*flex:0 0 21px/.test(html)&&/\.statusline\{[^}]*min-height:21px/.test(html)&&/\.statusline\{[^}]*overflow:hidden/.test(html),'status line stays one fixed 21px row so the map never shifts');
+ // bottom→top gold gauge
+ const tb=html.match(/\.towerbtn\{[^}]*\}/)[0],up=html.match(/\.up\{[^}]*\}/)[0];
+ for(const [name,rule] of [['tower card',tb],['upgrade button',up]]){
+  assert.ok(rule.includes('0deg'),`${name} gauge must rise vertically (0deg gradient)`);
+  assert.ok(/left bottom\/100% calc\(var\(--fill\)\*100%\)/.test(rule),`${name} gauge must be anchored to bottom with fill height (bottom→top)`);
+  assert.ok(!/left bottom\/calc\(var\(--fill\)\*100%\)/.test(rule),`${name} gauge must no longer fill left→right`);
+  assert.ok(/calc\(100% - 3px\)/.test(rule),`${name} gauge must draw a bright surface line at the top of the fill`);
+  assert.ok(/transition:[^;]*--fill/.test(rule),`${name} gauge keeps its smooth --fill transition`);
+ }
+ assert.ok(/\.towerbtn\[data-affordable=false\]/.test(html)&&/\.towerbtn\[data-affordable=true\]/.test(html),'affordable tones kept');
+ // score box: label visually hidden, aria-label kept, number bigger and centered
+ assert.ok(/<div class="hud-cell score-cell" id="scoreBox" aria-label="점수">/.test(html),'score box keeps aria-label=점수');
+ const scLabel=html.match(/\.score-cell \.hud-label\{([^}]*)\}/);assert.ok(scLabel&&scLabel[1].includes('clip')&&scLabel[1].includes('width:1px'),'점수 label must be visually hidden (sr-only)');
+ const scb=html.match(/\.score-cell b\{font-size:clamp\((\d+)px/);assert.ok(scb&&Number(scb[1])>=24,'score digits must be larger and centered: '+(scb&&scb[1]));
+ assert.ok(/\.score-cell\{[^}]*justify-content:center/.test(html),'score digits centered in the box');
+ console.log('PASS: status line centered with 13px bold bright text in a fixed 21px row; tower/upgrade gold gauges fill bottom→top with surface line; score box hides 점수 label (aria-label kept) with larger centered digits');
+}
+
+// --- v19: challenge URL (?s=&m=), 3-branch share copy, OG/Twitter preview meta ---
+{
+ const html=fs.readFileSync('index.html','utf8');
+ for(const m of ['og:type','og:title','og:description','og:url','og:image'])assert.ok(html.includes(`property="${m}"`),`missing meta ${m}`);
+ for(const m of ['twitter:card','twitter:title','twitter:description','twitter:image'])assert.ok(html.includes(`name="${m}"`),`missing meta ${m}`);
+ assert.ok(html.includes('content="https://tomi-peter.github.io/ladder-game/play/og-preview.png"'),'og:image must point to deployed og-preview.png');
+ assert.ok(html.includes('content="summary_large_image"'));
+ assert.ok(html.includes('산타·루돌프·얼음 드래곤'));
+ assert.equal(run('challengeScore'),0);assert.equal(run('challengeMap'),null);assert.equal(run('$("challengeTag").hidden'),true);
+ const pj=s=>JSON.stringify(run(`parseChallenge(${JSON.stringify(s)})`));
+ assert.equal(pj('?s=49210&m=2'),'{"score":49210,"map":2}');
+ assert.equal(pj('s=abc&m=9'),'{"score":0,"map":null}');
+ assert.equal(pj('?s=-5&m=-1'),'{"score":0,"map":null}');
+ assert.equal(pj('?s=100&m='),'{"score":100,"map":null}');
+ assert.equal(pj(''),'{"score":0,"map":null}');
+ // fresh page opened from a challenge link
+ const mk=id=>({style:{setProperty(k,v){this[k]=String(v)},removeProperty(k){delete this[k]},getPropertyValue(k){return this[k]||''}},dataset:{},textContent:'',innerHTML:'',hidden:false,disabled:false,title:'',classList:{toggle:blank,remove:blank,add:blank},querySelector(){return mk(id+'-span')},getContext(){return mockContext},addEventListener:blank,setAttribute:blank});
+ const fnodes=new Map(),fn=id=>{if(!fnodes.has(id))fnodes.set(id,mk(id));return fnodes.get(id)};
+ const freshButtons=['arrow','cannon','frost','sniper'].map(t=>({...mk(t),dataset:{tower:t}}));
+ const sb={document:{getElementById:fn,querySelectorAll:()=>freshButtons,addEventListener:blank},localStorage:localStorageMock,requestAnimationFrame:blank,console,Math,location:{href:'https://tomi-peter.github.io/ladder-game/play/?s=49210&m=2',origin:'https://tomi-peter.github.io',pathname:'/ladder-game/play/',search:'?s=49210&m=2'},navigator:{}};
+ vm.createContext(sb);vm.runInContext(fs.readFileSync('game.js','utf8'),sb);
+ const rr=s=>vm.runInContext(s,sb);
+ assert.equal(rr('challengeScore'),49210);assert.equal(rr('challengeMap'),2);assert.equal(rr('mapIndex'),2,'?m=2 must start on map index 2');
+ assert.equal(rr('$("challengeTag").hidden'),false);assert.ok(String(rr('$("challengeTag").textContent')).includes('49,210'),'🎯 도전 목표 shown in status line');
+ rr('score=60000;wave=5;completed=12');
+ let txt=rr('buildShareText()');
+ assert.ok(txt.includes('네 기록 49,210점 깨버렸다')&&txt.includes('60,000')&&txt.includes('https://tomi-peter.github.io/ladder-game/play/?s=60000&m=2'),'breakthrough copy: '+txt);
+ rr('score=41000;completed=7');txt=rr('buildShareText()');
+ assert.ok(txt.includes('49,210점 깨려다 41,000점에서 막혔다')&&txt.includes('다음엔 꼭 넘을게')&&txt.includes('?s=41000&m=2'),'failed-challenge copy: '+txt);
+ rr('score=49210');txt=rr('buildShareText()');assert.ok(txt.includes('깨려다'),'equal score counts as not beaten');
+ rr('challengeScore=0;score=12345;completed=9;endless=false');txt=rr('buildShareText()');
+ assert.ok(txt.includes('룬의 성채에서 12,345점 찍었다')&&txt.includes('9/12 웨이브 방어')&&txt.includes('?s=12345&m=2'),'general copy: '+txt);
+ rr('challengeScore=49210;score=50000;endless=true;completed=13');txt=rr('buildShareText()');assert.ok(txt.includes('네 기록 49,210점 깨버렸다'));
+ rr('showResult("win");sync()');assert.ok(String(rr('$("resultStage").textContent')).includes('🎯 도전 목표 49,210점'),'result screen shows challenge goal');
+ console.log('PASS: ?s=&m= challenge parsing (map start, 🎯 도전 목표 tag, invalid fallback), 3-branch share copy (breakthrough/failed/equal/general) with ?s=&m= URL, result screen goal, OG/Twitter preview meta');
 }

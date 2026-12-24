@@ -2,6 +2,17 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover"><meta name="theme-color" content="#102e38"><title>룬의 성채 | Rune Bastion</title>
+<meta name="description" content="타워를 세우고 산타·루돌프·얼음 드래곤과 함께 12번의 공격을 막아내세요!">
+<meta property="og:type" content="website">
+<meta property="og:title" content="룬의 성채">
+<meta property="og:description" content="타워를 세우고 산타·루돌프·얼음 드래곤과 함께 12번의 공격을 막아내세요! 내 점수 기록에 도전해 보세요.">
+<meta property="og:url" content="https://tomi-peter.github.io/ladder-game/play/">
+<meta property="og:image" content="https://tomi-peter.github.io/ladder-game/play/og-preview.png">
+<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="룬의 성채">
+<meta name="twitter:description" content="타워를 세우고 산타·루돌프·얼음 드래곤과 함께 12번의 공격을 막아내세요! 내 점수 기록에 도전해 보세요.">
+<meta name="twitter:image" content="https://tomi-peter.github.io/ladder-game/play/og-preview.png">
 <style>
 *{box-sizing:border-box}
 @property --fill{syntax:'<number>';inherits:true;initial-value:0}
@@ -30,9 +41,9 @@ button:focus-visible{outline:3px solid #ffcf71;outline-offset:2px}
 .hud-cell .gold{color:#ffdc6f}
 .castle-cell{cursor:pointer;font:inherit;touch-action:manipulation}
 .castle-cell[aria-pressed=true]{background:#ffdf9114;box-shadow:inset 0 -2px 0 #ffe2a0,inset 0 0 0 1px #ffe2a080}
-.score-cell{background:linear-gradient(#1b4652,#12303c);border:1.5px solid #f1cf82b8;border-radius:9px;box-shadow:inset 0 0 0 1px #f1cf8230,0 2px 0 #08222d;padding:0 2px}
-.score-cell .hud-label{color:#ffdf9b;font-size:clamp(8px,2.3vw,9px);letter-spacing:.2px}
-.score-cell b{font-size:clamp(21px,6.2vw,24px);font-weight:950;color:#ffe083;letter-spacing:-1px;line-height:1;text-shadow:0 1px 0 #6b4a22}
+.score-cell{position:relative;background:linear-gradient(#1b4652,#12303c);border:1.5px solid #f1cf82b8;border-radius:9px;box-shadow:inset 0 0 0 1px #f1cf8230,0 2px 0 #08222d;padding:0 2px;justify-content:center}
+.score-cell .hud-label{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap;border:0}
+.score-cell b{font-size:clamp(24px,7.4vw,30px);font-weight:950;color:#ffe083;letter-spacing:-1.1px;line-height:1;text-shadow:0 1px 0 #6b4a22}
 .menu-btn{width:34px;border-radius:9px;background:#214b56;border:1px solid #79a6a477;color:#e2f7ef;font-size:18px;font-weight:900;display:grid;place-items:center;line-height:1}
 .menu-pop{position:absolute;right:0;top:calc(100% + 1px);z-index:60;display:flex;flex-direction:column;gap:4px;background:#103541;border:1.5px solid #f4d285;border-radius:11px;padding:5px;box-shadow:0 12px 30px #02151ecc;min-width:156px}
 .menu-pop[hidden]{display:none}
@@ -45,9 +56,11 @@ button:focus-visible{outline:3px solid #ffcf71;outline-offset:2px}
 .game-area canvas{position:absolute;inset:0;display:block;width:100%;height:100%;min-height:0;object-fit:contain;touch-action:none}
 .bossbar{position:absolute;top:4px;left:22%;right:22%;background:#112c38ed;border:1px solid #7fbbaf66;padding:5px 9px;border-radius:10px;text-align:center;font-weight:800;font-size:11px;display:none;pointer-events:none;z-index:3}
 .bossbar i{display:block;margin-top:4px;height:6px;background:#ffb38c;border-radius:5px}
-.statusline{display:flex;align-items:center;gap:6px;flex:0 0 21px;min-width:0;min-height:21px;margin:1px 1px 1px}
-.statusline .maptag{flex:0 0 auto;font-size:9.5px;font-weight:800;letter-spacing:-.2px;padding:3px 5px;border-radius:5px;line-height:1.1;background:#122b35c9;border:1px solid #9dbab85c;color:#f2f9ec;white-space:nowrap}
-.statusline .notice{flex:1;min-width:0;font-size:10.5px;font-weight:700;text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#dfeee4}
+.statusline{display:flex;align-items:center;justify-content:center;gap:6px;flex:0 0 21px;min-width:0;min-height:21px;margin:1px 1px 1px;text-align:center;overflow:hidden}
+.statusline .maptag{flex:0 0 auto;font-size:12px;font-weight:850;letter-spacing:-.25px;padding:2px 6px;border-radius:6px;line-height:1.1;background:#122b35e8;border:1px solid #a9cac88a;color:#ffffff;white-space:nowrap;text-shadow:0 1px 1px #04141a}
+.statusline .challenge{flex:0 1 auto;min-width:0;font-size:11.5px;font-weight:850;letter-spacing:-.25px;padding:2px 7px;border-radius:6px;line-height:1.1;background:#463410ee;border:1px solid #f6d488d1;color:#ffe9a6;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.statusline .challenge[hidden]{display:none}
+.statusline .notice{flex:0 1 auto;min-width:0;font-size:13px;font-weight:800;letter-spacing:-.15px;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#f5fbf1;text-shadow:0 1px 1px #04141a}
 
 /* ── Contextual upgrade strip (only while a tower/castle is selected) ── */
 .upgrade{position:absolute;inset:0;z-index:5;display:none;align-items:center;gap:6px;padding:7px;border:1px solid #e1c0808c;border-radius:10px;background:#173941;box-shadow:0 8px 22px #04141fc4}
@@ -58,7 +71,7 @@ button:focus-visible{outline:3px solid #ffcf71;outline-offset:2px}
 .upgrade .sell{background:#5b4a33;color:#ffe09b;border:1px solid #dbbd7c85;padding:4px;width:74px;flex:0 0 74px;height:38px;min-height:38px;display:flex;align-items:center;justify-content:center;text-align:center;white-space:pre-line;line-height:1.12;font-size:11px;letter-spacing:-.2px;overflow:hidden}
 .upgrade .sell.confirm{background:#7d3630;color:#fff1d0;border-color:#ffb279;box-shadow:0 0 0 1px #ffb27999,inset 0 0 14px #ff9c6a66;font-size:10px}
 .upgrade .mini:disabled{opacity:.45}
-.up{--fill:1;--up-top:#e8c179;--up-bottom:#d6aa5c;position:relative;overflow:hidden;background:linear-gradient(90deg,#fff6d4 0,#fff6d4 100%) left bottom/calc(var(--fill)*100%) 3px no-repeat,linear-gradient(90deg,#fff0bc 0,#fff0bc 100%) left bottom/calc(var(--fill)*100%) 100% no-repeat,linear-gradient(var(--up-top),var(--up-bottom));color:#27312e;transition:--fill .3s cubic-bezier(.22,.8,.3,1),box-shadow .2s ease,filter .2s ease}
+.up{--fill:1;--up-top:#e8c179;--up-bottom:#d6aa5c;position:relative;overflow:hidden;background:linear-gradient(0deg,#fff6d400 0,#fff6d400 calc(100% - 3px),#fff6d4 calc(100% - 3px),#fff6d4 100%) left bottom/100% calc(var(--fill)*100%) no-repeat,linear-gradient(0deg,#fff0bc 0,#fff0bc 100%) left bottom/100% calc(var(--fill)*100%) no-repeat,linear-gradient(var(--up-top),var(--up-bottom));color:#27312e;transition:--fill .3s cubic-bezier(.22,.8,.3,1),box-shadow .2s ease,filter .2s ease}
 .up[data-affordable=false]{--up-top:#244752;--up-bottom:#173541;color:#dcebe4;box-shadow:inset 0 0 0 1px #86a9a266,inset 0 0 0 2px #0b232d}
 .up[data-affordable=true]{box-shadow:0 0 0 1px #fff0bd,0 2px 0 #8a5d2c;filter:brightness(1.04)}
 .upgrade .mini.up:disabled{opacity:1}
@@ -68,12 +81,21 @@ button:focus-visible{outline:3px solid #ffcf71;outline-offset:2px}
 .controls[data-mode=deco] .upgrade{border-color:#b7e2a8a5;background:#1d3e3c}
 
 /* ── Combat / skill bar (always outside the map) ── */
-.combat-toolbar{display:grid;grid-template-columns:minmax(0,.78fr) repeat(2,minmax(0,1fr));gap:4px;flex:0 0 auto;margin:0 0 4px;padding:3px;background:#102e39;border:1px solid #83a8aa59;border-radius:10px;overflow:hidden}
-.combat-toolbar[data-christmas=true]{grid-template-columns:minmax(0,.68fr) repeat(4,minmax(0,1fr))}
-.combat-toolbar[data-mode=ready]{grid-template-columns:minmax(0,1fr)}
+.combat-toolbar{position:relative;flex:0 0 auto;margin:0 0 4px;padding:3px;background:#102e39;border:1px solid #83a8aa59;border-radius:10px;overflow:hidden}
+.combat-scroll{display:flex;flex-wrap:nowrap;align-items:stretch;gap:4px;min-width:0;overflow-x:hidden;overflow-y:hidden}
+.combat-toolbar[data-mode=combat] .combat-scroll{overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;-ms-overflow-style:none}
+.combat-scroll::-webkit-scrollbar{display:none;width:0;height:0}
+.combat-toolbar::before,.combat-toolbar::after{content:'';position:absolute;top:1px;bottom:1px;width:16px;pointer-events:none;opacity:0;transition:opacity .18s ease;z-index:2}
+.combat-toolbar::before{left:1px;border-radius:9px 0 0 9px;background:linear-gradient(90deg,#102e39 18%,#102e3900)}
+.combat-toolbar::after{right:1px;border-radius:0 9px 9px 0;background:linear-gradient(270deg,#102e39 18%,#102e3900)}
+.combat-toolbar[data-fade-left=true]::before,.combat-toolbar[data-fade-right=true]::after{opacity:1}
+.combat-toolbar[data-mode=ready]::before,.combat-toolbar[data-mode=ready]::after{display:none}
 .combat-toolbar[data-mode=ready] .speed,.combat-toolbar[data-mode=ready] .skill{display:none!important}
 .combat-toolbar[data-mode=combat] .wave{display:none!important}
 .combat-toolbar[data-mode=ready] .wave{font-size:clamp(15px,4.4vw,18px);letter-spacing:.2px;font-weight:900}
+.combat-toolbar[data-mode=ready] .combat-scroll .wave{flex:1 1 100%}
+.combat-toolbar[data-mode=combat] .combat-scroll .speed{flex:0 0 48px;width:48px}
+.combat-toolbar[data-mode=combat] .combat-scroll .skill{flex:1 0 64px;min-width:64px}
 .combat-toolbar [hidden]{display:none!important}
 .combat-toolbar button{height:44px;min-height:44px;min-width:0;padding:2px 1px;border:1px solid #769eaa77;border-radius:7px;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:0;line-height:1.08;white-space:nowrap;font-size:10.5px;letter-spacing:-.35px;font-weight:800}
 .combat-toolbar .wave{background:linear-gradient(#ffe197,#e6b45b);color:#26383b;border-color:#fbe2a899;box-shadow:0 2px 0 #936735;font-size:clamp(10px,2.95vw,11.5px);letter-spacing:-.4px;white-space:nowrap;text-align:center}
@@ -86,12 +108,13 @@ button:focus-visible{outline:3px solid #ffcf71;outline-offset:2px}
 .combat-toolbar .skill .skill-label .short{display:none}
 .combat-toolbar .skill .skill-symbol{font-size:16px;line-height:1.05;font-weight:850;font-style:normal;color:var(--skill-color,#ffdfa0)}
 .combat-toolbar .skill .skill-count{position:absolute;right:3px;top:2px;min-width:14px;height:14px;border-radius:7px;background:#102d39;color:#ffdfa0;text-align:center;font-size:9.5px;line-height:14px}
-.combat-toolbar #burst{--skill-color:#ffda7e}.combat-toolbar #freeze{--skill-color:#92dffd}.combat-toolbar .santa-skill{--skill-color:#ffd9a0}.combat-toolbar .rudolph-skill{--skill-color:#ffe0a0}
+.combat-toolbar #burst{--skill-color:#ffda7e}.combat-toolbar #freeze{--skill-color:#92dffd}.combat-toolbar .santa-skill{--skill-color:#ffd9a0}.combat-toolbar .rudolph-skill{--skill-color:#ffe0a0}.combat-toolbar .dragon-skill{--skill-color:#9eeaff}
 .combat-toolbar .skill:disabled{opacity:1;background:#142f3c;border-color:#5f838b66;color:#b4c9ca}
 .combat-toolbar .skill:disabled .skill-symbol{color:#94a9a9}
 .combat-toolbar .skill:disabled .skill-count{color:#afc1bd}
 .combat-toolbar .santa-skill:not(:disabled){background:linear-gradient(#8f3d39,#633436);border-color:#edb87a;color:#fff5d5;box-shadow:inset 0 0 0 1px #edb87a}
 .combat-toolbar .rudolph-skill:not(:disabled){background:linear-gradient(#2f6a5a,#1e4a44);border-color:#9ee6c3;color:#fff7e0;box-shadow:inset 0 0 0 1px #9ee6c366}
+.combat-toolbar .dragon-skill:not(:disabled){background:linear-gradient(#1f7396,#124a68);border-color:#9eeaff;color:#f0fdff;box-shadow:inset 0 0 0 1px #9eeaff66}
 .combat-toolbar button:not(:disabled):active{transform:translateY(1px);filter:brightness(1.12)}
 
 /* ── Permanent bottom tower bar ─────────────────── */
@@ -105,7 +128,7 @@ button:focus-visible{outline:3px solid #ffcf71;outline-offset:2px}
 .controls[data-mode=build] .towerbar{border-color:#f4d285;box-shadow:0 0 0 1px #f4d28533}
 .controls[data-mode=build] .towerbar-head #buildHeading{color:#fff0bd}
 .shop{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
-.towerbtn{--fill:0;--shop-top:#284f5a;--shop-bottom:#1b3c47;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;min-width:0;height:68px;padding:2px 1px;border:1px solid #90a8a880;border-top:3px solid var(--weapon-color);border-radius:8px;background:linear-gradient(90deg,var(--weapon-bar,#fff0c0) 0,var(--weapon-bar,#fff0c0) 100%) left bottom/calc(var(--fill)*100%) 3px no-repeat,linear-gradient(90deg,var(--weapon-fill,#ffffff40) 0,var(--weapon-fill,#ffffff40) 100%) left bottom/calc(var(--fill)*100%) 100% no-repeat,linear-gradient(var(--shop-top),var(--shop-bottom));box-shadow:0 2px 0 #0a2835;text-align:center;position:relative;color:#fff;overflow:hidden;transition:--fill .3s cubic-bezier(.22,.8,.3,1),box-shadow .2s ease,border-color .2s ease}
+.towerbtn{--fill:0;--shop-top:#284f5a;--shop-bottom:#1b3c47;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;min-width:0;height:68px;padding:2px 1px;border:1px solid #90a8a880;border-top:3px solid var(--weapon-color);border-radius:8px;background:linear-gradient(0deg,transparent 0,transparent calc(100% - 3px),var(--weapon-bar,#fff0c0) calc(100% - 3px),var(--weapon-bar,#fff0c0) 100%) left bottom/100% calc(var(--fill)*100%) no-repeat,linear-gradient(0deg,var(--weapon-fill,#ffffff40) 0,var(--weapon-fill,#ffffff40) 100%) left bottom/100% calc(var(--fill)*100%) no-repeat,linear-gradient(var(--shop-top),var(--shop-bottom));box-shadow:0 2px 0 #0a2835;text-align:center;position:relative;color:#fff;overflow:hidden;transition:--fill .3s cubic-bezier(.22,.8,.3,1),box-shadow .2s ease,border-color .2s ease}
 .towerbtn[data-tower=arrow]{--weapon-color:#f3ce73;--weapon-fill:#f3ce7354;--weapon-bar:#ffedb4}.towerbtn[data-tower=cannon]{--weapon-color:#ffa56a;--weapon-fill:#ffa56a54;--weapon-bar:#ffd6b4}.towerbtn[data-tower=frost]{--weapon-color:#83d8fb;--weapon-fill:#83d8fb54;--weapon-bar:#c6f0ff}.towerbtn[data-tower=sniper]{--weapon-color:#c99cff;--weapon-fill:#c99cff54;--weapon-bar:#ead4ff}
 .towerbtn .glyph{flex:0 0 21px;width:32px;height:21px;display:grid;place-items:center;overflow:visible;background:transparent}
 .weapon-preview{display:block;width:21px;height:21px;object-fit:contain;pointer-events:none}
@@ -171,9 +194,11 @@ button:focus-visible{outline:3px solid #ffcf71;outline-offset:2px}
  .hud{grid-template-columns:minmax(0,1.72fr) minmax(0,1.28fr) 32px;gap:3px}
  .hud-group{grid-template-columns:1.1fr .8fr .84fr}
  .hud-group .hud-cell b{font-size:clamp(11px,3.5vw,13px)}.hud-group .hud-label{font-size:8px}
- .score-cell b{font-size:clamp(20px,6.4vw,24px)}
+ .score-cell b{font-size:clamp(23px,7.4vw,28px)}
  .menu-btn{width:32px;font-size:16px}
- .combat-toolbar{gap:3px}
+ .combat-scroll{gap:3px}
+ .combat-toolbar[data-mode=combat] .combat-scroll .speed{flex-basis:44px;width:44px}
+ .combat-toolbar[data-mode=combat] .combat-scroll .skill{flex-basis:60px;min-width:60px}
  .combat-toolbar button{font-size:10px}
  .combat-toolbar .skill{font-size:10px}
  .combat-toolbar[data-christmas=true] .skill{font-size:10px;letter-spacing:-.4px}
@@ -184,6 +209,8 @@ button:focus-visible{outline:3px solid #ffcf71;outline-offset:2px}
  .result-actions .modalbtn{font-size:12px}
 }
 @media (max-width:340px){
+ .combat-toolbar[data-mode=combat] .combat-scroll .speed{flex-basis:42px;width:42px}
+ .combat-toolbar[data-mode=combat] .combat-scroll .skill{flex-basis:56px;min-width:56px}
  .combat-toolbar .skill .skill-label .long{display:none}
  .combat-toolbar .skill .skill-label .short{display:inline}
 }
@@ -223,27 +250,26 @@ button:focus-visible{outline:3px solid #ffcf71;outline-offset:2px}
  .hud-group .hud-label,.score-cell .hud-label{font-size:7.5px}
  .hud-group .hud-cell b{font-size:11.5px;letter-spacing:-.4px}
  .hud-group .castle-cell .castle-level{font-size:7px;margin-left:1px}
- .score-cell{min-height:26px;border-radius:6px}.score-cell b{font-size:18px;letter-spacing:-.6px}
+ .score-cell{min-height:26px;border-radius:6px}.score-cell b{font-size:20px;letter-spacing:-.7px}
  .menu-btn{width:28px;height:100%;min-height:26px;font-size:15px;border-radius:6px}
  .menu-item{padding:6px 9px;font-size:12px}
  .game-area{grid-area:board;margin:0;min-height:0;width:100%;height:100%;align-self:stretch}
  .statusline{grid-area:status;margin:0;height:100%;min-height:0;align-self:stretch;gap:3px;flex-basis:auto;overflow:hidden}
- .statusline .maptag{font-size:9px;padding:2px 4px;letter-spacing:-.4px}
- .statusline .notice{font-size:9px;line-height:1.2}
+ .statusline .maptag{font-size:10.5px;padding:1px 5px;letter-spacing:-.35px}
+ .statusline .challenge{font-size:10px;padding:1px 5px}
+ .statusline .notice{font-size:11px;line-height:1.15;letter-spacing:-.25px}
  .upgrade{margin:0;padding:4px 6px;gap:4px}
  .upgrade .desc{font-size:11.5px;line-height:1.2}
  .upgrade .desc small{font-size:9px;line-height:1.25}
  .upgrade .mini{min-height:30px;height:30px;font-size:10.5px;padding:3px 5px}
  .upgrade .desc{flex:1 1 0;min-width:0}
- .combat-toolbar{grid-area:combat;margin:0;padding:2px;grid-template-columns:repeat(12,minmax(0,1fr));gap:2px;border-radius:8px}
- .combat-toolbar .wave{grid-column:1 / -1}
- .combat-toolbar[data-mode=combat]{grid-template-columns:repeat(10,minmax(0,1fr))}
+ .combat-toolbar{grid-area:combat;margin:0;padding:2px;border-radius:8px}
+ .combat-toolbar .combat-scroll{gap:2px}
  .combat-toolbar[data-mode=combat] .wave{display:none!important}
- .combat-toolbar[data-mode=combat] .speed{grid-column:span 2}
- .combat-toolbar[data-mode=combat] .skill{grid-column:span 4}
- .combat-toolbar[data-mode=combat][data-christmas=true] .skill{grid-column:span 2}
+ .combat-toolbar[data-mode=combat] .combat-scroll .speed{flex:0 0 42px;width:42px}
+ .combat-toolbar[data-mode=combat] .combat-scroll .skill{flex:1 0 58px;min-width:58px}
  .combat-toolbar[data-mode=ready] .speed,.combat-toolbar[data-mode=ready] .skill{display:none!important}
- .combat-toolbar[data-mode=ready] .wave{grid-column:1 / -1}
+ .combat-toolbar[data-mode=ready] .combat-scroll .wave{flex:1 1 100%}
  .combat-toolbar button{height:38px;min-height:38px;font-size:10.5px;border-radius:6px}
  .combat-toolbar .wave{font-size:11px}
  .combat-toolbar .speed b{font-size:14px}
@@ -275,7 +301,7 @@ button:focus-visible{outline:3px solid #ffcf71;outline-offset:2px}
  .app{grid-template-rows:auto auto auto minmax(0,1fr);gap:2px 5px;padding-top:2px;padding-bottom:2px}
  .hud-label{display:none}
  .hud-group,.score-cell{min-height:22px}.hud-group .hud-cell{min-height:20px}
- .hud-group .hud-cell b{font-size:10.5px}.score-cell b{font-size:16px}
+ .hud-group .hud-cell b{font-size:10.5px}.score-cell b{font-size:17px}
  .menu-btn{min-height:22px;font-size:13px}
  .combat-toolbar button{height:30px;min-height:30px;font-size:9.5px}
  .combat-toolbar .skill .skill-symbol{font-size:12px}
@@ -287,7 +313,7 @@ button:focus-visible{outline:3px solid #ffcf71;outline-offset:2px}
  .towerbar-head{height:14px;min-height:14px}
 }
 @media (orientation:landscape) and (min-height:380px) and (max-height:600px){
- .hud-group .hud-cell b{font-size:12.5px}.score-cell b{font-size:20px}
+ .hud-group .hud-cell b{font-size:12.5px}.score-cell b{font-size:22px}
  .combat-toolbar button{height:42px;min-height:42px;font-size:11.5px}
  .combat-toolbar .skill .skill-symbol{font-size:16px}
  .towerbtn .glyph{width:30px;height:30px;flex-basis:30px}.weapon-preview{width:30px;height:30px}
@@ -301,18 +327,21 @@ button:focus-visible{outline:3px solid #ffcf71;outline-offset:2px}
 <div class="hud-cell gold-cell"><span class="hud-label">골드</span><b class="gold" id="gold">180</b></div>
 <div class="hud-cell wave-cell"><span class="hud-label">공격</span><b id="wave">0/12</b></div>
 </div>
-<div class="hud-cell score-cell" id="scoreBox"><span class="hud-label">점수</span><b id="score">0</b></div>
+<div class="hud-cell score-cell" id="scoreBox" aria-label="점수"><span class="hud-label" aria-hidden="true">점수</span><b id="score">0</b></div>
 <button class="menu-btn" id="menuToggle" aria-label="메뉴" aria-expanded="false">⋯</button>
 <nav class="menu-pop" id="menuPop" hidden aria-label="게임 메뉴"><button class="menu-item audio-btn" id="soundToggle" aria-pressed="true" title="효과음"><span class="menu-ico">🔊</span>효과음</button><button class="menu-item audio-btn" id="musicToggle" aria-pressed="true" title="배경음악"><span class="menu-ico">♪</span>배경음악</button><button class="menu-item" id="help"><span class="menu-ico">?</span>게임 방법</button></nav>
 </header>
 <section class="game-area"><canvas id="board" width="848" height="1312" aria-label="육각형 타일 전장. 빈 타일을 누른 뒤 건설할 타워를 선택하세요."></canvas><div class="bossbar" id="bossbar">고대 수호자<i id="bossFill"></i></div></section>
-<div class="statusline"><div class="maptag" id="region">01 · 녹빛 협곡</div><div class="notice" id="notice" role="status">빈 타일을 눌러 타워를 건설하세요</div></div>
+<div class="statusline"><div class="maptag" id="region">01 · 녹빛 협곡</div><div class="challenge" id="challengeTag" hidden></div><div class="notice" id="notice" role="status">빈 타일을 눌러 타워를 건설하세요</div></div>
 <section class="combat-toolbar" id="combatToolbar" data-mode="ready" aria-label="전투 조작">
+<div class="combat-scroll" id="combatScroll">
 <button class="wave" id="nextWave">전투 시작</button><button class="speed" id="speed" aria-label="진행 속도"><b id="speedValue">1×</b><small>배속</small></button>
 <button class="skill" id="burst" aria-label="충격파"><i class="skill-symbol" aria-hidden="true">✦</i><em class="skill-label">충격파</em><span class="skill-count">1</span></button>
 <button class="skill" id="freeze" aria-label="시간 정지"><i class="skill-symbol" aria-hidden="true">❄</i><em class="skill-label"><span class="long">시간 정지</span><span class="short">정지</span></em><span class="skill-count">1</span></button>
 <button class="skill santa-skill" id="santa" hidden aria-label="산타 공격: 썰매와 선물·별똥별 폭격"><i class="skill-symbol" aria-hidden="true">🎅</i><em class="skill-label">산타</em><span class="skill-count">1</span></button>
 <button class="skill rudolph-skill" id="rudolph" hidden aria-label="루돌프 출격: 두 발로 달려가 쌍검과 검기 난무"><i class="skill-symbol" aria-hidden="true">🦌</i><em class="skill-label">루돌프</em><span class="skill-count">1</span></button>
+<button class="skill dragon-skill" id="dragon" aria-label="얼음 드래곤 소환: 비행하며 얼음 브레스 광역 냉기 공격"><i class="skill-symbol" aria-hidden="true">❄️</i><em class="skill-label"><span class="long">얼음 드래곤</span><span class="short">드래곤</span></em><span class="skill-count">1</span></button>
+</div>
 </section>
 <section class="controls" id="controls" data-mode="battle">
 <div class="towerbar" id="buildPanel" aria-label="타워 건설">
@@ -335,6 +364,6 @@ button:focus-visible{outline:3px solid #ffcf71;outline-offset:2px}
 <button class="stage-choice" id="stage2"><span class="stage-swatch forest"></span><span><b>3단계 · 황혼 숲</b><small>어두운 숲길과 돌출 지형</small></span><span>›</span></button>
 <button class="stage-choice" id="stage3"><span class="stage-swatch lava"></span><span><b>4단계 · 불꽃 균열</b><small>용암과 검붉은 암석</small></span><span>›</span></button>
 <button class="stage-choice" id="stage4"><span class="stage-swatch desert"></span><span><b>5단계 · 태양의 유적</b><small>사막과 고대 석조 유적</small></span><span>›</span></button></div><button id="closeStagePicker" class="modalbtn secondary">돌아가기</button></div></div>
-<div class="overlay" id="helpOverlay"><div class="modal"><h1>성채를 지켜라</h1><p>5개의 전장에서 각 12웨이브를 막아 성채를 지키세요.</p><ol class="help-list"><li>길이 아닌 빈 육각 타일을 누르고 하단 타워 바에서 건설할 타워를 선택하세요. 바위(35G)와 숲(25G) 타일은 누르면 열리는 하단 창에서 골드를 내고 제거하면 바로 건설할 수 있습니다.</li><li>건설된 타워나 성채를 누르면 강화 창이 열립니다. 성채 강화는 최대 내구도를 늘리고 내구도를 일부 회복합니다. 타워는 제거할 수 없습니다.</li><li>첫 전투만 시작하면 이후 웨이브는 3초 준비 시간 뒤 자동 진행됩니다. 적을 처치하면 골드를 얻습니다.</li><li>맵 아래 전투 바에서 배속을 바꾸고, 위험할 때 충격파·시간 정지를 한 번씩 사용하세요. 건설·강화 중에도 사용할 수 있습니다. 성채를 강화하면 내구도도 회복됩니다. 크리스마스 기간에는 산타 폭격과 루돌프 쌍검기를 각각 한 번씩 쓸 수 있습니다.</li><li>4·8·12웨이브에는 강력한 보스가 나타납니다. 룬 저격탑은 일반 타워보다 먼 적까지 공격합니다.</li></ol><button id="closeHelp" class="modalbtn">전투로 돌아가기</button><button id="restart" class="modalbtn secondary">현재 전장 다시 시작</button></div></div>
+<div class="overlay" id="helpOverlay"><div class="modal"><h1>성채를 지켜라</h1><p>5개의 전장에서 각 12웨이브를 막아 성채를 지키세요.</p><ol class="help-list"><li>길이 아닌 빈 육각 타일을 누르고 하단 타워 바에서 건설할 타워를 선택하세요. 바위(35G)와 숲(25G) 타일은 누르면 열리는 하단 창에서 골드를 내고 제거하면 바로 건설할 수 있습니다.</li><li>건설된 타워나 성채를 누르면 강화 창이 열립니다. 성채 강화는 최대 내구도를 늘리고 내구도를 일부 회복합니다. 타워는 제거할 수 없습니다.</li><li>첫 전투만 시작하면 이후 웨이브는 3초 준비 시간 뒤 자동 진행됩니다. 적을 처치하면 골드를 얻습니다.</li><li>맵 아래 전투 바에서 배속을 바꾸고, 위험할 때 충격파·시간 정지·얼음 드래곤을 한 번씩 사용하세요. 얼음 드래곤은 계절과 관계없이 언제나 출격하며, 지나가며 얼음 브레스로 적을 광역 냉기 공격하고 51% 둔화시킵니다. 건설·강화 중에도 사용할 수 있습니다. 성채를 강화하면 내구도도 회복됩니다. 크리스마스 기간에는 산타 폭격과 루돌프 쌍검기를 추가로 각각 한 번씩 쓸 수 있습니다.</li><li>4·8·12웨이브에는 강력한 보스가 나타납니다. 룬 저격탑은 일반 타워보다 먼 적까지 공격합니다.</li></ol><button id="closeHelp" class="modalbtn">전투로 돌아가기</button><button id="restart" class="modalbtn secondary">현재 전장 다시 시작</button></div></div>
 </main>
-<audio id="bgmAudio" src="audio/bgm.mp3" preload="none" loop></audio><script src="game.js?v=18"></script></body></html>
+<audio id="bgmAudio" src="audio/bgm.mp3" preload="none" loop></audio><script src="game.js?v=19"></script></body></html>

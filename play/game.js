@@ -35,7 +35,12 @@ const castleMaxHP=()=>MAX_HP+(castleLevel-1)*8;
 const castleUpgradeCost=()=>castleLevel===1?90:145;
 const survivingHP=()=>Math.round(hp/castleMaxHP()*MAX_HP);
 const isChristmas=(date=new Date())=>date.getMonth()===11&&date.getDate()>=24;
-let christmasEnabled=isChristmas(),santaEvent=null,rudolphEvent=null,sellConfirm=0;
+let christmasEnabled=isChristmas(),santaEvent=null,rudolphEvent=null,dragonEvent=null,sellConfirm=0;
+let challengeScore=0,challengeMap=null;
+function parseChallenge(search){const out={score:0,map:null};if(!search)return out;for(const part of String(search).replace(/^\?/,'').split('&')){const [k,v='']=part.split('=');const val=Number(decodeURIComponent(v));if(k==='s'&&Number.isFinite(val)&&val>0)out.score=Math.floor(val);if(k==='m'&&v!==''&&Number.isInteger(val)&&val>=0&&val<MAPS.length)out.map=val}return out}
+function shareUrl(){const web=typeof location!=='undefined'&&location.origin&&location.pathname&&(!location.protocol||/^https?:$/.test(location.protocol));const base=web?location.origin+location.pathname:'https://tomi-peter.github.io/ladder-game/play/';return `${base}?s=${Math.round(score)}&m=${mapIndex}`}
+function buildShareText(){const url=shareUrl();if(challengeScore>0&&score>challengeScore)return `😎 네 기록 ${fmt(challengeScore)}점 깨버렸다! 내 점수 ${fmt(score)}점 🏆\n기록 다시 세워 볼래? 🔥\n${url}`;if(challengeScore>0)return `😤 ${fmt(challengeScore)}점 깨려다 ${fmt(score)}점에서 막혔다...\n다음엔 꼭 넘을게! 같이 해 볼래? 🔥\n${url}`;return `🏰 룬의 성채에서 ${fmt(score)}점 찍었다! 🏆\n${completed}/${endless?'∞':MAX_WAVES} 웨이브 방어 · 내 기록 넘을 수 있어? 🔥\n${url}`}
+function updateToolbarFade(){const sc=$('combatScroll'),tb=$('combatToolbar');if(!sc||!tb)return;const max=sc.scrollWidth-sc.clientWidth;tb.dataset.fadeLeft=String(sc.scrollLeft>2);tb.dataset.fadeRight=String(max-sc.scrollLeft>2)}
 let best=0;try{best=Number(localStorage.getItem('rune-bastion-best')||0)||0}catch{}
 try{speed=Math.min(3,Math.max(1,Number(localStorage.getItem('rune-bastion-speed'))||1))}catch{}
 const fmt=n=>Math.floor(n).toLocaleString('ko-KR');
@@ -58,7 +63,7 @@ const center=(c,r)=>({x:52+c*DX,y:54+r*DY+(c%2)*DY/2});
 function seeded(c,r){return ((c*17389+r*11939+127)%973)/973}
 function setupMap(){let m=MAPS[mapIndex],route=new Set(m.route.map(p=>key(...p))),holes=new Set(m.holes.map(p=>key(...p)));$('app').dataset.biome=m.biome;tiles=[];tilesByKey.clear();for(let r=0;r<ROWS;r++)for(let c=0;c<COLS;c++){
 if(holes.has(key(c,r)))continue;const {x,y}=center(c,r),k=key(c,r),road=route.has(k),castle=k===key(...m.route.at(-1)),entry=k===key(...m.route[0]);let deco='';if(!road){if((c===0||c===COLS-1)&&seeded(c,r)>.52)deco='trees';else if((r===0||r===ROWS-1)&&seeded(c,r)>.73)deco='trees';else if((c===0||c===COLS-1)&&seeded(c,r)>.43)deco='rock';else if((r===0||r===ROWS-1)&&seeded(c,r)>.65)deco='rock'}const t={c,r,x,y,k,road,castle,entry,deco,variant:(c*3+r*7)%4};tiles.push(t);tilesByKey.set(k,t)}tiles.sort((a,b)=>a.y-b.y);path=m.route.map(p=>find(...p));$('region').textContent=`0${mapIndex+1} · ${m.name}`;}
-function reset(index=mapIndex){mapIndex=((index%MAPS.length)+MAPS.length)%MAPS.length;setupMap();resultKind=null;endless=false;waveBonus=0;autoTimer=0;towers=[];enemies=[];shots=[];fx=[];castleLevel=1;selectedCastle=false;selectedDeco=null;santaEvent=null;rudolphEvent=null;sellConfirm=0;hp=MAX_HP;gold=180;wave=0;completed=0;kills=0;score=0;phase='ready';active=false;selectedType='arrow';selectedTower=null;selectedTile=null;spawnQueue=[];spawnDelay=0;skills={burst:1,freeze:1,santa:christmasEnabled?1:0,rudolph:christmasEnabled?1:0};elapsed=0;paused=false;freezeTimer=0;noticeTimer=0;notice='빈 타일을 눌러 타워를 건설하세요';screenShake.t=0;screenShake.amp=0;$('result').style.display='none';$('stagePicker').style.display='none';$('helpOverlay').style.display='none';sync();}
+function reset(index=mapIndex){mapIndex=((index%MAPS.length)+MAPS.length)%MAPS.length;setupMap();resultKind=null;endless=false;waveBonus=0;autoTimer=0;towers=[];enemies=[];shots=[];fx=[];castleLevel=1;selectedCastle=false;selectedDeco=null;santaEvent=null;rudolphEvent=null;dragonEvent=null;sellConfirm=0;hp=MAX_HP;gold=180;wave=0;completed=0;kills=0;score=0;phase='ready';active=false;selectedType='arrow';selectedTower=null;selectedTile=null;spawnQueue=[];spawnDelay=0;skills={burst:1,freeze:1,santa:christmasEnabled?1:0,rudolph:christmasEnabled?1:0,dragon:1};elapsed=0;paused=false;freezeTimer=0;noticeTimer=0;notice='빈 타일을 눌러 타워를 건설하세요';screenShake.t=0;screenShake.amp=0;const sc=$('combatScroll');if(sc)sc.scrollLeft=0;$('result').style.display='none';$('stagePicker').style.display='none';$('helpOverlay').style.display='none';sync();}
 function say(s,sec=2.4){notice=s;noticeTimer=sec;$('notice').textContent=s}
 function costToUpgrade(t){return Math.floor(TYPES[t.type].cost*(.75+.35*t.level))}
 function towerDamage(t){return TYPES[t.type].damage*(1+.67*(t.level-1))}
@@ -84,8 +89,9 @@ function sync(){
  $('towerCount').textContent=`${towers.length}기`;
  $('buildHeading').textContent=mode==='build'?'타워 건설':'타워';
  document.querySelectorAll('[data-tower]').forEach(b=>{const type=b.dataset.tower,cost=TYPES[type].cost,fill=goldFill(gold,cost);b.classList.toggle?.('selected',mode==='upgrade'&&!!selectedTower&&selectedTower.type===type);b.dataset.affordable=String(gold>=cost);b.dataset.fill=fill.toFixed(3);b.style.setProperty?.('--fill',fill.toFixed(3));b.disabled=false});
- $('combatToolbar').dataset.mode=(active||(wave>0&&phase!=='over'))?'combat':'ready';$('combatToolbar').dataset.christmas=String(christmasEnabled);for(const id of ['santa','rudolph']){const b=$(id);if(b)b.hidden=!christmasEnabled}
- for(const k of Object.keys(skills)){const b=$(k);if(!b)continue;const badge=b.querySelector('.skill-count');if(badge)badge.textContent=skills[k];b.disabled=!skills[k]||!active||phase==='over'||((k==='santa'||k==='rudolph')&&(!christmasEnabled||!enemies.some(e=>e.alive)))}
+ $('combatToolbar').dataset.mode=(active||(wave>0&&phase!=='over'))?'combat':'ready';$('combatToolbar').dataset.christmas=String(christmasEnabled);for(const id of ['santa','rudolph']){const b=$(id);if(b)b.hidden=!christmasEnabled}const dragonBtn=$('dragon');if(dragonBtn)dragonBtn.hidden=false;
+ const chTag=$('challengeTag');if(chTag){chTag.hidden=!(challengeScore>0);if(challengeScore>0)chTag.textContent=`🎯 도전 목표 ${fmt(challengeScore)}점`}
+ for(const k of Object.keys(skills)){const b=$(k);if(!b)continue;const badge=b.querySelector('.skill-count');if(badge)badge.textContent=skills[k];b.disabled=!skills[k]||!active||phase==='over'||((k==='santa'||k==='rudolph')&&(!christmasEnabled||!enemies.some(e=>e.alive)))}updateToolbarFade();
  const box=$('upgrade');
  if(mode==='castle'){
   box.style.display='flex';$('towerDetail').innerHTML=`<span style="color:#ffe0a0">룬의 성채</span> Lv.${castleLevel}<small>내구도 ${hp}/${castleMaxHP()}${castleLevel<3?` → 최대 ${castleMaxHP()+8}`:''}</small><small>${castleLevel<3?'내구도 +8 회복 · 성벽 보강':'최대 강화 완료'}</small>`;
@@ -129,15 +135,15 @@ function shoot(t,e){
 function tick(dt){if(paused||!canPlay())return;if(!active&&phase==='ready'&&autoTimer>0){autoTimer=Math.max(0,autoTimer-dt/speed);if(autoTimer===0){startWave();return}}elapsed+=dt;noticeTimer-=dt;if(noticeTimer<=0)notice=selectedCastle?'성채 강화 또는 선택 해제':selectedDeco?'바위·나무 제거 또는 선택 해제':selectedTile?'건설할 타워를 선택하세요':selectedTower?'타워 강화 또는 선택 해제':active?'전투 중 · 빈 타일을 눌러 타워 추가':wave===0?'빈 타일을 눌러 타워를 건설하세요':'전투 준비 · 타워를 정비하세요';freezeTimer=Math.max(0,freezeTimer-dt);if(active&&spawnQueue.length){spawnDelay-=dt;if(spawnDelay<=0){makeEnemy(spawnQueue.shift());spawnDelay=Math.max(.34,.75-wave*.025)}}
 screenShake.t=Math.max(0,screenShake.t-dt/speed);
 for(let e of enemies){if(!e.alive)continue;e.pt=e.pt>0?Math.max(0,e.pt-dt/speed):e.pt;e.slow=Math.max(0,e.slow-dt);e.hit=Math.max(0,(e.hit||0)-dt/speed);let movement=dt*e.speed*(freezeTimer>0?0:e.slow>0?.49:1);while(movement>0&&e.alive){let a=path[e.segment],b=path[e.segment+1];if(!b){hp=Math.max(0,hp-e.damage);e.alive=false;fx.push({kind:'ring',x:e.x,y:e.y,t:.5,max:.5,color:'#ff7968'});break}let distance=Math.hypot(b.x-a.x,b.y-a.y);let left=distance-e.progress;let adv=Math.min(movement,left);e.progress+=adv;movement-=adv;let ratio=e.progress/distance;e.x=a.x+(b.x-a.x)*ratio;e.y=a.y+(b.y-a.y)*ratio;if(e.progress>=distance-.001){e.segment++;e.progress=0}}}
-if(santaEvent)advanceSanta(dt/speed);if(rudolphEvent)advanceRudolph(dt/speed);if(sellConfirm>0)sellConfirm=Math.max(0,sellConfirm-dt/Math.max(1,speed));
+if(santaEvent)advanceSanta(dt/speed);if(rudolphEvent)advanceRudolph(dt/speed);if(dragonEvent)advanceDragon(dt/speed);if(sellConfirm>0)sellConfirm=Math.max(0,sellConfirm-dt/Math.max(1,speed));
 for(let t of towers){t.cooldown=Math.max(0,t.cooldown-dt);if(t.cooldown>0)continue;let near=enemies.filter(e=>e.alive&&Math.hypot(e.x-t.tile.x,e.y-t.tile.y)<=towerRange(t)).sort((a,b)=>b.segment-a.segment||b.progress-a.progress);if(near.length){shoot(t,near[0]);t.cooldown=towerReloadMax(t);}}
 enemies=enemies.filter(e=>e.alive);for(const s of shots){if((s.type==='frost'||s.type==='arrow')&&s.target.alive&&s.max-s.t<(s.type==='frost'?.24:.19)){s.tx=s.target.x;s.ty=s.target.y-targetHeight(s.target);s.gy=s.target.y}}shots=shots.filter(s=>(s.t-=dt/speed)>0);fx=fx.filter(f=>(f.t-=dt/speed)>0);
 if(hp<=0){finish(false);return}if(active&&spawnQueue.length===0&&enemies.length===0){active=false;completed=wave;gold+=22+wave*5;score+=wave*200+survivingHP()*25;waveBonus=22+wave*5;if(wave===MAX_WAVES&&!endless){finish(true);return}phase='ready';autoTimer=3;say(`웨이브 ${wave} 방어 성공 · 골드 +${waveBonus} · 자동 진행`,9);sync()}}
 function finish(win){if(phase==='over')return;active=false;if(win)score+=survivingHP()*300;let record=score>best;if(record){best=score;try{localStorage.setItem('rune-bastion-best',String(best))}catch{}}showResult(win?'win':'loss',record)}
 function showResult(kind,newBest=false){
- resultKind=kind;phase='over';active=false;autoTimer=0;santaEvent=null;rudolphEvent=null;sellConfirm=0;selectedTile=null;selectedTower=null;selectedCastle=false;selectedDeco=null;paused=false;
+ resultKind=kind;phase='over';active=false;autoTimer=0;santaEvent=null;rudolphEvent=null;dragonEvent=null;sellConfirm=0;selectedTile=null;selectedTower=null;selectedCastle=false;selectedDeco=null;paused=false;
  const win=kind==='win',loss=kind==='loss';
- $('resultCard').dataset.kind=kind;$('resultStage').textContent=`${mapIndex+1}단계 · ${MAPS[mapIndex].name}${endless?' · 무한 방어':''}`;
+ $('resultCard').dataset.kind=kind;$('resultStage').textContent=`${mapIndex+1}단계 · ${MAPS[mapIndex].name}${endless?' · 무한 방어':''}${challengeScore>0?` · 🎯 도전 목표 ${fmt(challengeScore)}점`:''}`;
  $('resultEmblem').textContent=loss?'◆':'★'.repeat(survivingHP()>=15?3:survivingHP()>=7?2:1);
  $('resultTitle').textContent=win?`${mapIndex+1}단계 방어 성공!`:'성채가 함락되었습니다';
  $('finalScore').textContent=fmt(score);$('record').textContent=newBest?'✦ 새로운 최고 기록!':`최고 기록 ${fmt(best)}점`;
@@ -166,6 +172,10 @@ function useSkill(which){if(!active||!skills[which])return;const c=path.at(-1);
   fx.push({kind:'flash',x:rudolphEvent.x,y:rudolphEvent.y-16,t:.36,max:.36,r:46,color:'#ffe2a8'});fx.push({kind:'ring',x:rudolphEvent.x,y:rudolphEvent.y+2,t:.55,max:.55,color:'#ffe2a8'});
   for(let i=0;i<10;i++){const a=i*2.39996,r=14+(i%4)*10;fx.push({kind:'santaSpark',x:rudolphEvent.x+Math.cos(a)*r,y:rudolphEvent.y-12+Math.sin(a)*r*.5,t:.6+(i%3)*.12,max:.6+(i%3)*.12,ang:a,dist:22+(i%4)*10,sym:i%2?'✦':'✧',color:i%2?'#ffe08a':'#fff5e0'})}
   say('루돌프 출격 · 쌍검기 난무!',5);fxSound('arrow',.3);sync();return
+ }
+ if(which==='dragon'){
+  dragonEvent={time:0,fired:0,breaths:[]};skills.dragon--;shakeScreen(1.6,.2);
+  say('얼음 드래곤 출격 · 얼음 브레스!',5);fxSound('reward',.32);sync();return
  }
  if(which==='burst'){shakeScreen(3.4,.34);fx.push({kind:'flash',x:c.x,y:c.y-10,t:.34,max:.34,r:68,color:'#ffd482'});for(let i=0;i<3;i++)fx.push({kind:'burstWave',x:c.x,y:c.y,t:.42+i*.13,max:.42+i*.13,rx:70+i*46,ry:42+i*30});for(let i=0;i<8;i++){const ang=i*Math.PI/4+.28;fx.push({kind:'burstCrack',x:c.x,y:c.y+2,ang,len:34+((i*13)%18),t:.62,max:.62,seed:i})}for(let i=0;i<10;i++){const ang=i*2.39996+.4,life=.4+(i%3)*.08;fx.push({kind:'burstSpark',x:c.x+Math.cos(ang)*10,y:c.y+Math.sin(ang)*6,ang,dist:44+(i%4)*16,t:life,max:life})}enemies.forEach(e=>{if(e.alive){damage(e,90+wave*12);e.hit=Math.max(e.hit||0,.16);recoilEnemy(e,c.x,c.y,7);fx.push({kind:'ring',x:e.x,y:e.y,t:.5,max:.5,color:'#ffce73'})}});say('룬 충격파 발동!')}else if(which==='freeze'){freezeTimer=5;shakeScreen(1.2,.18);for(let i=0;i<2;i++)fx.push({kind:'freezeWave',x:c.x,y:c.y,t:.75+i*.25,max:.75+i*.25,rx:96+i*70,ry:56+i*40});for(let i=0;i<12;i++){const a=i*2.39996,r=18+(i%4)*13,life=.9+(i%3)*.15;fx.push({kind:'freezeCrystal',x:c.x+Math.cos(a)*r,y:c.y+10+Math.sin(a)*r*.55,t:life,max:life,rot:i,size:5+(i%3)*2})}say('적을 5초 동안 멈춥니다')}
  skills[which]--;fxSound(which==='burst'?'blast':'reward',.32);sync()
@@ -487,6 +497,143 @@ function drawSleigh(t){
  poly([[-9,-27],[0,-41],[13,-28],[12,-25]],'#ce4145','#7e3637',1);line(-8,-27,13,-27,'#fff4df',4);ellipse(0,-41,3.5,3.5,'#fff4df');
  line(12,-8,27,-14,'#c84d45',6);ellipse(28,-14,3,3,'#f4d7c1');ctx.restore();
 }
+// Ice dragon raid (independent, always available): crystal-wing dragon sweeps across the sky and breathes frost cones.
+const DRAGON_FLIGHT=3.4,DRAGON_SCALE_PORTRAIT=1.5,DRAGON_SCALE_LANDSCAPE=1.3;
+function dragonPosition(t){const q=Math.min(1,t/DRAGON_FLIGHT);return{x:-175+(W+350)*q,y:H*.34+Math.sin(q*Math.PI)*H*.16+Math.sin(q*Math.PI*3)*H*.02}}
+function screenDragon(t){if(landscapeView){const q=Math.min(1,t/DRAGON_FLIGHT);return{x:-180+(LAND_W+360)*q,y:LAND_H*.36+Math.sin(q*Math.PI)*LAND_H*.2+Math.sin(q*Math.PI*3)*7,scale:DRAGON_SCALE_LANDSCAPE}}return{...dragonPosition(t),scale:DRAGON_SCALE_PORTRAIT}}
+function dragonMouthWorld(t){const p=dragonPosition(t),s=DRAGON_SCALE_PORTRAIT;return{x:p.x+92*s,y:p.y-10*s}}
+function dragonMouthScreen(t){const p=screenDragon(t),s=p.scale;return{x:p.x+92*s,y:p.y-10*s}}
+function advanceDragon(dt){
+ const d=dragonEvent;d.time+=dt;
+ while(d.fired<4&&d.time>=.55+d.fired*.62){
+  const k=d.fired;d.fired++;
+  const targets=enemies.filter(e=>e.alive).sort((a,b)=>b.segment-a.segment||b.progress-a.progress);
+  const target=targets.length?targets[Math.min(targets.length-1,Math.floor(k*targets.length/4))]:null;
+  let wtx,wty;
+  if(target){wtx=target.x;wty=target.y-targetHeight(target)*.6}
+  else{const pp=path[Math.min(path.length-2,Math.floor(path.length*.2+k*(path.length*.55/3)))]||path[0];wtx=pp.x;wty=pp.y-8}
+  const fromS=dragonMouthScreen(d.time),fromW=dragonMouthWorld(d.time),toS=landscapeView?viewPoint(wtx,wty):{x:wtx,y:wty};
+  d.breaths.push({age:0,life:.62,bx:fromS.x,by:fromS.y,tx:toS.x,ty:toS.y});
+  const aim=Math.atan2(wty-fromW.y,wtx-fromW.x),reach=218,dmg=120+wave*18;
+  shakeScreen(1.35,.15);fxSound('blast',.24);
+  for(const e of enemies){
+   if(!e.alive)continue;
+   const ey=e.y-targetHeight(e)*.6,dx=e.x-fromW.x,dy=ey-fromW.y,dist=Math.hypot(dx,dy);
+   if(dist>reach+16)continue;
+   let da=Math.atan2(dy,dx)-aim;da=Math.abs(Math.atan2(Math.sin(da),Math.cos(da)));
+   if(dist>48&&da>.5)continue;
+   e.hit=Math.max(e.hit||0,.15);recoilEnemy(e,fromW.x,fromW.y,6.5);damage(e,dmg,1.6);
+   fx.push({kind:'freezeCrystal',x:e.x+((Math.round(e.x*3)%17)-8),y:e.y-6,t:.55+((Math.round(e.x)%3)*.08),max:.55+((Math.round(e.x)%3)*.08),rot:Math.round(e.x)%6,size:5+(Math.round(e.y)%3)});
+   fx.push({kind:'ring',x:e.x,y:e.y,t:.45,max:.45,color:'#9fe8ff'});
+  }
+  for(let i=0;i<7;i++){const a=k*1.3+i*.9,life=.5+(i%3)*.1;fx.push({kind:'santaSpark',x:wtx,y:wty-4,ang:a,dist:20+(i%4)*10,t:life,max:life,sym:i%2?'❄':'✦',color:i%2?'#bff0ff':'#f2fdff'})}
+ }
+ for(const b of d.breaths)b.age+=dt;
+ d.breaths=d.breaths.filter(b=>b.age<b.life);
+ if(d.time>=DRAGON_FLIGHT&&d.breaths.length===0)dragonEvent=null;
+}
+function drawDragonAura(time){
+ const pulse=.5+.5*Math.sin(time*7);
+ ctx.save();ctx.globalCompositeOperation='screen';
+ ctx.globalAlpha=.18+pulse*.06;ellipse(-8,8,104,40,'#5fcbff');
+ ctx.globalAlpha=.11+pulse*.04;ellipse(-22,2,138,56,'#2f8fe0');
+ ctx.restore();
+}
+function dragonWingPath(k){
+ ctx.beginPath();ctx.moveTo(0,0);
+ ctx.lineTo(-24*k,-31*k);
+ ctx.quadraticCurveTo(-42*k,-46*k,-60*k,-54*k);
+ ctx.lineTo(-55*k,-59*k);ctx.lineTo(-51*k,-49*k);
+ ctx.quadraticCurveTo(-72*k,-40*k,-96*k,-26*k);
+ ctx.quadraticCurveTo(-84*k,-10*k,-90*k,6*k);
+ ctx.quadraticCurveTo(-72*k,2*k,-64*k,18*k);
+ ctx.quadraticCurveTo(-50*k,6*k,-38*k,12*k);
+ ctx.quadraticCurveTo(-22*k,2*k,-16*k,12*k);
+ ctx.quadraticCurveTo(-8*k,4*k,0,0);
+ ctx.closePath();
+}
+function drawDragonWing(far,angle){
+ const k=far?.86:1,fill=far?'#1a4d76':'#2b7dae',edge=far?'#0c3350':'#0f3f5f',rib=far?'#4d9fc9':'#a6e9ff',glint=far?'#7fcbe8':'#e9fcff';
+ ctx.save();ctx.rotate(angle);ctx.scale(k,k);
+ dragonWingPath(1);
+ ctx.globalAlpha=far?.88:1;ctx.fillStyle=fill;ctx.fill();ctx.globalAlpha=1;ctx.strokeStyle=edge;ctx.lineWidth=1.8;ctx.stroke();
+ ctx.globalAlpha=far?.22:.3;ctx.fillStyle='#8fe2ff';dragonWingPath(.72);ctx.fill();ctx.globalAlpha=1;
+ for(const [px,py] of [[-96,-26],[-90,6],[-64,18]]){line(-26,-32,px,py,rib,2.1);line(-26,-32,px,py,'#ffffff',.7)}
+ line(0,0,-24,-31,glint,2.6);line(-24,-31,-59,-54,glint,2.2);
+ poly([[-30,-40],[-24,-48],[-18,-40],[-24,-34]],glint,edge,.9);
+ poly([[-72,-44],[-66,-50],[-60,-42],[-66,-38]],glint,edge,.8);
+ ctx.restore();
+}
+function drawDragon(time,open=false){
+ const p=screenDragon(time),s=p.scale,flap=Math.sin(time*10.5),flap2=Math.sin(time*10.5+.55),sway=Math.sin(time*6)*7,pulse=.5+.5*Math.sin(time*7);
+ ctx.save();ctx.translate(p.x,p.y);ctx.scale(s,s);
+ drawDragonAura(time);
+ // far wing behind body
+ ctx.save();ctx.translate(-8,-18);drawDragonWing(true,-.18-flap2*.52);ctx.restore();
+ // tail: tapered crystal whip with swaying fin
+ poly([[-40,4],[-74,1+sway*.4],[-102,-5+sway*.8],[-122,-1+sway],[-104,5+sway*.8],[-76,12+sway*.4],[-42,15]],'#1d5a85','#0c3350',1.5);
+ poly([[-44,6],[-74,6+sway*.4],[-100,0+sway*.8],[-114,2+sway],[-100,6+sway*.8],[-74,11+sway*.4],[-44,12]],'#11456a');
+ poly([[-102,-5+sway*.8],[-128,-17+sway],[-114,-3+sway],[-121,-1+sway],[-110,2+sway]],'#8fe0fb','#2b7ca8',1.1);
+ for(const [tx,ty,sz] of [[-72,-4+sway*.5,6],[-90,-8+sway*.7,5],[-56,-1+sway*.3,5]])poly([[tx-sz,ty],[tx,ty-sz*1.7],[tx+sz*.7,ty],[tx,ty+sz*.5]],'#c9f4ff','#2f7fae',.9);
+ // rear legs tucked under body with crystal claws
+ for(const [lx,ly,dir] of [[-26,16,-1],[20,18,1]]){
+  line(lx,ly-4,lx-dir*6,ly+10,'#1a4b70',6.5);line(lx-dir*6,ly+10,lx+dir*4,ly+16,'#2b709c',5);
+  poly([[lx+dir*4,ly+13],[lx+dir*15,ly+16],[lx+dir*12,ly+19],[lx+dir*3,ly+19]],'#c7f2ff','#357fa8',.9);
+ }
+ // torso: angular crystal-scaled body
+ poly([[-50,6],[-42,-12],[-18,-24],[14,-27],[38,-19],[52,-6],[42,10],[16,21],[-16,21],[-40,17]],'#246ea0','#0b2c46',1.8);
+ poly([[-50,6],[-40,17],[-16,21],[16,21],[42,10],[52,-6],[30,-2],[2,6],[-28,0]],'#184a70');
+ poly([[-18,-24],[14,-27],[38,-19],[30,-10],[4,-12],[-16,-16]],'#3c93c4');
+ // crystal scales on the flank
+ for(const [sx,sy,sw] of [[-26,2,9],[0,-2,10],[24,-1,9],[-10,10,8],[14,11,8],[34,5,7]]){
+  poly([[sx-sw,sy],[sx,sy-sw*.85],[sx+sw,sy],[sx,sy+sw*.8]],'#5fb6dd','#1c628c',.9);
+  line(sx-sw*.5,sy-.5,sx+sw*.4,sy-.5,'#d2f6ff',1);
+ }
+ // dorsal crystal spines
+ for(const [bx,by,sz] of [[-34,-14,10],[-16,-23,12],[4,-27,13],[24,-24,11],[40,-15,9]]){
+  poly([[bx-sz,by+3],[bx-sz*.2,by-sz*1.5],[bx+sz*.8,by+2]],'#9fe6ff','#2b7ca8',1);line(bx-sz*.3,by-1,bx-sz*.2,by-sz*1.1,'#ffffff',1);
+ }
+ // neck and head with crystal horns
+ poly([[30,-12],[46,-26],[64,-32],[72,-24],[58,-10],[40,2]],'#2775a8','#0b2c46',1.6);
+ poly([[60,-33],[80,-35],[98,-26],[106,-15],[100,-8],[84,-6],[70,-10],[62,-19]],'#3a8fc0','#0b2c46',1.6);
+ poly([[62,-25],[80,-28],[97,-21],[88,-17],[70,-19]],'#6cc2e4');
+ // lower jaw drops open while breathing
+ ctx.save();ctx.translate(68,-11);ctx.rotate(open?.42:.09);
+ poly([[0,0],[18,2],[32,-2],[26,8],[10,11],[-2,8]],'#1c6089','#0b2c46',1.3);
+ poly([[4,3],[22,3],[14,6],[4,6]],'#8a2f45');
+ poly([[16,2],[20,9],[22,2]],'#e8fbff');
+ ctx.restore();
+ poly([[86,-8],[90,-1],[93,-8]],'#effdff','#3d84a8',.7);
+ // horns swept back + ice crest
+ poly([[68,-33],[48,-50],[54,-38],[62,-30]],'#bfeeff','#2b7ca8',1.2);
+ poly([[76,-35],[58,-48],[64,-38],[70,-33]],'#e6fbff','#2b7ca8',1.1);
+ poly([[62,-32],[54,-44],[60,-41],[66,-33]],'#8fe0fb','#2b7ca8',.9);
+ poly([[80,-35],[84,-46],[88,-35]],'#9fe6ff','#2b7ca8',.9);
+ // brow + glowing eye
+ poly([[78,-26],[90,-25],[86,-21],[78,-22]],'#0b2c46');
+ ctx.save();ctx.globalCompositeOperation='screen';ctx.globalAlpha=.6;ellipse(84,-23.4,7+pulse,5+pulse*.6,'#59d4ff');ctx.restore();
+ ellipse(84,-23.4,3.4+pulse*.8,2.7+pulse*.5,'#c9f8ff');ellipse(85,-23.4,1.3,2.1,'#08324c');ellipse(83.4,-24.6,1.1,1.1,'#ffffff');
+ ellipse(100,-17,1.4,1,'#0b2c46');
+ poly([[64,-20],[58,-14],[66,-15]],'#a9eaff','#2b7ca8',.8);
+ // near wing in front of the body
+ ctx.save();ctx.translate(8,-20);drawDragonWing(false,.12+flap*.62);ctx.restore();
+ if(open){ctx.save();ctx.globalCompositeOperation='screen';ctx.globalAlpha=.35;ellipse(100,-12,26,16,'#bff2ff');ctx.restore()}
+ ctx.restore();
+}
+function drawDragonBreath(b){
+ const a=Math.min(1,b.age/b.life),fade=Math.min(1,(b.life-b.age)/.14),grow=Math.min(1,b.age/.06);
+ const dx=b.tx-b.x,dy=b.ty-b.y,len=Math.max(30,Math.hypot(dx,dy)),ux=dx/len,uy=dy/len,vx=-uy,vy=ux,reach=len*Math.min(1,grow*1.12),half=Math.tan(.32)*reach;
+ ctx.save();
+ // Frost cone: layered sky-blue → cyan → white (source-over so it reads on bright terrain too).
+ ctx.globalAlpha=.44*fade;poly([[b.x,b.y],[b.x+ux*reach+vx*half,b.y+uy*reach+vy*half],[b.x+ux*reach-vx*half,b.y+uy*reach-vy*half]],'#39aeee','#1878b8',1.8);
+ ctx.globalAlpha=.6*fade;poly([[b.x,b.y],[b.x+ux*reach+vx*half*.68,b.y+uy*reach+vy*half*.68],[b.x+ux*reach-vx*half*.68,b.y+uy*reach-vy*half*.68]],'#8fe2ff');
+ ctx.globalAlpha=.9*fade;poly([[b.x,b.y],[b.x+ux*reach+vx*half*.34,b.y+uy*reach+vy*half*.34],[b.x+ux*reach-vx*half*.34,b.y+uy*reach-vy*half*.34]],'#eafdff');
+ ctx.globalCompositeOperation='screen';ctx.globalAlpha=.95*fade;line(b.x,b.y,b.x+ux*reach,b.y+uy*reach,'#ffffff',3.8);
+ for(let i=0;i<26;i++){const q=((i*37)%23)/23*reach,spread=((i*53)%17)/17*2-1,w=spread*half*(q/Math.max(1,reach))*.92,px=b.x+ux*q+vx*w,py=b.y+uy*q+vy*w-((i%3)*4)*a,sz=(i%4)*1.2+3.5;ctx.globalCompositeOperation='source-over';ctx.globalAlpha=(1-a*.6)*fade*.95;if(i%3===0)poly([[px,py-sz],[px+sz*.55,py],[px,py+sz],[px-sz*.55,py]],'#e9fcff','#6cc6ee',.9);else label(i%2?'❄':'✦',px,py,8+sz,i%2?'#d6f6ff':'#ffffff')}
+ ctx.globalAlpha=.55*(1-a)*fade;ellipse(b.tx,b.ty,11+a*27,8+a*18,'#b8f2ff');
+ ctx.globalAlpha=(1-a)*fade;effectRing(b.tx,b.ty,9+a*32,6+a*20,'#9fe9ff',2.8*(1-a)+.8);frostMark(b.tx,b.ty,8+a*7);
+ ctx.restore();
+}
 // Rudolph raid (independent): bipedal dual-wielding reindeer, 3-stage alternating/cross swings and crescent sword waves.
 function rudolphSwingState(r){
  const max=r.swingMax||.36,restR=-.72,restL=-1.02,mode=(r.combo||0)%3;
@@ -666,6 +813,7 @@ function draw(){
  for(const s of shots)drawShot(projectShot(s));
  if(rudolphEvent)for(const w of rudolphEvent.beams)drawSwordWave(w);
  if(santaEvent){for(const gift of santaEvent.gifts)drawGift(projectGift(gift));if(santaEvent.time<3){drawSleighTrail(santaEvent.time);drawSleigh(santaEvent.time)}}
+ if(dragonEvent){for(const b of dragonEvent.breaths)drawDragonBreath(b);drawDragon(dragonEvent.time,dragonEvent.breaths.some(b=>b.age<b.life))}
  for(const original of fx){const f=projectFx(original),a=1-f.t/f.max;ctx.globalAlpha=1-a;if(f.kind==='holiday'||f.kind==='sword'){drawHolidayFx(f,a)}else if(f.kind==='ring'){ctx.strokeStyle=f.color;ctx.lineWidth=3;ctx.beginPath();ctx.ellipse(f.x,f.y,8+a*40,4+a*27,0,0,Math.PI*2);ctx.stroke()}else if(f.kind==='healRing')drawHealRing(f,a);else if(f.kind==='healSpark')drawHealSpark(f,a);else if(f.kind==='burstWave')drawBurstWave(f,a);else if(f.kind==='burstCrack')drawBurstCrack(f,a);else if(f.kind==='burstSpark')drawBurstSpark(f,a);else if(f.kind==='freezeWave')drawFreezeWave(f,a);else if(f.kind==='freezeCrystal')drawFreezeCrystal(f,a);else if(f.kind==='santaSpark')drawSantaSpark(f,a);else if(f.kind==='clash')drawClash(f,a);else if(f.kind==='slashHit')drawSlashHit(f,a);else if(f.kind==='stepDust')drawStepDust(f,a);else if(f.kind==='flash')radialFlash(f.x,f.y,f.r*(.45+.55*a),1-a,f.color||'#ffd482');else label(f.text,f.x,f.y-a*26,15,f.color);ctx.globalAlpha=1}
  if(!active&&wave===0){const e=viewObject(path[0]);label('적의 관문',e.x,Math.max(10,e.y-51*artScale()),12,'#fce6b6')}
  const c=viewObject(path.at(-1)),a=artScale();ctx.fillStyle=selectedCastle?'#ffe09a':'#193b42';ctx.fillRect(c.x-33,c.y+29*a,66,17);label(`성채 Lv.${castleLevel}`,c.x,c.y+29*a+8.5,11,selectedCastle?'#25383c':'#e8e9d5');
@@ -696,7 +844,9 @@ canvas.addEventListener('pointerup',e=>{
  if(paused||!canPlay())return;const b=canvas.getBoundingClientRect(),vw=viewWidth(),vh=viewHeight(),scale=Math.min(b.width/vw,b.height/vh),offx=(b.width-vw*scale)/2,offy=(b.height-vh*scale)/2;
  clickViewTile((e.clientX-b.left-offx)/scale,(e.clientY-b.top-offy)/scale)
 });
-document.querySelectorAll('[data-tower]').forEach(b=>b.onclick=()=>{if(selectedTile){build(selectedTile,b.dataset.tower);return}const type=b.dataset.tower;selectedType=type;say(`${TYPES[type].name} · 빈 타일을 눌러 건설하세요`);sync()});$('castleSelect').onclick=selectCastle;const cancelBuildBtn=$('cancelBuild');if(cancelBuildBtn)cancelBuildBtn.onclick=()=>{selectedTile=null;say('건설을 취소했습니다');sync()};$('nextWave').onclick=startWave;$('speed').onclick=()=>{speed=speed===1?2:speed===2?3:1;try{localStorage.setItem('rune-bastion-speed',String(speed))}catch{};sync()};$('upgradeBtn').onclick=()=>{if(selectedCastle){upgradeCastle();return}if(selectedDeco){removeDeco(selectedDeco);return}let t=selectedTower;if(!t||t.level>=3)return;let price=costToUpgrade(t);if(gold<price)return;gold-=price;t.invested=towerInvested(t)+price;t.level++;fxSound('build',.28);say(`${TYPES[t.type].name} Lv.${t.level} 강화 완료`);sync()};$('sellTower').onclick=requestSellTower;$('closeUpgrade').onclick=()=>{selectedTower=null;selectedCastle=false;selectedDeco=null;sellConfirm=0;say('선택을 해제했습니다');sync()};for(const k of ['burst','freeze','santa','rudolph']){const b=$(k);if(b)b.onclick=()=>useSkill(k)}$('help').onclick=()=>{closeMenu();paused=true;$('helpOverlay').style.display='flex'};$('closeHelp').onclick=()=>{paused=false;$('helpOverlay').style.display='none'};$('restart').onclick=()=>reset();$('resultPrimary').onclick=primaryResult;$('retry').onclick=()=>reset();$('endlessBtn').onclick=beginEndless;$('stagePickerBtn').onclick=openStagePicker;$('closeStagePicker').onclick=closeStagePicker;for(let i=0;i<MAPS.length;i++)$('stage'+i).onclick=()=>reset(i);$('share').onclick=async()=>{let text=`룬의 성채 ${fmt(score)}점 · ${completed}/${endless?'∞':MAX_WAVES} 웨이브 방어! ${location.href}`;try{if(navigator.share){await navigator.share({title:'룬의 성채',text});$('shareStatus').textContent=''}else if(navigator.clipboard){await navigator.clipboard.writeText(text);$('shareStatus').textContent='기록을 복사했습니다'}else{$('shareStatus').textContent=text}}catch{if(!navigator.share)$('shareStatus').textContent=text}};
+document.querySelectorAll('[data-tower]').forEach(b=>b.onclick=()=>{if(selectedTile){build(selectedTile,b.dataset.tower);return}const type=b.dataset.tower;selectedType=type;say(`${TYPES[type].name} · 빈 타일을 눌러 건설하세요`);sync()});$('castleSelect').onclick=selectCastle;const cancelBuildBtn=$('cancelBuild');if(cancelBuildBtn)cancelBuildBtn.onclick=()=>{selectedTile=null;say('건설을 취소했습니다');sync()};$('nextWave').onclick=startWave;$('speed').onclick=()=>{speed=speed===1?2:speed===2?3:1;try{localStorage.setItem('rune-bastion-speed',String(speed))}catch{};sync()};$('upgradeBtn').onclick=()=>{if(selectedCastle){upgradeCastle();return}if(selectedDeco){removeDeco(selectedDeco);return}let t=selectedTower;if(!t||t.level>=3)return;let price=costToUpgrade(t);if(gold<price)return;gold-=price;t.invested=towerInvested(t)+price;t.level++;fxSound('build',.28);say(`${TYPES[t.type].name} Lv.${t.level} 강화 완료`);sync()};$('sellTower').onclick=requestSellTower;$('closeUpgrade').onclick=()=>{selectedTower=null;selectedCastle=false;selectedDeco=null;sellConfirm=0;say('선택을 해제했습니다');sync()};for(const k of ['burst','freeze','santa','rudolph','dragon']){const b=$(k);if(b)b.onclick=()=>useSkill(k)}$('help').onclick=()=>{closeMenu();paused=true;$('helpOverlay').style.display='flex'};$('closeHelp').onclick=()=>{paused=false;$('helpOverlay').style.display='none'};$('restart').onclick=()=>reset();$('resultPrimary').onclick=primaryResult;$('retry').onclick=()=>reset();$('endlessBtn').onclick=beginEndless;$('stagePickerBtn').onclick=openStagePicker;$('closeStagePicker').onclick=closeStagePicker;for(let i=0;i<MAPS.length;i++)$('stage'+i).onclick=()=>reset(i);$('share').onclick=async()=>{let text=buildShareText();try{if(navigator.share){await navigator.share({title:'룬의 성채',text});$('shareStatus').textContent=''}else if(navigator.clipboard){await navigator.clipboard.writeText(text);$('shareStatus').textContent='기록을 복사했습니다'}else{$('shareStatus').textContent=text}}catch{if(!navigator.share)$('shareStatus').textContent=text}};
 let uiTimer=0;function loop(time){let frame=Math.min(.05,Math.max(0,(time-(lastFrame||time))/1000));lastFrame=time;if(!paused){let dt=frame*speed;while(dt>0){let step=Math.min(dt,.033);tick(step);dt-=step}}draw();uiTimer+=frame;if(uiTimer>.12){sync();uiTimer=0}requestAnimationFrame(loop)}
 function renderTowerPreviews(){if(typeof window==='undefined')return;const boardContext=ctx;for(const type of Object.keys(TYPES)){const preview=$('preview-'+type);if(!preview||!preview.getContext)continue;try{ctx=preview.getContext('2d');if(!ctx)continue;ctx.setTransform(2,0,0,2,0,0);ctx.clearRect(0,0,90,90);drawTower({tile:{x:45,y:75},type,level:1,aim:-.4})}catch{}finally{ctx=boardContext}}}
-reset();renderTowerPreviews();refreshOrientation();if(typeof window!=='undefined'){window.addEventListener('resize',refreshOrientation,{passive:true});window.addEventListener('orientationchange',refreshOrientation,{passive:true})}requestAnimationFrame(loop);
+const urlChallenge=parseChallenge(typeof location!=='undefined'?location.search:'');challengeScore=urlChallenge.score;challengeMap=urlChallenge.map;
+const combatScrollEl=$('combatScroll');if(combatScrollEl&&combatScrollEl.addEventListener)combatScrollEl.addEventListener('scroll',updateToolbarFade,{passive:true});
+reset(challengeMap!==null?challengeMap:mapIndex);renderTowerPreviews();refreshOrientation();if(typeof window!=='undefined'){window.addEventListener('resize',refreshOrientation,{passive:true});window.addEventListener('orientationchange',refreshOrientation,{passive:true});window.addEventListener('resize',updateToolbarFade,{passive:true})}requestAnimationFrame(loop);
