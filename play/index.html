@@ -66,7 +66,7 @@ html,body{height:100%;overflow:hidden}
 @media(max-height:670px){.result-card,.stage-card{padding:13px 15px}.result-emblem{font-size:30px;margin:5px 0}.result-card h1{font-size:21px}.result-card .score{font-size:44px;margin:4px 0}.result-card .modalstats{margin:10px 0 7px;padding:5px}.reward-row{margin-bottom:7px;padding:6px 10px}.result-primary{min-height:42px;padding:8px}.result-actions{margin-top:7px}.result-actions .modalbtn{min-height:36px;padding:6px 4px}.result-share{padding:7px}.stage-choice{padding:7px 9px}.stage-card p{margin:2px 0 8px}.build-panel .towerbtn{min-height:54px;padding:6px}.build-panel .towerbtn em{display:block;font-size:10px}}
 
 /* Dedicated, in-viewport bottom dock. The board never moves or sits below the shop. */
-.controls{position:relative;flex:0 0 111px;height:111px;min-height:111px;padding:4px 2px 6px;display:flex;flex-direction:column;justify-content:center;gap:7px}
+.controls{position:relative;flex:0 0 122px;height:122px;min-height:122px;padding:4px 2px 6px;display:flex;flex-direction:column;justify-content:center;gap:7px}
 .controls .actionrow{margin:0;min-height:43px}.controls .actionrow button{min-height:44px}
 .controls .skills{margin:0;min-height:39px;align-items:stretch}.controls .skill{padding:7px 4px}
 .controls[data-mode=build] .actionrow,.controls[data-mode=build] .skills,.controls[data-mode=upgrade] .actionrow,.controls[data-mode=upgrade] .skills{display:none}
@@ -88,12 +88,12 @@ html,body{height:100%;overflow:hidden}
 .controls .upgrade .mini{min-height:44px;padding:8px 10px;font-size:13px}
 .controls #closeUpgrade{min-width:37px;font-size:20px}
 @media(max-width:360px){.controls .shop{gap:3px}.controls .build-panel{padding:4px 4px 5px}.controls .build-panel .towerbtn em{font-size:9px}.controls .build-panel .towerbtn small{font-size:11px}.controls .upgrade .desc{font-size:14px}.controls .upgrade .mini{font-size:12px;padding:8px}}
-@media(max-height:670px){.controls{height:101px;min-height:101px;flex-basis:101px;gap:5px;padding:3px 2px 5px}.controls .actionrow{min-height:39px}.controls .actionrow button{min-height:39px}.controls .skills{min-height:34px}.controls .build-panel .towerbtn .glyph{font-size:20px;flex-basis:19px;height:19px}.controls .build-panel .towerbtn em{font-size:9px}.controls .build-panel .towerbtn{gap:1px}}
+@media(max-height:670px){.controls{height:111px;min-height:111px;flex-basis:111px;gap:5px;padding:3px 2px 5px}.controls .actionrow{min-height:39px}.controls .actionrow button{min-height:39px}.controls .skills{min-height:34px}.controls .build-panel .towerbtn .glyph{font-size:20px;flex-basis:19px;height:19px}.controls .build-panel .towerbtn em{font-size:9px}.controls .build-panel .towerbtn{gap:1px}}
 
-.controls .build-panel .towerbtn .glyph{flex-basis:31px;width:37px;height:31px;display:grid;place-items:center;overflow:visible}
-.weapon-preview{display:block;width:35px;height:35px;object-fit:contain;pointer-events:none}
+.controls .build-panel .towerbtn .glyph{flex-basis:38px;width:42px;height:38px;display:grid;place-items:center;overflow:visible}
+.weapon-preview{display:block;width:41px;height:41px;object-fit:contain;pointer-events:none}
 .controls .build-panel .towerbtn{gap:0;padding:2px 1px}.controls .build-panel .towerbtn small,.controls .build-panel .towerbtn em{margin-top:1px}
-@media(max-height:670px){.controls .build-panel .towerbtn .glyph{height:25px;flex-basis:25px}.weapon-preview{width:29px;height:29px}}
+@media(max-height:670px){.controls .build-panel .towerbtn .glyph{height:32px;flex-basis:32px}.weapon-preview{width:35px;height:35px}}
 </style></head><body>
 <main class="app" id="app">
 <header class="top"><div class="brand"><div class="rune"><span>✦</span></div><div>룬의 성채<small>RUNE BASTION</small></div></div><div class="header-actions"><button class="iconbtn audio-btn" id="soundToggle" aria-label="효과음 켜기 또는 끄기" aria-pressed="true" title="효과음">🔊</button><button class="iconbtn audio-btn" id="musicToggle" aria-label="배경음악 켜기 또는 끄기" aria-pressed="true" title="배경음악">♪</button><button class="iconbtn" id="help" aria-label="게임 방법">?</button></div></header>
@@ -116,4 +116,4 @@ html,body{height:100%;overflow:hidden}
 <button class="stage-choice" id="stage4"><span class="stage-swatch desert"></span><span><b>5단계 · 태양의 유적</b><small>사막과 고대 석조 유적</small></span><span>›</span></button></div><button id="closeStagePicker" class="modalbtn secondary">돌아가기</button></div></div>
 <div class="overlay" id="helpOverlay"><div class="modal"><h1>성채를 지켜라</h1><p>5개의 전장에서 각 12웨이브를 막아 성채를 지키세요.</p><ol class="help-list"><li>길이 아닌 빈 육각 타일을 누르고 건설할 타워를 선택하세요.</li><li>건설된 타워를 다시 누르면 강화할 수 있습니다. 한 번 지은 타워는 제거할 수 없습니다.</li><li>첫 전투만 시작하면 이후 웨이브는 3초 준비 시간 뒤 자동 진행됩니다. 적을 처치하면 골드를 얻습니다.</li><li>위험할 때 수리·충격파·시간 정지를 한 번씩 사용하세요.</li><li>4·8·12웨이브에는 강력한 보스가 나타납니다. 룬 저격탑은 일반 타워보다 먼 적까지 공격합니다.</li></ol><button id="closeHelp" class="modalbtn">전투로 돌아가기</button><button id="restart" class="modalbtn secondary">현재 전장 다시 시작</button></div></div>
 </main>
-<audio id="bgmAudio" src="audio/bgm.mp3" preload="none" loop></audio><script src="game.js?v=9"></script></body></html>
+<audio id="bgmAudio" src="audio/bgm.mp3" preload="none" loop></audio><script src="game.js?v=10"></script></body></html>
