@@ -65,41 +65,65 @@ html,body{height:100%;overflow:hidden}
 @media(max-width:360px){.build-panel .towerbtn{gap:5px;padding:6px}.build-panel .towerbtn .glyph{width:29px;flex-basis:29px;height:33px;font-size:22px}.build-panel .towerbtn b{font-size:12px}.build-panel .towerbtn em{font-size:10px}.result-card{padding:18px 13px}.overlay{padding:14px}.result-actions .modalbtn{font-size:12px}}
 @media(max-height:670px){.result-card,.stage-card{padding:13px 15px}.result-emblem{font-size:30px;margin:5px 0}.result-card h1{font-size:21px}.result-card .score{font-size:44px;margin:4px 0}.result-card .modalstats{margin:10px 0 7px;padding:5px}.reward-row{margin-bottom:7px;padding:6px 10px}.result-primary{min-height:42px;padding:8px}.result-actions{margin-top:7px}.result-actions .modalbtn{min-height:36px;padding:6px 4px}.result-share{padding:7px}.stage-choice{padding:7px 9px}.stage-card p{margin:2px 0 8px}.build-panel .towerbtn{min-height:54px;padding:6px}.build-panel .towerbtn em{display:block;font-size:10px}}
 
-/* Dedicated, in-viewport bottom dock. The board never moves or sits below the shop. */
-.controls{position:relative;flex:0 0 122px;height:122px;min-height:122px;padding:4px 2px 6px;display:flex;flex-direction:column;justify-content:center;gap:7px}
-.controls .actionrow{margin:0;min-height:43px}.controls .actionrow button{min-height:44px}
-.controls .skills{margin:0;min-height:39px;align-items:stretch}.controls .skill{padding:7px 4px}
-.controls[data-mode=build] .actionrow,.controls[data-mode=build] .skills,.controls[data-mode=upgrade] .actionrow,.controls[data-mode=upgrade] .skills{display:none}
-.controls .build-panel,.controls .upgrade{position:absolute;inset:0 0 4px;margin:0;max-width:100%;width:auto;height:auto;top:0;left:0;right:0;bottom:4px;z-index:10;box-shadow:0 2px 9px #071a2277;border-radius:13px;border:1px solid #c6ae7c93;background:#16343f;overflow:hidden}
-.controls .build-panel{padding:4px 5px 6px}
+/* Permanent combat controls: never replaced by the construction or upgrade dock. */
+.combat-toolbar{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,.74fr) repeat(3,minmax(0,1fr));gap:5px;flex:0 0 auto;margin:7px 0 5px;align-items:stretch}
+.combat-toolbar button{height:46px;min-height:44px;min-width:0;padding:3px 2px;border:1px solid #769eaa77;border-radius:10px;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:1px;line-height:1.1;white-space:nowrap;font-size:12px;letter-spacing:-.35px;font-weight:800}
+.combat-toolbar .wave{background:linear-gradient(#ffe197,#e6b45b);color:#26383b;border-color:#fbe2a899;box-shadow:0 2px 0 #936735;font-size:12px;white-space:normal;text-align:center}
+.combat-toolbar .wave:disabled{background:#193b48;color:#c1d8d6;border-color:#668d9666;box-shadow:none;opacity:1}
+.combat-toolbar .speed{background:#284e5b;color:#f7f9ef;border-color:#90b1b6aa;box-shadow:0 2px 0 #0c2631}
+.combat-toolbar .speed b{font-size:17px;line-height:1}.combat-toolbar .speed small{font-size:10px;color:#b7d1cc}
+.combat-toolbar .skill{background:#244956;color:#eef9f4;position:relative;font-size:11px;padding:3px 1px}
+.combat-toolbar .skill .skill-symbol{font-size:17px;line-height:1.1;font-weight:850;color:var(--skill-color)}
+.combat-toolbar .skill .skill-count{position:absolute;right:4px;top:3px;min-width:15px;height:15px;border-radius:8px;background:#102d39;color:#ffdfa0;text-align:center;font-size:10px;line-height:15px}
+.combat-toolbar #heal{--skill-color:#ffaaa0}.combat-toolbar #burst{--skill-color:#ffda7e}.combat-toolbar #freeze{--skill-color:#92dffd}
+.combat-toolbar .skill:disabled{opacity:1;background:#142f3c;border-color:#5f838b66;color:#b4c9ca}.combat-toolbar .skill:disabled .skill-symbol{color:#94a9a9}.combat-toolbar .skill:disabled .skill-count{color:#afc1bd}
+.combat-toolbar button:not(:disabled):active{transform:translateY(1px);filter:brightness(1.12)}
+.stat.castle-stat{cursor:pointer;position:relative;background:#102e3bee;color:inherit;font:inherit;touch-action:manipulation}
+.stat.castle-stat .heart{font-size:clamp(16px,4.5vw,22px)}
+.stat.castle-stat .castle-level{color:#e4c985;font-size:10px;margin-left:3px;display:inline}
+.stat.castle-stat[aria-pressed=true]{border-color:#ffe2a0;box-shadow:inset 0 0 0 1px #ffe2a080}
+.game-area{margin-top:0}
+.statusline{display:flex;align-items:center;gap:6px;flex:0 0 27px;min-width:0;min-height:27px;margin:0 0 4px}
+.statusline .maptag{position:static;flex:0 0 auto;font-size:10px;letter-spacing:-.25px;padding:4px 5px;border-radius:6px;line-height:1.2}
+.statusline .notice{flex:1;min-width:0;width:auto;max-width:none;margin:0;min-height:24px;height:24px;max-height:24px;padding:3px 6px;font-size:11px;text-align:right;line-height:16px;background:transparent;border:none;box-shadow:none;color:#dfeee4}
+/* Context dock always reserves the same space; only its contents switch. */
+.controls{position:relative;flex:0 0 122px;height:122px;min-height:122px;padding:0;display:block}
+.controls .build-panel,.controls .upgrade{position:absolute;inset:0 0 4px;margin:0;max-width:100%;width:auto;height:auto;z-index:10;box-shadow:0 2px 9px #071a2277;border-radius:13px;border:1px solid #c6ae7c93;background:#16343f;overflow:hidden}
+.controls .build-panel{padding:4px 5px 5px}
 .controls .build-heading{height:22px;padding:0 3px 3px;font-size:12px;line-height:1.1;color:#f7e7b9}
 .controls .build-heading .dismiss{width:31px;height:23px;font-size:18px;line-height:1;padding:0;background:#2f5360}
+.controls[data-mode=battle] .build-heading .dismiss{visibility:hidden}
+.controls[data-mode=battle] .build-heading{color:#bad3d0}
 .controls .shop{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;height:calc(100% - 22px)}
-.controls .build-panel .towerbtn{display:flex;flex-direction:column;justify-content:center;text-align:center;align-items:center;gap:2px;padding:3px 1px;min-height:0;max-height:none;height:100%;border:1px solid #90a8a880;border-top:3px solid var(--weapon-color);border-radius:9px;box-shadow:0 2px 0 #0a2835;font-size:11px}
+.controls .build-panel .towerbtn{display:flex;flex-direction:column;justify-content:center;text-align:center;align-items:center;gap:0;padding:2px 1px;min-height:0;max-height:none;height:100%;border:1px solid #90a8a880;border-top:3px solid var(--weapon-color);border-radius:9px;box-shadow:0 2px 0 #0a2835;font-size:11px}
 .controls .towerbtn[data-tower=arrow]{--weapon-color:#f3ce73}.controls .towerbtn[data-tower=cannon]{--weapon-color:#ffa56a}.controls .towerbtn[data-tower=frost]{--weapon-color:#83d8fb}.controls .towerbtn[data-tower=sniper]{--weapon-color:#c99cff}
-.controls .build-panel .towerbtn .glyph{background:transparent;border:0;flex:0 0 22px;width:26px;height:22px;line-height:1;font-size:23px;border-radius:0}
+.controls .build-panel .towerbtn .glyph{background:transparent;border:0;flex:0 0 35px;width:39px;height:35px;display:grid;place-items:center;border-radius:0;overflow:visible}
+.weapon-preview{display:block;width:39px;height:39px;object-fit:contain;pointer-events:none}
 .controls .build-panel .towerbtn b{font-size:clamp(10px,3.08vw,13px);line-height:1.15;letter-spacing:-.45px;white-space:nowrap;color:#fff}
-.controls .build-panel .towerbtn small{font-size:12px;line-height:1.15;margin-top:2px;color:#ffdf83;font-variant-numeric:tabular-nums}
-.controls .build-panel .towerbtn em{font-size:10px;line-height:1.1;margin-top:2px;color:#c4d9d5;display:block;white-space:nowrap}
-.controls .build-panel .towerbtn:disabled{opacity:.46}
-.controls .upgrade{padding:12px;align-items:center;gap:7px}
+.controls .build-panel .towerbtn small{font-size:12px;line-height:1.15;margin-top:1px;color:#ffdf83;font-variant-numeric:tabular-nums}
+.controls .build-panel .towerbtn em{font-size:10px;line-height:1.1;margin-top:1px;color:#c4d9d5;display:block;white-space:nowrap}
+.controls .build-panel .towerbtn:disabled{opacity:1;background:#183741;box-shadow:none;border-color:#7b929567;border-top-color:var(--weapon-color)}
+.controls .build-panel .towerbtn:disabled b{color:#c4d6d1}.controls .towerbtn[data-affordable=false] small{color:#ffac9f!important}
+.controls .upgrade{padding:10px;align-items:center;gap:7px}
 .controls .upgrade .desc{font-size:16px;line-height:1.3;overflow:hidden;letter-spacing:-.35px}
 .controls .upgrade .desc small{font-size:11px;line-height:1.5;white-space:normal}
 .controls .upgrade .mini{min-height:44px;padding:8px 10px;font-size:13px}
 .controls #closeUpgrade{min-width:37px;font-size:20px}
-@media(max-width:360px){.controls .shop{gap:3px}.controls .build-panel{padding:4px 4px 5px}.controls .build-panel .towerbtn em{font-size:9px}.controls .build-panel .towerbtn small{font-size:11px}.controls .upgrade .desc{font-size:14px}.controls .upgrade .mini{font-size:12px;padding:8px}}
-@media(max-height:670px){.controls{height:111px;min-height:111px;flex-basis:111px;gap:5px;padding:3px 2px 5px}.controls .actionrow{min-height:39px}.controls .actionrow button{min-height:39px}.controls .skills{min-height:34px}.controls .build-panel .towerbtn .glyph{font-size:20px;flex-basis:19px;height:19px}.controls .build-panel .towerbtn em{font-size:9px}.controls .build-panel .towerbtn{gap:1px}}
-
-.controls .build-panel .towerbtn .glyph{flex-basis:38px;width:42px;height:38px;display:grid;place-items:center;overflow:visible}
-.weapon-preview{display:block;width:41px;height:41px;object-fit:contain;pointer-events:none}
-.controls .build-panel .towerbtn{gap:0;padding:2px 1px}.controls .build-panel .towerbtn small,.controls .build-panel .towerbtn em{margin-top:1px}
-@media(max-height:670px){.controls .build-panel .towerbtn .glyph{height:32px;flex-basis:32px}.weapon-preview{width:35px;height:35px}}
+.controls[data-mode=castle] .upgrade{border-color:#efd08da5;background:#213e46}
+@media(max-width:360px){.combat-toolbar{gap:3px}.combat-toolbar button{font-size:11px}.combat-toolbar .skill{font-size:10px}.combat-toolbar .wave{font-size:11px}.combat-toolbar .skill .skill-count{right:2px}.controls .shop{gap:3px}.controls .build-panel{padding:4px 4px 5px}.controls .build-panel .towerbtn em{font-size:9px}.controls .build-panel .towerbtn small{font-size:11px}.controls .upgrade .desc{font-size:14px}.controls .upgrade .mini{font-size:12px;padding:8px}.statusline .notice{font-size:10px}}
+@media(max-height:670px){.combat-toolbar{margin:5px 0 3px}.combat-toolbar button{height:43px;min-height:43px}.combat-toolbar .skill .skill-symbol{font-size:15px}.controls{height:112px;min-height:112px;flex-basis:112px}.controls .build-panel .towerbtn .glyph{height:29px;flex-basis:29px}.weapon-preview{width:33px;height:33px}.controls .build-panel .towerbtn em{font-size:9px}.statusline{flex-basis:24px;min-height:24px;margin-bottom:3px}.statusline .notice{font-size:10px}}
 </style></head><body>
 <main class="app" id="app">
 <header class="top"><div class="brand"><div class="rune"><span>✦</span></div><div>룬의 성채<small>RUNE BASTION</small></div></div><div class="header-actions"><button class="iconbtn audio-btn" id="soundToggle" aria-label="효과음 켜기 또는 끄기" aria-pressed="true" title="효과음">🔊</button><button class="iconbtn audio-btn" id="musicToggle" aria-label="배경음악 켜기 또는 끄기" aria-pressed="true" title="배경음악">♪</button><button class="iconbtn" id="help" aria-label="게임 방법">?</button></div></header>
-<section class="stats" aria-label="게임 상태"><div class="stat"><span>성채 내구도</span><b class="heart" id="hp">20</b></div><div class="stat"><span>골드</span><b class="gold" id="gold">180</b></div><div class="stat"><span>공격</span><b id="wave">0/12</b></div><div class="stat"><span>점수</span><b id="score">0</b></div></section>
-<section class="game-area"><canvas id="board" width="848" height="1312" aria-label="육각형 타일 전장. 빈 타일을 누른 뒤 건설할 타워를 선택하세요."></canvas><div class="maptag" id="region">01 · 녹빛 협곡</div><div class="bossbar" id="bossbar">고대 수호자<i id="bossFill"></i></div></section><div class="notice" id="notice" role="status">빈 타일을 눌러 타워를 건설하세요</div>
-<section class="controls" id="controls" data-mode="battle"><div class="upgrade" id="upgrade"><div class="desc" id="towerDetail"></div><button class="mini up" id="upgradeBtn">강화</button><button class="mini" id="closeUpgrade" aria-label="선택 해제">×</button></div><div class="actionrow"><button class="wave" id="nextWave">전투 시작</button><button class="speed" id="speed" aria-label="진행 속도">1×</button></div><div class="build-panel" id="buildPanel" aria-label="타워 건설"><div class="build-heading"><b>타워 건설</b><button class="mini dismiss" id="cancelBuild" aria-label="건설 취소">×</button></div><div class="shop"><button class="towerbtn" data-tower="arrow"><span class="glyph" style="color:#f2ce80"><canvas class="weapon-preview" id="preview-arrow" width="180" height="180" aria-hidden="true"></canvas></span><span><b>수정 궁수</b><small>45 G</small><em>빠른 단일</em></span></button><button class="towerbtn" data-tower="cannon"><span class="glyph" style="color:#ffab75"><canvas class="weapon-preview" id="preview-cannon" width="180" height="180" aria-hidden="true"></canvas></span><span><b>화염 포탑</b><small>75 G</small><em>범위 폭발</em></span></button><button class="towerbtn" data-tower="frost"><span class="glyph" style="color:#94ddf7"><canvas class="weapon-preview" id="preview-frost" width="180" height="180" aria-hidden="true"></canvas></span><span><b>서리 첨탑</b><small>65 G</small><em>감속 51%</em></span></button><button class="towerbtn" data-tower="sniper"><span class="glyph" style="color:#d7a8ff"><canvas class="weapon-preview" id="preview-sniper" width="180" height="180" aria-hidden="true"></canvas></span><span><b>룬 저격탑</b><small>100 G</small><em>장거리</em></span></button></div></div><div class="skills"><button class="skill" id="heal">✚ 수리 <span>1</span></button><button class="skill" id="burst">✦ 충격파 <span>1</span></button><button class="skill" id="freeze">❄ 시간 정지 <span>1</span></button></div></section>
+<section class="stats" aria-label="게임 상태"><button class="stat castle-stat" id="castleSelect" aria-label="성채 강화" aria-pressed="false"><span>성채 <span class="castle-level" id="castleLevel">Lv.1</span></span><b class="heart" id="hp">20/20</b></button><div class="stat"><span>골드</span><b class="gold" id="gold">180</b></div><div class="stat"><span>공격</span><b id="wave">0/12</b></div><div class="stat"><span>점수</span><b id="score">0</b></div></section>
+<section class="combat-toolbar" aria-label="전투 조작">
+<button class="wave" id="nextWave">전투 시작</button><button class="speed" id="speed" aria-label="진행 속도"><b id="speedValue">1×</b><small>배속</small></button>
+<button class="skill" id="heal"><i class="skill-symbol" aria-hidden="true">✚</i>수리<span class="skill-count">1</span></button>
+<button class="skill" id="burst"><i class="skill-symbol" aria-hidden="true">✦</i>충격파<span class="skill-count">1</span></button>
+<button class="skill" id="freeze"><i class="skill-symbol" aria-hidden="true">❄</i>시간 정지<span class="skill-count">1</span></button>
+</section>
+<section class="game-area"><canvas id="board" width="848" height="1312" aria-label="육각형 타일 전장. 빈 타일을 누른 뒤 건설할 타워를 선택하세요."></canvas><div class="bossbar" id="bossbar">고대 수호자<i id="bossFill"></i></div></section><div class="statusline"><div class="maptag" id="region">01 · 녹빛 협곡</div><div class="notice" id="notice" role="status">빈 타일을 눌러 타워를 건설하세요</div></div>
+<section class="controls" id="controls" data-mode="battle"><div class="upgrade" id="upgrade"><div class="desc" id="towerDetail"></div><button class="mini up" id="upgradeBtn">강화</button><button class="mini" id="closeUpgrade" aria-label="선택 해제">×</button></div><div class="build-panel" id="buildPanel" aria-label="타워 건설"><div class="build-heading"><b id="buildHeading">빈 타일을 먼저 선택하세요</b><button class="mini dismiss" id="cancelBuild" aria-label="건설 취소">×</button></div><div class="shop"><button class="towerbtn" data-tower="arrow"><span class="glyph" style="color:#f2ce80"><canvas class="weapon-preview" id="preview-arrow" width="180" height="180" aria-hidden="true"></canvas></span><span><b>수정 궁수</b><small>45 G</small><em>빠른 단일</em></span></button><button class="towerbtn" data-tower="cannon"><span class="glyph" style="color:#ffab75"><canvas class="weapon-preview" id="preview-cannon" width="180" height="180" aria-hidden="true"></canvas></span><span><b>화염 포탑</b><small>75 G</small><em>범위 폭발</em></span></button><button class="towerbtn" data-tower="frost"><span class="glyph" style="color:#94ddf7"><canvas class="weapon-preview" id="preview-frost" width="180" height="180" aria-hidden="true"></canvas></span><span><b>서리 첨탑</b><small>65 G</small><em>감속 51%</em></span></button><button class="towerbtn" data-tower="sniper"><span class="glyph" style="color:#d7a8ff"><canvas class="weapon-preview" id="preview-sniper" width="180" height="180" aria-hidden="true"></canvas></span><span><b>룬 저격탑</b><small>100 G</small><em>장거리</em></span></button></div></div></section>
 <div class="overlay" id="result" role="dialog" aria-modal="true" aria-labelledby="resultTitle"><div class="modal result-card" id="resultCard">
 <div class="result-stage" id="resultStage">1단계 · 녹빛 협곡</div>
 <div class="result-emblem" id="resultEmblem" aria-hidden="true">★★★</div><h1 id="resultTitle">단계 방어 성공!</h1><div class="score" id="finalScore">0</div><div class="record" id="record"></div>
@@ -114,6 +138,6 @@ html,body{height:100%;overflow:hidden}
 <button class="stage-choice" id="stage2"><span class="stage-swatch forest"></span><span><b>3단계 · 황혼 숲</b><small>어두운 숲길과 돌출 지형</small></span><span>›</span></button>
 <button class="stage-choice" id="stage3"><span class="stage-swatch lava"></span><span><b>4단계 · 불꽃 균열</b><small>용암과 검붉은 암석</small></span><span>›</span></button>
 <button class="stage-choice" id="stage4"><span class="stage-swatch desert"></span><span><b>5단계 · 태양의 유적</b><small>사막과 고대 석조 유적</small></span><span>›</span></button></div><button id="closeStagePicker" class="modalbtn secondary">돌아가기</button></div></div>
-<div class="overlay" id="helpOverlay"><div class="modal"><h1>성채를 지켜라</h1><p>5개의 전장에서 각 12웨이브를 막아 성채를 지키세요.</p><ol class="help-list"><li>길이 아닌 빈 육각 타일을 누르고 건설할 타워를 선택하세요.</li><li>건설된 타워를 다시 누르면 강화할 수 있습니다. 한 번 지은 타워는 제거할 수 없습니다.</li><li>첫 전투만 시작하면 이후 웨이브는 3초 준비 시간 뒤 자동 진행됩니다. 적을 처치하면 골드를 얻습니다.</li><li>위험할 때 수리·충격파·시간 정지를 한 번씩 사용하세요.</li><li>4·8·12웨이브에는 강력한 보스가 나타납니다. 룬 저격탑은 일반 타워보다 먼 적까지 공격합니다.</li></ol><button id="closeHelp" class="modalbtn">전투로 돌아가기</button><button id="restart" class="modalbtn secondary">현재 전장 다시 시작</button></div></div>
+<div class="overlay" id="helpOverlay"><div class="modal"><h1>성채를 지켜라</h1><p>5개의 전장에서 각 12웨이브를 막아 성채를 지키세요.</p><ol class="help-list"><li>길이 아닌 빈 육각 타일을 누르고 건설할 타워를 선택하세요.</li><li>건설된 타워나 성채를 누르면 강화할 수 있습니다. 성채 강화는 최대 내구도를 늘리고 내구도를 일부 회복합니다. 타워는 제거할 수 없습니다.</li><li>첫 전투만 시작하면 이후 웨이브는 3초 준비 시간 뒤 자동 진행됩니다. 적을 처치하면 골드를 얻습니다.</li><li>상단 전투 바에서 배속을 바꾸고, 위험할 때 수리·충격파·시간 정지를 한 번씩 사용하세요. 건설·강화 중에도 사용할 수 있습니다.</li><li>4·8·12웨이브에는 강력한 보스가 나타납니다. 룬 저격탑은 일반 타워보다 먼 적까지 공격합니다.</li></ol><button id="closeHelp" class="modalbtn">전투로 돌아가기</button><button id="restart" class="modalbtn secondary">현재 전장 다시 시작</button></div></div>
 </main>
-<audio id="bgmAudio" src="audio/bgm.mp3" preload="none" loop></audio><script src="game.js?v=10"></script></body></html>
+<audio id="bgmAudio" src="audio/bgm.mp3" preload="none" loop></audio><script src="game.js?v=11"></script></body></html>
