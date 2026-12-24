@@ -75,7 +75,7 @@ assert.equal(run('isChristmas(new Date(2026,11,23))'),false);assert.equal(run('i
  assert.ok(tb.includes('id="combatScroll"')||html.indexOf('id="combatScroll"')>html.indexOf('id="combatToolbar"'));
  assert.ok(/\.combat-toolbar\[data-mode=ready\][^{]*\{[^}]*display:none/.test(html)||/\[data-mode=ready\][^{]*\.skill\{display:none/.test(html),'ready state must hide speed/skill buttons');
  assert.ok(/\[data-mode=combat\][^{]*\.wave\{display:none/.test(html),'combat state must hide the wave button');
- assert.ok(html.includes('game.js?v=31'),'cache version must be v=31');
+ assert.ok(html.includes('game.js?v=32'),'cache version must be v=32');
  // HUD: compact group (성채·골드·공격) + larger score box + menu right
  assert.ok(/<div class="hud-group"[^>]*>[\s\S]*?id="castleSelect"[\s\S]*?id="gold"[\s\S]*?id="wave"[\s\S]*?<\/div>\s*<div class="hud-cell score-cell"/.test(html),'HUD must group 성채·골드·공격 and separate score box');
  assert.ok(html.indexOf('id="scoreBox"')<html.indexOf('id="menuToggle"'));
@@ -968,7 +968,7 @@ console.log('PASS: collapsed HUD menu opens/closes and holds sound, music and he
 // --- v25: 3D tower aim flip, big luminous arrow, tamed walk cycles, Rudolph glide, breath.png burst VFX, cache v=25 ---
 {
  const html=fs.readFileSync('index.html','utf8'),js=fs.readFileSync('game.js','utf8');
- assert.ok(html.includes('game.js?v=31'),'index.html loads game.js?v=31');
+ assert.ok(html.includes('game.js?v=32'),'index.html loads game.js?v=32');
  assert.equal(run('SPRITE_VERSION'),28);assert.equal(run('SPRITE_QUERY'),'?v=28');
  assert.equal(run('SPRITE_PATHS.breath'),'./sprites/breath.png');assert.equal(Object.keys(run('SPRITE_PATHS')).length,50,'50 sprites incl. breath.png + 7 frame-B + 24 frame-F walk sprites + slash');
  assert.ok(fs.existsSync('sprites/breath.png')&&fs.statSync('sprites/breath.png').size>20000,'breath.png present');
@@ -1068,7 +1068,7 @@ console.log('PASS: collapsed HUD menu opens/closes and holds sound, music and he
 // --- v26: 7 frame-B walk sprites, boss-kill slow-mo zoom finisher, on-screen 3rd dragon burst (version bumped to v27 in v27) ---
 {
  const html=fs.readFileSync('index.html','utf8'),js=fs.readFileSync('game.js','utf8');
- assert.ok(html.includes('game.js?v=31'),'index.html loads game.js?v=31');
+ assert.ok(html.includes('game.js?v=32'),'index.html loads game.js?v=32');
  assert.equal(run('SPRITE_VERSION'),28);assert.equal(run('SPRITE_QUERY'),'?v=28');
  const table=run('SPRITE_PATHS');
  assert.equal(Object.keys(table).length,50,'50 sprites in SPRITE_PATHS (18 + 7 frame-B + 24 frame-F + slash)');
@@ -1197,7 +1197,7 @@ console.log('PASS: collapsed HUD menu opens/closes and holds sound, music and he
 // --- v27: 6 walkers × 4-frame full walk cycles (f0→f1→f2→f3), JAEYEONG84 boss stays 2-frame, cache v=27 ---
 {
  const html=fs.readFileSync('index.html','utf8'),js=fs.readFileSync('game.js','utf8');
- assert.ok(html.includes('game.js?v=31'),'index.html loads game.js?v=31');
+ assert.ok(html.includes('game.js?v=32'),'index.html loads game.js?v=32');
  assert.equal(run('SPRITE_VERSION'),28);assert.equal(run('SPRITE_QUERY'),'?v=28');
  const table=run('SPRITE_PATHS');
  assert.equal(Object.keys(table).length,50,'50 sprites in SPRITE_PATHS (18 base + 7 frame-B + 24 frame-F + slash)');
@@ -1296,7 +1296,7 @@ console.log('PASS: collapsed HUD menu opens/closes and holds sound, music and he
 // --- v28: Rudolph slash.png X-slash VFX + 쌍단검 난무! flurry, facing fix, comic boss KO, cache v=28 ---
 {
  const html=fs.readFileSync('index.html','utf8'),js=fs.readFileSync('game.js','utf8');
- assert.ok(html.includes('game.js?v=31'),'index.html loads game.js?v=31');
+ assert.ok(html.includes('game.js?v=32'),'index.html loads game.js?v=32');
  assert.equal(run('SPRITE_VERSION'),28);assert.equal(run('SPRITE_QUERY'),'?v=28');
  const table=run('SPRITE_PATHS');
  assert.equal(Object.keys(table).length,50,'50 sprites in SPRITE_PATHS (incl. slash.png)');
@@ -1400,7 +1400,7 @@ console.log('PASS: collapsed HUD menu opens/closes and holds sound, music and he
 // Rudolph's 3 rotating signature skills, readable top-layer skill/combo text, nearest-hex tile picking, cache v=29 ---
 {
  const html=fs.readFileSync('index.html','utf8'),js=fs.readFileSync('game.js','utf8');
- assert.ok(html.includes('game.js?v=31'),'index.html loads game.js?v=31');
+ assert.ok(html.includes('game.js?v=32'),'index.html loads game.js?v=32');
 
  // 1) hero cooldown table, first use ready, cooldown start, gauge/seconds badge, pause, auto recharge, cap 1
  assert.deepEqual(JSON.parse(run('JSON.stringify(HERO_COOLDOWN)')),{burst:60,freeze:60,rudolph:30,santa:45,dragon:60},'burst 60s / freeze 60s / rudolph 30s / santa 45s / dragon 60s');
@@ -1455,32 +1455,35 @@ console.log('PASS: collapsed HUD menu opens/closes and holds sound, music and he
  assert.equal(run('skills.burst'),1,'burst auto recharges at 60s');
 
  // 2) kill combo — combo++ & comboTimer=4 on every kill, comboMult on kill score, decay, paused stop, badge UI
- assert.equal(run('comboMult(0)'),1);assert.equal(run('comboMult(4)'),1);assert.equal(run('comboMult(5)'),1.2);assert.equal(run('comboMult(9)'),1.2);assert.equal(run('comboMult(10)'),1.5);assert.equal(run('comboMult(19)'),1.5);assert.equal(run('comboMult(20)'),2);assert.equal(run('comboMult(29)'),2);assert.equal(run('comboMult(30)'),2.5);assert.equal(run('comboMult(99)'),2.5);
+ assert.equal(run('comboMult(0)'),1);assert.equal(run('comboMult(4)'),1);assert.equal(run('comboMult(5)'),1.3);assert.equal(run('comboMult(9)'),1.3);assert.equal(run('comboMult(10)'),1.8);assert.equal(run('comboMult(19)'),1.8);assert.equal(run('comboMult(20)'),2.5);assert.equal(run('comboMult(29)'),2.5);assert.equal(run('comboMult(30)'),3.5);assert.equal(run('comboMult(99)'),3.5);
+ assert.equal(run('comboGoldMult(0)'),1);assert.equal(run('comboGoldMult(4)'),1);assert.equal(run('comboGoldMult(5)'),1.15);assert.equal(run('comboGoldMult(9)'),1.15);assert.equal(run('comboGoldMult(10)'),1.3);assert.equal(run('comboGoldMult(19)'),1.3);assert.equal(run('comboGoldMult(20)'),1.5);assert.equal(run('comboGoldMult(29)'),1.5);assert.equal(run('comboGoldMult(30)'),1.75);assert.equal(run('comboGoldMult(99)'),1.75);
  run('reset(0);startWave();spawnQueue=[];makeEnemy("grunt");{const e=enemies[0];e.hp=1e9;e.maxHP=1000;e.gold=10;globalThis.__e=e}');
  run('damage(__e,1e9)');
  assert.equal(run('combo'),1);assert.equal(run('comboTimer'),4);assert.equal(run('kills'),1);
- assert.equal(run('score'),Math.round((1000*2+10*25)*1));
+ assert.equal(run('score'),100,'grunt kill = 100 × 1.0');assert.equal(run('gold'),190,'kill gold +10');
  run('paused=true;tick(1)');assert.equal(run('comboTimer'),4);assert.equal(run('combo'),1,'paused stops the combo timer');
  run('paused=false;tick(1.5)');assert.ok(Math.abs(run('comboTimer')-2.5)<1e-9);assert.equal(run('combo'),1);
  run('tick(2.5)');assert.equal(run('comboTimer'),0);assert.equal(run('combo'),0,'combo resets when timer reaches 0');
  run('reset(0);startWave();spawnQueue=[];for(let i=0;i<10;i++)makeEnemy("grunt");enemies.forEach(e=>{e.hp=1e9;e.maxHP=1000;e.gold=10})');
  run('score=0;for(let i=0;i<5;i++)damage(enemies[i],1e9)');
  assert.equal(run('combo'),5);
- assert.equal(run('score'),Math.round(2250)*4+Math.round(2250*1.2),'5th kill uses ×1.2');
+ assert.equal(run('score'),100*4+130,'5th kill uses ×1.3 (100 → 130)');
+ assert.equal(run('gold'),180+10*4+Math.round(10*1.15),'5th kill gold ×1.15 (+12)');
  run('for(let i=5;i<10;i++)damage(enemies[i],1e9)');assert.equal(run('combo'),10);
- assert.equal(run('score'),Math.round(2250)*4+Math.round(2250*1.2)*5+Math.round(2250*1.5),'10th kill uses ×1.5');
+ assert.equal(run('score'),100*4+130*5+180,'10th kill uses ×1.8 (100 → 180)');
+ assert.equal(run('gold'),180+10*4+Math.round(10*1.15)*5+Math.round(10*1.3),'10th kill gold ×1.30 (+13)');
  // overlay badge: hidden below 3, "N COMBO!" + ×mult + timer bar, pops on update
  run('combo=2;comboTimer=2;sync()');assert.equal(run('$("comboBadge").hidden'),true,'badge hidden below 3 combo');
- run('combo=3;comboTimer=4;sync()');assert.equal(run('$("comboBadge").hidden'),false);assert.equal(run('$("comboCount").textContent'),'3 COMBO!');assert.equal(run('$("comboMult").textContent'),'×1.0');
+ run('combo=3;comboTimer=4;sync()');assert.equal(run('$("comboBadge").hidden'),false);assert.equal(run('$("comboCount").textContent'),'3 COMBO!');assert.equal(run('$("comboMult").textContent'),'점수 ×1.0 · 골드 +0%');
  run('combo=12;comboTimer=3;sync()');
- assert.equal(run('$("comboCount").textContent'),'12 COMBO!');assert.equal(run('$("comboMult").textContent'),'×1.5');
- assert.equal(run('$("comboFill").style.width'),'75%');assert.equal(run('$("comboBadge").dataset.mult'),'1.5');
+ assert.equal(run('$("comboCount").textContent'),'12 COMBO!');assert.equal(run('$("comboMult").textContent'),'점수 ×1.8 · 골드 +30%');
+ assert.equal(run('$("comboFill").style.width'),'75%');assert.equal(run('$("comboBadge").dataset.mult'),'1.8');assert.equal(run('$("comboBadge").dataset.goldMult'),'1.30');
  run('$("comboBadge").animate=(kf,opt)=>{globalThis.__comboAnim={kf,opt}};comboPopSeq++;sync()');
  assert.ok(run('__comboAnim&&Array.isArray(__comboAnim.kf)&&JSON.stringify(__comboAnim.kf).includes("scale(1.22)")&&__comboAnim.opt.duration>0'),'pop animation fires on combo update');
  assert.ok(run('JSON.stringify(__comboAnim.kf).includes("translateX(-50%) scale(1.22)")'),'v31: pop animation keeps translateX(-50%) centred');
  run('enemies.length=0;makeEnemy("boss");combo=3;comboTimer=4;sync()');assert.equal(run('$("comboBadge").dataset.boss'),'1','boss bar shown → combo badge drops below it');
  run('enemies.length=0;makeEnemy("grunt");combo=3;comboTimer=4;sync()');assert.equal(run('$("comboBadge").dataset.boss'),'0');
- run('combo=20;comboTimer=2;comboPopSeq++;sync()');assert.equal(run('$("comboMult").textContent'),'×2.0');assert.equal(run('$("comboFill").style.width'),'50%');
+ run('combo=20;comboTimer=2;comboPopSeq++;sync()');assert.equal(run('$("comboMult").textContent'),'점수 ×2.5 · 골드 +50%');assert.equal(run('$("comboFill").style.width'),'50%');
  run('reset(0)');assert.equal(run('combo'),0);assert.equal(run('comboTimer'),0);run('sync()');assert.equal(run('$("comboBadge").hidden'),true,'reset clears combo');
  assert.ok(/<div class="combo-badge" id="comboBadge"[^>]*hidden/.test(html),'combo badge element in HTML');
  const ga=html.indexOf('class="game-area"');assert.ok(ga>=0&&html.indexOf('id="comboBadge"')>ga&&html.indexOf('id="comboBadge"')<html.indexOf('</section>',ga),'combo badge lives inside the game area overlay');
@@ -1527,7 +1530,7 @@ console.log('PASS: collapsed HUD menu opens/closes and holds sound, music and he
  assert.equal(run('__d0-__e4.hp'),100,'dragon damage itself is not a shatter source');
  assert.ok(run('advanceSanta.toString()').includes("heroDamage(e,100+wave*21,'santa')")&&run('advanceRudolph.toString()').includes("heroDamage(e,w.dmg,'rudolph')")&&run('triggerRudolphFlurry.toString()').includes("heroDamage(e,extra,'rudolph')")&&run('triggerRudolphRush.toString()').includes("heroDamage(e,crit,'rudolph')")&&run('triggerRudolphWhirl.toString()').includes("heroDamage(e,aoe,'rudolph')"),'rudolph & santa damage sites route through heroDamage');
 
- // 4) v31: HERO COMBO! — a different hero fired after the previous hero leaves the field: +500 score, +25G, gold status line
+ // 4) v31/v32: HERO COMBO! — a different hero fired after the previous hero leaves the field: +1,000 score, +35G, gold status line
  run('reset(0);christmasEnabled=true;startWave();spawnQueue=[];makeEnemy("tank");{const e=enemies[0];e.hp=1e6;e.maxHP=1e6}');
  assert.equal(run('score'),0);assert.equal(run('gold'),180);
  run("useSkill('rudolph')");assert.equal(run('lastHeroSkill'),'rudolph');assert.equal(run('heroComboTimer'),10,'combo window 10s from use');assert.equal(run('score'),0);assert.equal(run('gold'),180);
@@ -1536,13 +1539,13 @@ console.log('PASS: collapsed HUD menu opens/closes and holds sound, music and he
  assert.equal(run('rudolphEvent'),null,'Rudolph leaves the field');
  assert.ok(run('heroComboTimer')>5.5&&run('heroComboTimer')<=6,'combo window keeps >=6s from the exit');
  run("useSkill('santa')");
- assert.equal(run('score'),500,'HERO COMBO bonus score +500');
- assert.equal(run('gold'),205,'HERO COMBO bonus gold +25G');
- assert.equal(run('notice'),'HERO COMBO! +25G');assert.equal(run('$("notice").dataset.hot'),'1','status line gold highlight');
+ assert.equal(run('score'),1000,'HERO COMBO bonus score +1,000');
+ assert.equal(run('gold'),215,'HERO COMBO bonus gold +35G');
+ assert.equal(run('notice'),'HERO COMBO! +35G');assert.equal(run('$("notice").dataset.hot'),'1','status line gold highlight');
  assert.ok(run("fx.some(f=>f.kind==='skillText'&&f.text==='HERO COMBO!'&&f.style==='hero'&&f.size===19)"),'HERO COMBO! top-layer text');
  assert.equal(run('lastHeroSkill'),'santa');assert.equal(run('heroComboTimer'),10);
  run("santaEvent=null;heroCd.santa=0;skills.santa=1;lastHeroSkill='santa';heroComboTimer=6;useSkill('santa')");
- assert.equal(run('score'),500,'same hero does not trigger HERO COMBO');assert.equal(run('gold'),205);
+ assert.equal(run('score'),1000,'same hero does not trigger HERO COMBO');assert.equal(run('gold'),215);
  run('reset(0);christmasEnabled=true;startWave();spawnQueue=[];makeEnemy("tank");{const e=enemies[0];e.hp=1e6;e.maxHP=1e6};useSkill("rudolph")');
  run('for(let i=0;i<10&&rudolphEvent;i++)tick(.7)');assert.equal(run('rudolphEvent'),null);
  run('for(let i=0;i<7;i++)tick(1)');assert.equal(run('heroComboTimer'),0);
@@ -1702,8 +1705,8 @@ console.log('PASS: collapsed HUD menu opens/closes and holds sound, music and he
  assert.ok(js.includes('Math.ceil(cd)')&&js.includes('1-cd/HERO_COOLDOWN[k]'),'badge seconds (ceil) + fill = 1 - cd/max in game.js');
 
  console.log('PASS v29-1: cooldowns (v31: burst 60s / freeze 60s / rudolph 30s / santa 45s / dragon 60s) — start on use, real-time tick (paused stops), auto recharge at 0, charges capped at 1, reuse blocked with "충격파/시간 정지/루돌프 쿨타임 N초 남음", button bottom→top --fill gauge + ceil seconds badge, ready pulse');
- console.log('PASS v29-2: kill combo — combo++/comboTimer=4 per kill, comboMult 1.0/1.2/1.5/2.0/2.5 on kill score, 4s decay (paused stops), "12 COMBO! ×1.5" top-centre overlay badge (v31: left 50% + translateX(-50%), boss bar → top 58px) with timer bar + centred pop animation (hidden <3)');
- console.log('PASS v29-3: chilled synergy (v31 split) — ×1.8: Rudolph = 빙결 분쇄! (cyan/gold sparks, text #7eeeff) / Santa = 열충격! (orange/gold sparks, text #ffb15a); 1.2s throttle, skipped while another big skill text is up; HERO COMBO! — different hero after the previous leaves (10s from use, >=6s from exit): +500 score, +25G, gold status line + top text');
+ console.log('PASS v29-2: kill combo — combo++/comboTimer=4 per kill, comboMult 1.0/1.3/1.8/2.5/3.5 on kill score, comboGoldMult 1.0/1.15/1.3/1.5/1.75 on kill gold, 4s decay (paused stops), "12 COMBO! 점수 ×1.8 · 골드 +30%" top-centre overlay badge (v31: left 50% + translateX(-50%), boss bar → top 58px) with timer bar + centred pop animation (hidden <3)');
+ console.log('PASS v29-3: chilled synergy (v31 split) — ×1.8: Rudolph = 빙결 분쇄! (cyan/gold sparks, text #7eeeff) / Santa = 열충격! (orange/gold sparks, text #ffb15a); 1.2s throttle, skipped while another big skill text is up; HERO COMBO! — different hero after the previous leaves (10s from use, >=6s from exit): +1,000 score, +35G, gold status line + top text');
  console.log('PASS v29-4: Rudolph 3 signature skills every 4th hit — 0 쌍단검 난무! / 1 붉은 코 돌진! (crimson flash+trail, up to 5 along line ×2.0 crit, 1.0s stun, micro shake) / 2 회오리 참격! (spin, 3 swirl rings r120 gold/cyan/crimson, 2 crossed slash.png, ×1.8 AoE + knockback)');
  console.log('PASS v29-5: top-layer skill/combo text — dark pill + skill-colour border + lineWidth 5 black outline, 17~19px 900 bold, drawn once after slash/fx/particles/rings');
  console.log('PASS v29-6: nearest-hex tile picking — castle only answers inside its own tile; empty/road tiles above and beside the castle (portrait + landscape) are always selected instead of opening the castle panel');
@@ -1712,7 +1715,7 @@ console.log('PASS: collapsed HUD menu opens/closes and holds sound, music and he
 // --- v30: hex-tile range (hexDist), per-tile range highlight, map best + 5-stage total best, cache v=30 ---
 {
  const html=fs.readFileSync('index.html','utf8'),js=fs.readFileSync('game.js','utf8');
- assert.ok(html.includes('game.js?v=31'),'index.html loads game.js?v=31');
+ assert.ok(html.includes('game.js?v=32'),'index.html loads game.js?v=32');
 
  // 1) hexDist — axial hex distance on the odd-q offset grid (tile objects or [c,r] pairs)
  run('reset(0)');
@@ -1838,16 +1841,16 @@ console.log('PASS: collapsed HUD menu opens/closes and holds sound, music and he
  delete store['rune-bastion-best-map'];delete store['rune-bastion-best'];
  run('best=0;bestByMap=loadBestByMap(0);reset(0)');
  assert.equal(run('totalBestScore()'),0);
- run('score=12000;finish(true)'); // win bonus hp20/20 → +6000 → 18,000
- const s0=18000;
+ run('score=12000;finish(true)'); // v32 win bonus hp20×250 → +5000 → 17,000
+ const s0=17000;
  assert.equal(run('score'),s0);
  assert.equal(run('bestByMap[0]'),s0);
  assert.deepEqual(JSON.parse(store['rune-bastion-best-map']),[s0,0,0,0,0],'map 0 best saved as JSON array');
  assert.equal(store['rune-bastion-best'],String(s0),'legacy rune-bastion-best kept in sync');
  assert.equal(run('totalBestScore()'),s0);
- assert.equal(run('$("finalScore").textContent'),'18,000','result shows current map score');
- assert.equal(run('$("resultMapBest").textContent'),'맵 최고점 18,000점');
- assert.equal(run('$("resultTotalBest").textContent'),'🏆 5단계 합산 총점 18,000점');
+ assert.equal(run('$("finalScore").textContent'),'17,000','result shows current map score');
+ assert.equal(run('$("resultMapBest").textContent'),'맵 최고점 17,000점');
+ assert.equal(run('$("resultTotalBest").textContent'),'🏆 5단계 합산 총점 17,000점');
  assert.equal(run('$("record").textContent'),'✦ 새로운 최고 기록!');
  // map 2 (index 1) gets its own best
  run('reset(1)');assert.equal(run('totalBestScore()'),s0,'total best persists across map change');
@@ -1855,14 +1858,14 @@ console.log('PASS: collapsed HUD menu opens/closes and holds sound, music and he
  assert.equal(run('bestByMap[1]'),5000);assert.deepEqual(JSON.parse(store['rune-bastion-best-map']),[s0,5000,0,0,0]);
  assert.equal(run('totalBestScore()'),s0+5000);
  assert.equal(run('$("resultMapBest").textContent'),'맵 최고점 5,000점');
- assert.equal(run('$("resultTotalBest").textContent'),'🏆 5단계 합산 총점 23,000점');
+ assert.equal(run('$("resultTotalBest").textContent'),'🏆 5단계 합산 총점 22,000점');
  assert.equal(run('$("record").textContent'),'✦ 새로운 최고 기록!');
  // lower score on map 0 does not overwrite its best or the total
  run('reset(0);score=1000;finish(false)');
  assert.equal(run('bestByMap[0]'),s0);assert.equal(run('score'),1000);
- assert.equal(run('$("record").textContent'),'최고 기록 18,000점');
- assert.equal(run('$("resultMapBest").textContent'),'맵 최고점 18,000점');
- assert.equal(run('$("resultTotalBest").textContent'),'🏆 5단계 합산 총점 23,000점');
+ assert.equal(run('$("record").textContent'),'최고 기록 17,000점');
+ assert.equal(run('$("resultMapBest").textContent'),'맵 최고점 17,000점');
+ assert.equal(run('$("resultTotalBest").textContent'),'🏆 5단계 합산 총점 22,000점');
  // higher score on map 0 updates its map best, total and legacy best
  run('reset(0);score=20000;finish(false)');
  assert.equal(run('bestByMap[0]'),20000);assert.equal(run('totalBestScore()'),25000);
@@ -1904,7 +1907,7 @@ console.log('PASS: collapsed HUD menu opens/closes and holds sound, music and he
 // burst/freeze 60s cooldowns, combo badge top-centre, tower range -1 tile + strong range highlight, enemy path flow, cache v=31 ---
 {
  const html=fs.readFileSync('index.html','utf8'),js=fs.readFileSync('game.js','utf8');
- assert.ok(html.includes('game.js?v=31'),'index.html loads game.js?v=31');
+ assert.ok(html.includes('game.js?v=32'),'index.html loads game.js?v=32');
 
  // 1) hero active lock — only one hero on the field; other hero buttons show data-busy="1" and click answers with the waiting message (no cooldown/charge spent)
  assert.ok(js.includes('function activeHero()')&&js.includes("say('다른 영웅 출격 중 · 잠시 후 사용',1.6)"),'activeHero() guard + waiting status text');
@@ -1996,4 +1999,72 @@ console.log('PASS: collapsed HUD menu opens/closes and holds sound, music and he
  console.log('PASS v31-3: Rudolph 4-hit tempo (% 4 === 0, floor(hits/4-1)%3 → 4 flurry / 8 rush / 12 whirl); Santa on chilled = 열충격! (#ffb15a orange/gold), Rudolph on chilled = 빙결 분쇄! (#7eeeff cyan/gold), both ×1.8');
  console.log('PASS v31-4: enemy path flow — translucent centre line + dark bed + flowing dashed glow + chevron arrows (›) sliding toward the castle, drawn above tiles and below towers/enemies (portrait + landscape)');
  console.log('PASS v31-5: combo badge top-centre (left 50% + translateX(-50%), centred pop animation, drops to top 58px under boss bar); burst/freeze 60s cooldown with same gauge + seconds badge (충격파/시간 정지 쿨타임 N초 남음); tower ranges -1 tile (arrow/cannon/frost 1→2→3, sniper 2→3→4) + strong range highlight (fill α .28, outline lineWidth 2.8 α .92)');
+}
+
+// --- v32: score·gold rework — per-kind kill score (100/120/250/2000), combo score + gold tiers,
+// HERO COMBO! +1,000/+35G, wave clear +300×wave, perfect wave +500 (waveHit), stage clear hp×250, badge subtitle, cache v=32 ---
+{
+ const html=fs.readFileSync('index.html','utf8'),js=fs.readFileSync('game.js','utf8');
+ assert.ok(html.includes('game.js?v=32'),'index.html loads game.js?v=32');
+ assert.ok(html.includes('<span id="comboMult">점수 ×1.0 · 골드 +0%</span>'),'combo badge markup carries the score/gold subtitle');
+ assert.ok(js.includes('KILL_SCORE={grunt:100,runner:120,tank:250,boss:2000}')&&js.includes('WAVE_CLEAR_SCORE=300,PERFECT_WAVE_SCORE=500,STAGE_HP_SCORE=250'),'v32 score/gold constants');
+ assert.ok(js.includes('function comboGoldMult(c)')&&js.includes('Math.round(e.gold*comboGoldMult(combo))')&&js.includes('KILL_SCORE[e.kind]'),'kill gold × comboGoldMult and kill score by kind');
+ assert.ok(js.includes('score+=hp*STAGE_HP_SCORE')&&js.includes('waveHit=true')&&js.includes('waveHit=false'),'stage HP bonus + perfect wave flag');
+
+ // 1) base kill score by enemy kind (first hit combo 1 → ×1.0)
+ for(const [kind,exp] of [['grunt',100],['runner',120],['tank',250],['boss',2000]]){
+  run(`reset(0);startWave();spawnQueue=[];enemies.length=0;makeEnemy('${kind}');{const e=enemies[0];e.hp=1e9;e.maxHP=1e9;e.gold=0;globalThis.__e=e};combo=0;comboTimer=0;score=0;gold=0;damage(__e,1e9)`);
+  assert.equal(run('score'),exp,`${kind} kill = ${exp} × combo 1.0`);
+ }
+
+ // 2) combo score tiers (<5 ×1.0 / 5 ×1.3 / 10 ×1.8 / 20 ×2.5 / 30+ ×3.5) + gold bonus (+0/15/30/50/75%)
+ for(const [before,expScore,expGold] of [[0,100,100],[4,130,115],[9,180,130],[19,250,150],[29,350,175]]){
+  run(`reset(0);startWave();spawnQueue=[];enemies.length=0;makeEnemy('grunt');{const e=enemies[0];e.hp=1e9;e.maxHP=1e9;e.gold=100;globalThis.__e=e};combo=${before};comboTimer=4;score=0;gold=0;damage(__e,1e9)`);
+  assert.equal(run('combo'),before+1);
+  assert.equal(run('score'),expScore,`combo ${before+1} kill score tier`);
+  assert.equal(run('gold'),expGold,`combo ${before+1} kill gold tier`);
+ }
+ for(const [c,exp] of [[3,'점수 ×1.0 · 골드 +0%'],[5,'점수 ×1.3 · 골드 +15%'],[10,'점수 ×1.8 · 골드 +30%'],[20,'점수 ×2.5 · 골드 +50%'],[30,'점수 ×3.5 · 골드 +75%']]){
+  run(`reset(0);combo=${c};comboTimer=4;sync()`);
+  assert.equal(run('$("comboBadge").hidden'),false,`badge shown at ${c} combo`);
+  assert.equal(run('$("comboMult").textContent'),exp,`badge subtitle at ${c} combo`);
+  assert.equal(run('comboBadgeText('+c+')'),exp);
+ }
+
+ // 3) HERO COMBO! +1,000 score · +35G
+ assert.equal(run('HERO_COMBO_SCORE'),1000);assert.equal(run('HERO_COMBO_GOLD'),35);
+
+ // 4) wave clear bonus +300×wave (status line), perfect wave (castle untouched) +500, waveHit reset
+ run('reset(0);startWave();spawnQueue=[];enemies.length=0;score=0;gold=0;waveHit=false;tick(.01)');
+ assert.equal(run('completed'),1);assert.equal(run('phase'),'ready');
+ assert.equal(run('score'),800,'wave 1 clear 300 + perfect 500');
+ assert.equal(run('gold'),27,'wave 1 gold 22+5');
+ assert.ok(run('notice').includes('점수 +300')&&run('notice').includes('퍼펙트 +500'),'status line announces wave score + perfect');
+ assert.equal(run('waveHit'),false,'waveHit reset after the wave');
+ run('reset(0);startWave();spawnQueue=[];enemies.length=0;score=0;gold=0;waveHit=true;tick(.01)');
+ assert.equal(run('score'),300,'damaged wave gets only 300×wave');
+ assert.ok(!run('notice').includes('퍼펙트'),'no perfect bonus when the castle was hit');
+ run('reset(0);wave=2;startWave();spawnQueue=[];enemies.length=0;score=0;gold=0;waveHit=false;tick(.01)');
+ assert.equal(run('wave'),3);assert.equal(run('score'),900+500,'wave 3 clear 900 + perfect 500');
+ assert.ok(run('notice').includes('점수 +900'));
+ // castle hit inside a wave sets waveHit → no perfect bonus, flag resets at clear
+ run('reset(0);startWave();spawnQueue=[];enemies.length=0;score=0;gold=0;makeEnemy("grunt");{const e=enemies[0];e.segment=path.length-2;e.progress=0;e.speed=200;e.damage=1}');
+ assert.equal(run('waveHit'),false,'wave starts clean (reset in startWave)');
+ run('tick(.5)');
+ assert.equal(run('hp'),19);assert.equal(run('waveHit'),false,'waveHit reset at wave clear');
+ assert.equal(run('score'),300,'castle hit during the wave → no perfect +500');
+ assert.ok(!run('notice').includes('퍼펙트'));
+
+ // 5) stage clear remaining castle HP bonus hp × 250 (20/20 = +5,000)
+ run('reset(0);score=0;hp=20;finish(true)');assert.equal(run('score'),5000,'hp 20×250 = +5,000');
+ run('reset(0);score=0;hp=17;finish(true)');assert.equal(run('score'),4250,'hp 17×250 = +4,250');
+ run('reset(0);score=1000;hp=20;finish(false)');assert.equal(run('score'),1000,'loss gets no stage HP bonus');
+ // final wave 12: wave clear 3,600 + perfect 500 + hp 20×250 → win
+ run('reset(0);wave=11;score=0;hp=20;waveHit=false;startWave();spawnQueue=[];enemies.length=0;tick(.01)');
+ assert.equal(run('wave'),12);assert.equal(run('completed'),12);
+ assert.equal(run('score'),3600+500+5000,'wave 12 clear 3600 + perfect 500 + hp 20×250');
+ assert.equal(run('resultKind'),'win');
+
+ console.log('PASS v32-1: kill score by kind — grunt 100 / runner 120 / tank 250 / boss 2,000 × combo score tier (1.0/1.3/1.8/2.5/3.5); combo gold bonus ×1.0/1.15/1.30/1.50/1.75 on kill gold; badge subtitle "점수 ×1.8 · 골드 +30%"');
+ console.log('PASS v32-2: HERO COMBO! +1,000 score / +35G; wave clear +300×wave with status line; perfect (no castle damage) wave +500 via waveHit reset in startWave/clear; stage clear hp×250 (20/20 = +5,000); cache v=32');
 }
