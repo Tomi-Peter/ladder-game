@@ -20,11 +20,12 @@ setLandscape(false);
 // v30: range is measured in hex tiles (see hexDist / towerRange) — Lv.1 2칸 → Lv.2 3칸 → Lv.3 4칸 (sniper 3→4→5).
 const TYPES={arrow:{name:'수정 궁수',role:'빠른 단일 공격',cost:45,damage:16,range:1,rate:.55,color:'#f8d481',base:'#246a68'},cannon:{name:'화염 포탑',role:'범위 폭발 피해',cost:75,damage:43,range:1,rate:1.35,color:'#ff9a65',base:'#a05741'},frost:{name:'서리 첨탑',role:'이동속도 51% 감소',cost:65,damage:10,range:1,rate:.82,color:'#81d9fd',base:'#4c8396'},sniper:{name:'룬 저격탑',role:'장거리 고위력 단일 공격',cost:100,damage:75,range:2,rate:1.95,color:'#d7a8ff',base:'#76589b'}};
 const MAPS=[
-{name:'녹빛 협곡',biome:'valley',land:['#73ae7e','#84ba85','#90c791','#69a378'],side:'#416f5b',edge:'#355b59',path:'#dfbd83',pathSide:'#a28758',water:'#2c6770',holes:[]},
-{name:'서리 고원',biome:'ice',land:['#adcfdc','#c7dede','#bad9e1','#9fb8c9'],side:'#577a8d',edge:'#3d657c',path:'#d6b78a',pathSide:'#8c847d',water:'#35556e',holes:[[0,0],[5,0],[0,8],[5,8]]},
-{name:'황혼 숲',biome:'forest',land:['#7a9d69','#91aa71','#a1b076','#82a184'],side:'#425e50',edge:'#324f4e',path:'#cfad86',pathSide:'#876b63',water:'#4a485d',holes:[[0,0],[5,0],[5,1],[1,8],[5,8]]},
-{name:'불꽃 균열',biome:'lava',land:['#8c7772','#a08b7d','#af9784','#826d70'],side:'#684d50',edge:'#4e393f',path:'#d99f6c',pathSide:'#83513c',water:'#782f36',holes:[[0,0],[0,1],[5,8],[0,8]]},
-{name:'태양의 유적',biome:'desert',land:['#d6bd83','#e5cc95','#c9ab75','#d9b47b'],side:'#957653',edge:'#785d4c',path:'#a87650',pathSide:'#745038',water:'#74614a',holes:[[0,0],[0,1],[5,0],[5,8]]}
+// v33: road tiles get a clearly brighter/darker warm earth tone against their land tiles (contrast ≥ ~1.4, no animation)
+{name:'녹빛 협곡',biome:'valley',land:['#73ae7e','#84ba85','#90c791','#69a378'],side:'#416f5b',edge:'#355b59',path:'#f5dfa4',pathSide:'#8f6f45',water:'#2c6770',holes:[]},
+{name:'서리 고원',biome:'ice',land:['#adcfdc','#c7dede','#bad9e1','#9fb8c9'],side:'#577a8d',edge:'#3d657c',path:'#b88652',pathSide:'#7a5a3c',water:'#35556e',holes:[[0,0],[5,0],[0,8],[5,8]]},
+{name:'황혼 숲',biome:'forest',land:['#7a9d69','#91aa71','#a1b076','#82a184'],side:'#425e50',edge:'#324f4e',path:'#f5dda2',pathSide:'#9a7b4e',water:'#4a485d',holes:[[0,0],[5,0],[5,1],[1,8],[5,8]]},
+{name:'불꽃 균열',biome:'lava',land:['#8c7772','#a08b7d','#af9784','#826d70'],side:'#684d50',edge:'#4e393f',path:'#ffc68c',pathSide:'#96562f',water:'#782f36',holes:[[0,0],[0,1],[5,8],[0,8]]},
+{name:'태양의 유적',biome:'desert',land:['#d6bd83','#e5cc95','#c9ab75','#d9b47b'],side:'#957653',edge:'#785d4c',path:'#7d5233',pathSide:'#573823',water:'#74614a',holes:[[0,0],[0,1],[5,0],[5,8]]}
 ];
 const key=(c,r)=>`${c},${r}`, find=(c,r)=>tilesByKey.get(key(c,r));
 let mapIndex=0, tiles=[],tilesByKey=new Map(),path=[],towers=[],enemies=[],shots=[],fx=[],hp,gold,wave,completed,kills,score,speed=1,active=false,phase='ready',selectedType='arrow',selectedTower=null,selectedTile=null,spawnQueue=[],spawnDelay=0,skills,lastFrame=0,elapsed=0,paused=false,freezeTimer=0,noticeTimer=0,notice='';
@@ -41,6 +42,8 @@ let christmasEnabled=isChristmas(),santaEvent=null,rudolphEvent=null,dragonEvent
 let challengeScore=0,challengeMap=null;
 // ── v29: hero cooldowns (rudolph 30s / santa 45s / dragon 60s), kill combo & hero synergy combos ──
 const HERO_COOLDOWN={burst:60,freeze:60,rudolph:30,santa:45,dragon:60},HERO_NAMES={burst:'충격파',freeze:'시간 정지',rudolph:'루돌프',santa:'산타',dragon:'얼음 드래곤'},HERO_KEYS=['rudolph','santa','dragon'],COOLDOWN_KEYS=['burst','freeze','rudolph','santa','dragon'];
+// v33: every skill now costs gold (cooldown / charge / hero active-lock unchanged) — burst 30 / freeze 30 / rudolph 40 / santa 70 / dragon 100
+const HERO_COST={burst:30,freeze:30,rudolph:40,santa:70,dragon:100};
 let heroCd={burst:0,freeze:0,rudolph:0,santa:0,dragon:0},lastHeroSkill=null,heroComboTimer=0;
 const HERO_COMBO_WINDOW=10,HERO_COMBO_EXIT_WINDOW=6,HERO_COMBO_SCORE=1000,HERO_COMBO_GOLD=35;
 const COMBO_WINDOW=4.0,SHATTER_MULT=1.8,SHATTER_TEXT_CD=1.2;
@@ -52,7 +55,7 @@ const WAVE_CLEAR_SCORE=300,PERFECT_WAVE_SCORE=500,STAGE_HP_SCORE=250;
 function comboMult(c){return c>=30?3.5:c>=20?2.5:c>=10?1.8:c>=5?1.3:1}
 function comboGoldMult(c){return c>=30?1.75:c>=20?1.5:c>=10?1.3:c>=5?1.15:1}
 function comboGoldPct(c){return Math.round((comboGoldMult(c)-1)*100)}
-function comboBadgeText(c){return `점수 ×${comboMult(c).toFixed(1)} · 골드 +${comboGoldPct(c)}%`}
+function comboBadgeText(c){return `×${comboMult(c).toFixed(1)} · +${comboGoldPct(c)}%`}
 const comboReady=c=>c>=3;
 function parseChallenge(search){const out={score:0,map:null};if(!search)return out;for(const part of String(search).replace(/^\?/,'').split('&')){const [k,v='']=part.split('=');const val=Number(decodeURIComponent(v));if(k==='s'&&Number.isFinite(val)&&val>0)out.score=Math.floor(val);if(k==='m'&&v!==''&&Number.isInteger(val)&&val>=0&&val<MAPS.length)out.map=val}return out}
 function shareUrl(){const web=typeof location!=='undefined'&&location.origin&&location.pathname&&(!location.protocol||/^https?:$/.test(location.protocol));const base=web?location.origin+location.pathname:'https://tomi-peter.github.io/ladder-game/play/';return `${base}?s=${Math.round(score)}&m=${mapIndex}`}
@@ -246,10 +249,10 @@ function sync(){
  $('combatToolbar').dataset.mode=(active||(wave>0&&phase!=='over'))?'combat':'ready';$('combatToolbar').dataset.christmas=String(christmasEnabled);for(const id of ['santa','rudolph']){const b=$(id);if(b)b.hidden=!christmasEnabled}const dragonBtn=$('dragon');if(dragonBtn)dragonBtn.hidden=false;
  const chTag=$('challengeTag');if(chTag){chTag.hidden=!(challengeScore>0);if(challengeScore>0)chTag.textContent=`🎯 도전 목표 ${fmt(challengeScore)}점`}
   const busyHero=activeHero();
- for(const k of Object.keys(skills)){const b=$(k);if(!b)continue;const badge=b.querySelector('.skill-count'),hero=HERO_COOLDOWN[k]!==undefined,cd=hero?heroCd[k]:0,cooling=hero&&cd>0;if(badge)badge.textContent=cooling?`${Math.ceil(cd)}s`:String(skills[k]);const blocked=(k==='santa'||k==='rudolph')&&(!christmasEnabled||!enemies.some(e=>e.alive));b.disabled=!active||phase==='over'||blocked||(cooling?false:!skills[k]);if(hero){const fill=cooling?Math.max(0,Math.min(1,1-cd/HERO_COOLDOWN[k])):1;b.dataset.cd=cooling?'1':'0';b.dataset.fill=fill.toFixed(3);b.dataset.remain=cooling?String(Math.ceil(cd)):'0';b.dataset.ready=!cooling&&skills[k]>0?'1':'0';b.dataset.busy=HERO_KEYS.includes(k)&&busyHero&&busyHero!==k?'1':'0';b.style.setProperty?.('--fill',fill.toFixed(3))}}
+ for(const k of Object.keys(skills)){const b=$(k);if(!b)continue;const badge=b.querySelector('.skill-count'),hero=HERO_COOLDOWN[k]!==undefined,cd=hero?heroCd[k]:0,cooling=hero&&cd>0,cost=HERO_COST[k]||0,poor=hero&&!cooling&&gold<cost;if(badge)badge.textContent=cooling?`${Math.ceil(cd)}s`:String(skills[k]);const blocked=(k==='santa'||k==='rudolph')&&(!christmasEnabled||!enemies.some(e=>e.alive));b.disabled=!active||phase==='over'||blocked||(cooling||poor?false:!skills[k]);if(hero){const fill=cooling?Math.max(0,Math.min(1,1-cd/HERO_COOLDOWN[k])):poor?Math.max(0,Math.min(1,cost>0?gold/cost:0)):1;b.dataset.cd=cooling?'1':'0';b.dataset.poor=poor?'1':'0';b.dataset.cost=String(cost);b.dataset.affordable=String(gold>=cost);b.dataset.fill=fill.toFixed(3);b.dataset.remain=cooling?String(Math.ceil(cd)):'0';b.dataset.ready=!cooling&&!poor&&skills[k]>0?'1':'0';b.dataset.busy=HERO_KEYS.includes(k)&&busyHero&&busyHero!==k?'1':'0';b.style.setProperty?.('--fill',fill.toFixed(3))}}
  updateToolbarFade();
- // v29: combo badge (combo >= 3) — overlay on the map's top-right corner, timer bar + pop on update
- const cb=$('comboBadge');if(cb){const show=comboReady(combo)&&phase!=='over';cb.hidden=!show;cb.dataset.boss=enemies.some(e=>e.boss)?'1':'0';if(show){const cc=$('comboCount'),cm=$('comboMult'),cf=$('comboFill');if(cc)cc.textContent=`${combo} COMBO!`;if(cm)cm.textContent=comboBadgeText(combo);if(cf)cf.style.width=`${Math.max(0,Math.min(1,comboTimer/COMBO_WINDOW))*100}%`;cb.dataset.combo=String(combo);cb.dataset.mult=comboMult(combo).toFixed(1);cb.dataset.goldMult=comboGoldMult(combo).toFixed(2);if(cb.dataset.popSeq!==String(comboPopSeq)){cb.dataset.popSeq=String(comboPopSeq);if(typeof cb.animate==='function'){try{cb.animate([{transform:'translateX(-50%) scale(1)'},{transform:'translateX(-50%) scale(1.22) rotate(-2deg)',offset:.35},{transform:'translateX(-50%) scale(1)'}],{duration:280,easing:'cubic-bezier(.2,1.5,.4,1)'})}catch{}}}}}
+ // v33: combo badge lives inside #scoreBox (under the big score) — nothing floats over the map/gate/enemies, absolute so the score box height never changes
+ const cb=$('comboBadge'),sbx=$('scoreBox');if(cb){const show=comboReady(combo)&&phase!=='over';cb.hidden=!show;cb.dataset.boss=enemies.some(e=>e.boss)?'1':'0';cb.dataset.countdown=!active&&phase==='ready'&&autoTimer>0?'1':'0';if(sbx)sbx.dataset.combo=show?'1':'0';if(show){const cc=$('comboCount'),cm=$('comboMult'),cf=$('comboFill');if(cc)cc.textContent=`${combo}C`;if(cm)cm.textContent=comboBadgeText(combo);if(cf)cf.style.width=`${Math.max(0,Math.min(1,comboTimer/COMBO_WINDOW))*100}%`;cb.dataset.combo=String(combo);cb.dataset.mult=comboMult(combo).toFixed(1);cb.dataset.goldMult=comboGoldMult(combo).toFixed(2);if(cb.dataset.popSeq!==String(comboPopSeq)){cb.dataset.popSeq=String(comboPopSeq);if(typeof cb.animate==='function'){try{cb.animate([{transform:'translateX(-50%) scale(1)'},{transform:'translateX(-50%) scale(1.22) rotate(-2deg)',offset:.35},{transform:'translateX(-50%) scale(1)'}],{duration:280,easing:'cubic-bezier(.2,1.5,.4,1)'})}catch{}}if(sbx){sbx.dataset.popSeq=String(comboPopSeq);if(typeof sbx.animate==='function'){try{sbx.animate([{boxShadow:'inset 0 0 0 1px #f1cf8230,0 2px 0 #08222d,0 0 0 0 #ffe08a00'},{boxShadow:'inset 0 0 0 1px #ffe08acc,0 2px 0 #08222d,0 0 10px 2px #ffd97acc',offset:.35},{boxShadow:'inset 0 0 0 1px #f1cf8230,0 2px 0 #08222d,0 0 0 0 #ffe08a00'}],{duration:320,easing:'ease-out'})}catch{}}}}}}
  const box=$('upgrade');
  if(mode==='castle'){
   box.style.display='flex';$('towerDetail').innerHTML=`<span style="color:#ffe0a0">룬의 성채</span> Lv.${castleLevel}<small>내구도 ${hp}/${castleMaxHP()}${castleLevel<3?` → 최대 ${castleMaxHP()+8}`:''}</small><small>${castleLevel<3?'내구도 +8 회복 · 성벽 보강':'최대 강화 완료'}</small>`;
@@ -341,21 +344,24 @@ function pushSkillText(f){fx=fx.filter(v=>v.kind!=='skillText'&&v.kind!=='flurry
 // v29/v31: hero use starts its cooldown right away; using a different hero within the combo window (10s from use, >=6s after exit) fires HERO COMBO! (+1,000 score, +35G)
 function startHeroUse(k){heroCd[k]=HERO_COOLDOWN[k];if(heroComboTimer>0&&lastHeroSkill&&lastHeroSkill!==k){score+=HERO_COMBO_SCORE;gold+=HERO_COMBO_GOLD;const cc=path.at(-1);pushSkillText({kind:'skillText',style:'hero',size:19,x:cc.x,y:cc.y-74,t:1.15,text:'HERO COMBO!'});fx.push({kind:'ring',x:cc.x,y:cc.y-10,t:.6,max:.6,color:'#ffe58a'});say(`HERO COMBO! +${HERO_COMBO_GOLD}G`,2.4,true);fxSound('reward',.3)}lastHeroSkill=k;heroComboTimer=HERO_COMBO_WINDOW}
 function useSkill(which){if(!active||phase==='over')return;const c=path.at(-1);
- // v31: hero skills wait while another hero is still on the field (no cooldown spent)
+ // v29/v31/v33: skills answer with the remaining cooldown first (no gold spent)
+ if(HERO_COOLDOWN[which]!==undefined&&heroCd[which]>0){say(`${HERO_NAMES[which]} 쿨타임 ${Math.ceil(heroCd[which])}초 남음`,1.6);sync();return}
+ // v31: hero skills wait while another hero is still on the field (no gold/cooldown spent)
  const busyHero=activeHero();
  if(HERO_KEYS.includes(which)&&busyHero&&busyHero!==which){say('다른 영웅 출격 중 · 잠시 후 사용',1.6);sync();return}
- // v29/v31: skills answer with the remaining cooldown instead of firing while cooling
- if(HERO_COOLDOWN[which]!==undefined&&heroCd[which]>0){say(`${HERO_NAMES[which]} 쿨타임 ${Math.ceil(heroCd[which])}초 남음`,1.6);sync();return}
  if(!skills[which])return;
+ if((which==='santa'||which==='rudolph')&&(!christmasEnabled||!enemies.some(e=>e.alive)))return;
+ // v33: every skill costs gold — insufficient gold blocks the use (gold & cooldown untouched)
+ const cost=HERO_COST[which]||0;
+ if(gold<cost){say(`골드가 부족합니다 (필요 ${cost}G)`,1.6);sync();return}
+ gold-=cost;
  if(which==='santa'){
-  if(!christmasEnabled||!enemies.some(e=>e.alive))return;
   santaEvent={time:0,drops:0,gifts:[]};skills.santa--;shakeScreen(1.4,.22);
   fx.push({kind:'flash',x:c.x,y:c.y-22,t:.42,max:.42,r:64,color:'#ffe6a0'});
   for(let i=0;i<12;i++){const a=i*2.39996,r=16+(i%4)*12;fx.push({kind:'santaSpark',x:c.x+Math.cos(a)*r,y:c.y-8+Math.sin(a)*r*.5,t:.7+(i%3)*.15,max:.7+(i%3)*.15,ang:a,dist:26+(i%4)*12,sym:i%3===0?'✦':'❄',color:i%2?'#ffe08a':'#e6fbff'})}
   say('산타 썰매 출격 · 선물과 별똥별 폭격!',5);fxSound('reward',.32);startHeroUse('santa');sync();return
  }
  if(which==='rudolph'){
-  if(!christmasEnabled||!enemies.some(e=>e.alive))return;
   const prev=path[path.length-2]||c;
   rudolphEvent={time:0,x:c.x+(prev.x-c.x)*.34,y:c.y+(prev.y-c.y)*.34,dir:prev.x<c.x?-1:1,target:null,cooldown:0,swing:0,swingMax:.36,combo:0,step:0,stepMark:0,walk:0,walking:false,launched:0,beams:[],hits:0,flurry:[],flurryCount:0,whirl:0,skillIdx:0};skills.rudolph--;shakeScreen(1.2,.18);
   fx.push({kind:'flash',x:rudolphEvent.x,y:rudolphEvent.y-16,t:.36,max:.36,r:46,color:'#ffe2a8'});fx.push({kind:'ring',x:rudolphEvent.x,y:rudolphEvent.y+2,t:.55,max:.55,color:'#ffe2a8'});
@@ -375,7 +381,7 @@ function hexPts(x,y,s=1){if(landscapeView){const h=RX*LAND_Y*s,w=RY*s;return [[x
 function ellipse(x,y,rx,ry,color){ctx.beginPath();ctx.ellipse(x,y,rx,ry,0,0,Math.PI*2);ctx.fillStyle=color;ctx.fill()}
 function line(x,y,x2,y2,color,w=1){ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x2,y2);ctx.strokeStyle=color;ctx.lineWidth=w;ctx.lineCap='round';ctx.stroke()}
 function label(s,x,y,size=12,color='#fff',align='center'){ctx.font=`800 ${size}px system-ui,sans-serif`;ctx.fillStyle=color;ctx.textAlign=align;ctx.textBaseline='middle';ctx.fillText(s,x,y)}
-function drawTile(t){let m=MAPS[mapIndex],{x,y}=t,p=hexPts(x,y),depth=landscapeView?9:13,source=t.original||t;let side=t.road?m.pathSide:m.side;poly([p[0],p[5],[p[5][0],p[5][1]+depth],[p[0][0],p[0][1]+depth]],side);poly([p[5],p[4],[p[4][0],p[4][1]+depth],[p[5][0],p[5][1]+depth]],side);poly([p[4],p[3],[p[3][0],p[3][1]+depth],[p[4][0],p[4][1]+depth]],m.edge);let fill=t.road?m.path:m.land[t.variant];poly(p,fill,t.road?'#6954479a':m.edge+'99',1.6);line(p[1][0],p[1][1]+1,p[2][0],p[2][1]+1,t.road?'#fff1b771':'#ffffff55',1.6);poly(hexPts(x,y,.88),null,t.road?'#f0e0b12c':'#deefd226',1.3);if(t.road&&!t.entry&&!t.castle){for(let i=0;i<3;i++){let a=seeded(t.c+i,t.r+1);ellipse(x-15+a*30,y-12+i*9,2.8,1.5,'#7a684b33')}}else if(!t.deco&&!t.castle){let ns=seeded(t.c+1,t.r);line(x-17,y+ns*20-10,x-13,y+ns*20-12,'#52765b48',1.5);line(x+15,y-7,x+18,y-10,'#d7e2ad5c',1.5)}
+function drawTile(t){let m=MAPS[mapIndex],{x,y}=t,p=hexPts(x,y),depth=landscapeView?9:13,source=t.original||t;let side=t.road?m.pathSide:m.side;poly([p[0],p[5],[p[5][0],p[5][1]+depth],[p[0][0],p[0][1]+depth]],side);poly([p[5],p[4],[p[4][0],p[4][1]+depth],[p[5][0],p[5][1]+depth]],side);poly([p[4],p[3],[p[3][0],p[3][1]+depth],[p[4][0],p[4][1]+depth]],m.edge);let fill=t.road?m.path:m.land[t.variant];poly(p,fill,t.road?'#3f2e20d9':m.edge+'99',t.road?2.2:1.6);line(p[1][0],p[1][1]+1,p[2][0],p[2][1]+1,t.road?'#fff8e0b0':'#ffffff55',1.6);poly(hexPts(x,y,.88),null,t.road?'#fff3cf4a':'#deefd226',1.4);if(t.road&&!t.entry&&!t.castle){for(let i=0;i<3;i++){let a=seeded(t.c+i,t.r+1);ellipse(x-15+a*30,y-12+i*9,2.8,1.5,'#7a684b33')}}else if(!t.deco&&!t.castle){let ns=seeded(t.c+1,t.r);line(x-17,y+ns*20-10,x-13,y+ns*20-12,'#52765b48',1.5);line(x+15,y-7,x+18,y-10,'#d7e2ad5c',1.5)}
 if(source===selectedTile){poly(hexPts(x,y,.92),null,'#295a4e',5);poly(hexPts(x,y,.84),'#f8d98275','#fff0ae',3.8);ellipse(x,y,12,12,'#244739');label('+',x,y,20,'#fff0bc')}else if(source===selectedDeco){poly(hexPts(x,y,.9),null,'#2c574a',5);poly(hexPts(x,y,.82),'#ffcf7a33','#ffe2a0',3.6)}else if(!t.road&&!t.deco&&!towers.some(a=>a.tile===source)&&phase==='ready'&&towers.length===0&&t.c>0&&t.c<COLS-1&&t.r>=1&&t.r<=ROWS-2&&path.some(p=>Math.hypot(p.x-source.x,p.y-source.y)<90)){poly(hexPts(x,y,.67),null,'#f6e4b2'+(Math.sin(elapsed*3)>0?'b0':'50'),2)}}
 function drawPine(x,y,s=1,color='#2c7869'){ellipse(x+5*s,y+2*s,13*s,6*s,'#193d3c47');poly([[x-2*s,y],[x+3*s,y],[x+3*s,y-11*s],[x-2*s,y-11*s]],'#725943');for(let k=0;k<3;k++){let h=(k===0?25:22)*s,r=(13-k*2)*s,base=y-5*s-k*9*s;poly([[x,base-h],[x-r,base],[x,base+3*s]],color);poly([[x,base-h],[x+r,base],[x,base+3*s]],k===0?'#22594f':'#397f70');}}
 function drawRock(t){let x=t.x,y=t.y;const biome=MAPS[mapIndex].biome;
@@ -1801,27 +1807,30 @@ function draw(){
  ctx.restore();
  if(freezeTimer>0)drawFreezeAmbient(vw,vh);
 }
-// v31: enemy path visibility — a soft translucent road centre line with flowing chevron arrows (›)
-// pointing toward the castle, drawn above the tiles and below towers/enemies (works in portrait + landscape).
+// v33: clean static road separation — moving chevrons, flowing dashes and the centre line are all gone (0 animated parts).
+// Every road/non-road hex boundary gets a crisp pale "road edge" rim (with a soft dark under-rim so it reads on bright tiles),
+// drawn above the tiles and below towers/enemies (portrait + landscape).
+function roadEdgeSegments(){
+ const out=[],SI=[0,5,4,3,2,1];
+ for(const t of tiles){
+  if(!t.road)continue;
+  const v=viewPoint(t.x,t.y),p=hexPts(v.x,v.y),c=t.c,r=t.r,up=c%2===0?1:0;
+  const nb=[[c-1,r-up],[c,r-1],[c+1,r-up],[c+1,r+(1-up)],[c,r+1],[c-1,r+(1-up)]];
+  for(let j=0;j<6;j++){
+   const s=landscapeView?SI[j]:j,q=nb[s],n=tilesByKey.get(key(q[0],q[1]));
+   if(n&&n.road)continue;
+   out.push([p[j][0],p[j][1],p[(j+1)%6][0],p[(j+1)%6][1]]);
+  }
+ }
+ return out;
+}
 function drawPathFlow(){
  if(!path||path.length<2)return;
- const pts=path.map(t=>viewPoint(t.x,t.y)),seg=[];let total=0;
- for(let i=1;i<pts.length;i++){const len=Math.hypot(pts[i].x-pts[i-1].x,pts[i].y-pts[i-1].y);if(len<.5)continue;seg.push({x0:pts[i-1].x,y0:pts[i-1].y,x1:pts[i].x,y1:pts[i].y,len,start:total});total+=len}
- if(!seg.length)return;
- ctx.save();ctx.lineJoin='round';ctx.lineCap='round';
- const trace=()=>{ctx.beginPath();ctx.moveTo(seg[0].x0,seg[0].y0);for(const s of seg)ctx.lineTo(s.x1,s.y1)};
- // soft dark bed for contrast on bright tiles, then a warm translucent centre line + flowing dashes
- ctx.globalAlpha=.2;ctx.strokeStyle='#0c1a21';ctx.lineWidth=17;trace();ctx.stroke();
- ctx.globalAlpha=.32;ctx.strokeStyle='#ffe6a6';ctx.lineWidth=8;trace();ctx.stroke();
- ctx.globalAlpha=.6;ctx.strokeStyle='#fff6d8';ctx.lineWidth=2.4;ctx.setLineDash([10,13]);ctx.lineDashOffset=-elapsed*36;trace();ctx.stroke();ctx.setLineDash([]);
- // small chevrons every 46px, sliding forward toward the castle
- const STEP=46,gap=(elapsed*44)%STEP;
- ctx.globalAlpha=.9;ctx.lineWidth=3.1;ctx.strokeStyle='#fff1b8';
- for(let d=gap;d<total;d+=STEP){
-  const s=seg.find(v=>d>=v.start&&d<=v.start+v.len);if(!s)continue;
-  const t=(d-s.start)/s.len,ux=(s.x1-s.x0)/s.len,uy=(s.y1-s.y0)/s.len,nx=-uy,ny=ux,x=s.x0+(s.x1-s.x0)*t,y=s.y0+(s.y1-s.y0)*t;
-  ctx.beginPath();ctx.moveTo(x-ux*5+nx*5.5,y-uy*5+ny*5.5);ctx.lineTo(x+ux*5,y+uy*5);ctx.lineTo(x-ux*5-nx*5.5,y-uy*5-ny*5.5);ctx.stroke();
- }
+ const edges=roadEdgeSegments();if(!edges.length)return;
+ ctx.save();ctx.lineCap='round';ctx.lineJoin='round';
+ const trace=()=>{ctx.beginPath();for(const e of edges){ctx.moveTo(e[0],e[1]);ctx.lineTo(e[2],e[3])}};
+ ctx.globalAlpha=.45;ctx.strokeStyle='#33241a';ctx.lineWidth=5;trace();ctx.stroke();
+ ctx.globalAlpha=.94;ctx.strokeStyle='#fff3d2';ctx.lineWidth=2.4;trace();ctx.stroke();
  ctx.restore();
 }
 // v30/v31: hex-tile range highlight — every tile within hexDist <= towerRange gets a clear tower-colour fill (α .28)
