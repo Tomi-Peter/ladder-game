@@ -18,7 +18,7 @@ function refreshOrientation(){if(typeof window!=='undefined')setLandscape(window
 function drawUpright(x,y,fn){const a=artScale();if(a===1){fn();return}ctx.save();ctx.translate(x,y);ctx.scale(a,a);ctx.translate(-x,-y);fn();ctx.restore()}
 setLandscape(false);
 // v30: range is measured in hex tiles (see hexDist / towerRange) — Lv.1 2칸 → Lv.2 3칸 → Lv.3 4칸 (sniper 3→4→5).
-const TYPES={arrow:{name:'수정 궁수',role:'빠른 단일 공격',cost:45,damage:16,range:2,rate:.55,color:'#f8d481',base:'#246a68'},cannon:{name:'화염 포탑',role:'범위 폭발 피해',cost:75,damage:43,range:2,rate:1.35,color:'#ff9a65',base:'#a05741'},frost:{name:'서리 첨탑',role:'이동속도 51% 감소',cost:65,damage:10,range:2,rate:.82,color:'#81d9fd',base:'#4c8396'},sniper:{name:'룬 저격탑',role:'장거리 고위력 단일 공격',cost:100,damage:75,range:3,rate:1.95,color:'#d7a8ff',base:'#76589b'}};
+const TYPES={arrow:{name:'수정 궁수',role:'빠른 단일 공격',cost:45,damage:16,range:1,rate:.55,color:'#f8d481',base:'#246a68'},cannon:{name:'화염 포탑',role:'범위 폭발 피해',cost:75,damage:43,range:1,rate:1.35,color:'#ff9a65',base:'#a05741'},frost:{name:'서리 첨탑',role:'이동속도 51% 감소',cost:65,damage:10,range:1,rate:.82,color:'#81d9fd',base:'#4c8396'},sniper:{name:'룬 저격탑',role:'장거리 고위력 단일 공격',cost:100,damage:75,range:2,rate:1.95,color:'#d7a8ff',base:'#76589b'}};
 const MAPS=[
 {name:'녹빛 협곡',biome:'valley',land:['#73ae7e','#84ba85','#90c791','#69a378'],side:'#416f5b',edge:'#355b59',path:'#dfbd83',pathSide:'#a28758',water:'#2c6770',holes:[]},
 {name:'서리 고원',biome:'ice',land:['#adcfdc','#c7dede','#bad9e1','#9fb8c9'],side:'#577a8d',edge:'#3d657c',path:'#d6b78a',pathSide:'#8c847d',water:'#35556e',holes:[[0,0],[5,0],[0,8],[5,8]]},
@@ -40,10 +40,10 @@ const isChristmas=(date=new Date())=>date.getMonth()===11&&date.getDate()>=24;
 let christmasEnabled=isChristmas(),santaEvent=null,rudolphEvent=null,dragonEvent=null,sellConfirm=0,bossKillFx=null;
 let challengeScore=0,challengeMap=null;
 // ── v29: hero cooldowns (rudolph 30s / santa 45s / dragon 60s), kill combo & hero synergy combos ──
-const HERO_COOLDOWN={rudolph:30,santa:45,dragon:60},HERO_NAMES={rudolph:'루돌프',santa:'산타',dragon:'얼음 드래곤'},HERO_KEYS=['rudolph','santa','dragon'];
-let heroCd={rudolph:0,santa:0,dragon:0},lastHeroSkill=null,heroComboTimer=0;
-const HERO_COMBO_WINDOW=6,HERO_COMBO_SCORE=500,HERO_COMBO_GOLD=25;
-const COMBO_WINDOW=4.0,SHATTER_MULT=1.8,SHATTER_TEXT_CD=.6;
+const HERO_COOLDOWN={burst:60,freeze:60,rudolph:30,santa:45,dragon:60},HERO_NAMES={burst:'충격파',freeze:'시간 정지',rudolph:'루돌프',santa:'산타',dragon:'얼음 드래곤'},HERO_KEYS=['rudolph','santa','dragon'],COOLDOWN_KEYS=['burst','freeze','rudolph','santa','dragon'];
+let heroCd={burst:0,freeze:0,rudolph:0,santa:0,dragon:0},lastHeroSkill=null,heroComboTimer=0;
+const HERO_COMBO_WINDOW=10,HERO_COMBO_EXIT_WINDOW=6,HERO_COMBO_SCORE=500,HERO_COMBO_GOLD=25;
+const COMBO_WINDOW=4.0,SHATTER_MULT=1.8,SHATTER_TEXT_CD=1.2;
 let combo=0,comboTimer=0,comboPopSeq=0,shatterTextCd=0;
 function comboMult(c){return c>=30?2.5:c>=20?2:c>=10?1.5:c>=5?1.2:1}
 const comboReady=c=>c>=3;
@@ -199,7 +199,7 @@ function setupMap(){
  }
  placeRandomDecor(rand);tiles.sort((a,b)=>a.y-b.y);path=route.map(p=>find(...p));$('region').textContent=`0${mapIndex+1} · ${m.name}`;
 }
-function reset(index=mapIndex){mapIndex=((index%MAPS.length)+MAPS.length)%MAPS.length;setupMap();resultKind=null;endless=false;waveBonus=0;autoTimer=0;towers=[];enemies=[];shots=[];fx=[];castleLevel=1;selectedCastle=false;selectedDeco=null;santaEvent=null;rudolphEvent=null;dragonEvent=null;sellConfirm=0;heroCd={rudolph:0,santa:0,dragon:0};lastHeroSkill=null;heroComboTimer=0;combo=0;comboTimer=0;comboPopSeq=0;shatterTextCd=0;hp=MAX_HP;gold=180;wave=0;completed=0;kills=0;score=0;phase='ready';active=false;selectedType='arrow';selectedTower=null;selectedTile=null;spawnQueue=[];spawnDelay=0;skills={burst:1,freeze:1,santa:christmasEnabled?1:0,rudolph:christmasEnabled?1:0,dragon:1};elapsed=0;paused=false;freezeTimer=0;noticeTimer=0;notice='빈 타일을 눌러 타워를 건설하세요';screenShake.t=0;screenShake.amp=0;castleHitT=0;castleFlashT=0;bossKillFx=null;const sc=$('combatScroll');if(sc)sc.scrollLeft=0;$('result').style.display='none';$('stagePicker').style.display='none';$('helpOverlay').style.display='none';sync();}
+function reset(index=mapIndex){mapIndex=((index%MAPS.length)+MAPS.length)%MAPS.length;setupMap();resultKind=null;endless=false;waveBonus=0;autoTimer=0;towers=[];enemies=[];shots=[];fx=[];castleLevel=1;selectedCastle=false;selectedDeco=null;santaEvent=null;rudolphEvent=null;dragonEvent=null;sellConfirm=0;heroCd={burst:0,freeze:0,rudolph:0,santa:0,dragon:0};lastHeroSkill=null;heroComboTimer=0;combo=0;comboTimer=0;comboPopSeq=0;shatterTextCd=0;hp=MAX_HP;gold=180;wave=0;completed=0;kills=0;score=0;phase='ready';active=false;selectedType='arrow';selectedTower=null;selectedTile=null;spawnQueue=[];spawnDelay=0;skills={burst:1,freeze:1,santa:christmasEnabled?1:0,rudolph:christmasEnabled?1:0,dragon:1};elapsed=0;paused=false;freezeTimer=0;noticeTimer=0;notice='빈 타일을 눌러 타워를 건설하세요';screenShake.t=0;screenShake.amp=0;castleHitT=0;castleFlashT=0;bossKillFx=null;const sc=$('combatScroll');if(sc)sc.scrollLeft=0;$('result').style.display='none';$('stagePicker').style.display='none';$('helpOverlay').style.display='none';sync();}
 function say(s,sec=2.4,hot=false){notice=s;noticeTimer=sec;const el=$('notice');el.textContent=s;if(el.dataset)el.dataset.hot=hot?'1':''}
 function costToUpgrade(t){return Math.floor(TYPES[t.type].cost*(.75+.35*t.level))}
 function towerDamage(t){return TYPES[t.type].damage*(1+.67*(t.level-1))}
@@ -238,10 +238,11 @@ function sync(){
  document.querySelectorAll('[data-tower]').forEach(b=>{const type=b.dataset.tower,cost=TYPES[type].cost,fill=goldFill(gold,cost);b.classList.toggle?.('selected',mode==='upgrade'&&!!selectedTower&&selectedTower.type===type);b.dataset.affordable=String(gold>=cost);b.dataset.fill=fill.toFixed(3);b.style.setProperty?.('--fill',fill.toFixed(3));b.disabled=false});
  $('combatToolbar').dataset.mode=(active||(wave>0&&phase!=='over'))?'combat':'ready';$('combatToolbar').dataset.christmas=String(christmasEnabled);for(const id of ['santa','rudolph']){const b=$(id);if(b)b.hidden=!christmasEnabled}const dragonBtn=$('dragon');if(dragonBtn)dragonBtn.hidden=false;
  const chTag=$('challengeTag');if(chTag){chTag.hidden=!(challengeScore>0);if(challengeScore>0)chTag.textContent=`🎯 도전 목표 ${fmt(challengeScore)}점`}
- for(const k of Object.keys(skills)){const b=$(k);if(!b)continue;const badge=b.querySelector('.skill-count'),hero=HERO_COOLDOWN[k]!==undefined,cd=hero?heroCd[k]:0,cooling=hero&&cd>0;if(badge)badge.textContent=cooling?`${Math.ceil(cd)}s`:String(skills[k]);const blocked=(k==='santa'||k==='rudolph')&&(!christmasEnabled||!enemies.some(e=>e.alive));b.disabled=!active||phase==='over'||blocked||(cooling?false:!skills[k]);if(hero){const fill=cooling?Math.max(0,Math.min(1,1-cd/HERO_COOLDOWN[k])):1;b.dataset.cd=cooling?'1':'0';b.dataset.fill=fill.toFixed(3);b.dataset.remain=cooling?String(Math.ceil(cd)):'0';b.dataset.ready=!cooling&&skills[k]>0?'1':'0';b.style.setProperty?.('--fill',fill.toFixed(3))}}
+  const busyHero=activeHero();
+ for(const k of Object.keys(skills)){const b=$(k);if(!b)continue;const badge=b.querySelector('.skill-count'),hero=HERO_COOLDOWN[k]!==undefined,cd=hero?heroCd[k]:0,cooling=hero&&cd>0;if(badge)badge.textContent=cooling?`${Math.ceil(cd)}s`:String(skills[k]);const blocked=(k==='santa'||k==='rudolph')&&(!christmasEnabled||!enemies.some(e=>e.alive));b.disabled=!active||phase==='over'||blocked||(cooling?false:!skills[k]);if(hero){const fill=cooling?Math.max(0,Math.min(1,1-cd/HERO_COOLDOWN[k])):1;b.dataset.cd=cooling?'1':'0';b.dataset.fill=fill.toFixed(3);b.dataset.remain=cooling?String(Math.ceil(cd)):'0';b.dataset.ready=!cooling&&skills[k]>0?'1':'0';b.dataset.busy=HERO_KEYS.includes(k)&&busyHero&&busyHero!==k?'1':'0';b.style.setProperty?.('--fill',fill.toFixed(3))}}
  updateToolbarFade();
  // v29: combo badge (combo >= 3) — overlay on the map's top-right corner, timer bar + pop on update
- const cb=$('comboBadge');if(cb){const show=comboReady(combo)&&phase!=='over';cb.hidden=!show;if(show){const cc=$('comboCount'),cm=$('comboMult'),cf=$('comboFill');if(cc)cc.textContent=`${combo} COMBO!`;if(cm)cm.textContent=`×${comboMult(combo).toFixed(1)}`;if(cf)cf.style.width=`${Math.max(0,Math.min(1,comboTimer/COMBO_WINDOW))*100}%`;cb.dataset.combo=String(combo);cb.dataset.mult=comboMult(combo).toFixed(1);if(cb.dataset.popSeq!==String(comboPopSeq)){cb.dataset.popSeq=String(comboPopSeq);if(typeof cb.animate==='function'){try{cb.animate([{transform:'scale(1)'},{transform:'scale(1.22) rotate(-2deg)',offset:.35},{transform:'scale(1)'}],{duration:280,easing:'cubic-bezier(.2,1.5,.4,1)'})}catch{}}}}}
+ const cb=$('comboBadge');if(cb){const show=comboReady(combo)&&phase!=='over';cb.hidden=!show;cb.dataset.boss=enemies.some(e=>e.boss)?'1':'0';if(show){const cc=$('comboCount'),cm=$('comboMult'),cf=$('comboFill');if(cc)cc.textContent=`${combo} COMBO!`;if(cm)cm.textContent=`×${comboMult(combo).toFixed(1)}`;if(cf)cf.style.width=`${Math.max(0,Math.min(1,comboTimer/COMBO_WINDOW))*100}%`;cb.dataset.combo=String(combo);cb.dataset.mult=comboMult(combo).toFixed(1);if(cb.dataset.popSeq!==String(comboPopSeq)){cb.dataset.popSeq=String(comboPopSeq);if(typeof cb.animate==='function'){try{cb.animate([{transform:'translateX(-50%) scale(1)'},{transform:'translateX(-50%) scale(1.22) rotate(-2deg)',offset:.35},{transform:'translateX(-50%) scale(1)'}],{duration:280,easing:'cubic-bezier(.2,1.5,.4,1)'})}catch{}}}}}
  const box=$('upgrade');
  if(mode==='castle'){
   box.style.display='flex';$('towerDetail').innerHTML=`<span style="color:#ffe0a0">룬의 성채</span> Lv.${castleLevel}<small>내구도 ${hp}/${castleMaxHP()}${castleLevel<3?` → 최대 ${castleMaxHP()+8}`:''}</small><small>${castleLevel<3?'내구도 +8 회복 · 성벽 보강':'최대 강화 완료'}</small>`;
@@ -271,9 +272,9 @@ function build(tile,type=selectedType){if(!tile||!canPlay()||!TYPES[type])return
 function startWave(){if(active||phase!=='ready'||(!endless&&wave>=MAX_WAVES))return;autoTimer=0;waveBonus=0;wave++;active=true;phase='combat';spawnQueue=[];let count=Math.min(60,8+wave*2);for(let i=0;i<count;i++){let kind=i%7===5&&wave>2?'tank':i%4===3&&wave>1?'runner':'grunt';spawnQueue.push(kind)}if(wave%4===0)spawnQueue.push('boss');spawnDelay=.1;fxSound('blast',.15);say(wave%4===0?`웨이브 ${wave} · ${BOSS_NAMES[bossVariantForWave(wave)]} 출현!`:`웨이브 ${wave} · 적이 몰려옵니다`);sync()}
 function makeEnemy(kind){let factor=Math.pow(1.225,wave-1)*(1+mapIndex*.1),base={grunt:[43,48,5,1],runner:[28,85,6,1],tank:[96,31,10,2],boss:[430,28,36,4]}[kind];let maxHP=Math.round(base[0]*factor);let e={kind,boss:kind==='boss',hp:maxHP,maxHP,speed:base[1]+wave*.55,gold:base[2]+Math.floor(wave*.5),damage:base[3],segment:0,progress:0,x:path[0].x,y:path[0].y,slow:0,slowTimer:0,stunTimer:0,hit:0,alive:true,walk:0,face:1};if(kind==='boss')e.bossVariant=bossVariantForWave(wave);enemies.push(e);}
 function damage(e,amt,slow=0){if(!e.alive)return;e.hp-=amt;e.hit=.12;e.slow=Math.max(e.slow,slow);e.slowTimer=Math.max(e.slowTimer||0,slow);if(e.hp<=0){e.alive=false;kills++;combo++;comboTimer=COMBO_WINDOW;comboPopSeq++;fxSound('reward',.19);gold+=e.gold;score+=Math.round((e.maxHP*2+e.gold*25)*comboMult(combo));fx.push({kind:'pop',x:e.x,y:e.y-25,t:.7,max:.7,color:'#ffe5a1',text:`+${e.gold}`});if(e.boss)triggerBossKill(e);}}
-// v29: 둔화/빙결(e.slowTimer>0) 상태의 적에게 루돌프·산타 피해는 ×1.8 '빙결 분쇄!' + 시안/금색 스파크(플로팅 글씨는 0.6초 스로틀)
+// v29/v31: 둔화·빙결(e.slowTimer>0) 적에게 루돌프(칼)·산타(폭탄) 피해 ×1.8 — 루돌프는 시안/금색 '빙결 분쇄!', 산타는 주황/금색 '열충격!'(플로팅 글씨는 1.2초 스로틀 + 다른 큰 스킬 텍스트가 떠 있으면 생략)
 function isChilled(e){return (e.slowTimer||0)>0||e.slow>0||freezeTimer>0}
-function heroDamage(e,amt,source){if(!e.alive)return 0;let dmg=amt;if(isChilled(e)&&(source==='rudolph'||source==='santa')){dmg=Math.max(1,Math.round(amt*SHATTER_MULT));for(let k=0;k<7;k++){const a=k*.8976+(Math.round(e.x*7)%10)*.1,life=.32+(k%2)*.08;fx.push({kind:'santaSpark',x:e.x,y:e.y-10,ang:a,dist:18+(k%3)*11,t:life,max:life,sym:k%2?'✦':'❄',color:k%2?'#ffe08a':'#bff4ff'})}fx.push({kind:'ring',x:e.x,y:e.y,t:.38,max:.38,color:'#bff4ff'});if(shatterTextCd<=0){fx.push({kind:'skillText',style:'shatter',size:17,x:e.x,y:e.y-38,t:.8,max:.8,text:'빙결 분쇄!'});shatterTextCd=SHATTER_TEXT_CD}}damage(e,dmg);return dmg}
+function heroDamage(e,amt,source){if(!e.alive)return 0;let dmg=amt;if(isChilled(e)&&(source==='rudolph'||source==='santa')){const rud=source==='rudolph';dmg=Math.max(1,Math.round(amt*SHATTER_MULT));for(let k=0;k<7;k++){const a=k*.8976+(Math.round(e.x*7)%10)*.1,life=.32+(k%2)*.08;fx.push({kind:'santaSpark',x:e.x,y:e.y-10,ang:a,dist:18+(k%3)*11,t:life,max:life,sym:k%2?'✦':(rud?'❄':'✧'),color:rud?(k%2?'#ffe08a':'#bff4ff'):(k%2?'#ffe08a':'#ffb15a')})}fx.push({kind:'ring',x:e.x,y:e.y,t:.38,max:.38,color:rud?'#bff4ff':'#ffb15a'});if(shatterTextCd<=0&&!fx.some(f=>f.kind==='skillText'||f.kind==='flurryText')){fx.push({kind:'skillText',style:rud?'shatter':'heat',size:17,x:e.x,y:e.y-38,t:.8,max:.8,text:rud?'빙결 분쇄!':'열충격!'});shatterTextCd=SHATTER_TEXT_CD}}damage(e,dmg);return dmg}
 function weaponMount(t){
  const x=t.tile.x,top=t.tile.y-(27+t.level*8);
  return {x,y:top-(t.type==='arrow'?8:t.type==='frost'?29:7),length:t.type==='sniper'?28:t.type==='cannon'?21:t.type==='arrow'?17:0};
@@ -293,7 +294,7 @@ function enemyInRange(t,e){if(!e||!e.alive)return false;const tile=nearestTileTo
 function findTarget(t){let target=null;for(const e of enemies){if(!enemyInRange(t,e))continue;if(!target||e.segment>target.segment||(e.segment===target.segment&&e.progress>target.progress))target=e}return target}
 function tick(dt){if(paused||!canPlay())return;
  // v29: hero cooldowns, hero-combo window, kill-combo timer & shatter text throttle run on real game time (paused stops)
- for(const k of HERO_KEYS){if(heroCd[k]>0){heroCd[k]=Math.max(0,heroCd[k]-dt);if(heroCd[k]===0&&(skills[k]||0)<1)skills[k]=Math.min(1,(skills[k]||0)+1)}}
+ for(const k of COOLDOWN_KEYS){if(heroCd[k]>0){heroCd[k]=Math.max(0,heroCd[k]-dt);if(heroCd[k]===0&&(skills[k]||0)<1)skills[k]=Math.min(1,(skills[k]||0)+1)}}
  if(heroComboTimer>0)heroComboTimer=Math.max(0,heroComboTimer-dt);
  if(comboTimer>0){comboTimer=Math.max(0,comboTimer-dt);if(comboTimer===0)combo=0}
  if(shatterTextCd>0)shatterTextCd=Math.max(0,shatterTextCd-dt);
@@ -324,10 +325,19 @@ function beginEndless(){if(resultKind!=='win')return;endless=true;resultKind=nul
 function primaryResult(){if(resultKind==='win'){if(mapIndex<MAPS.length-1)reset(mapIndex+1);else beginEndless()}else if(resultKind==='loss')reset()}
 function openStagePicker(){if(!resultKind)return;$('result').style.display='none';$('stagePicker').style.display='flex'}
 function closeStagePicker(){$('stagePicker').style.display='none';if(resultKind)$('result').style.display='flex'}
-// v29: hero use starts its cooldown right away; using a different hero within 6s of the previous one fires HERO COMBO! (+500 score, +25G)
-function startHeroUse(k){heroCd[k]=HERO_COOLDOWN[k];if(heroComboTimer>0&&lastHeroSkill&&lastHeroSkill!==k){score+=HERO_COMBO_SCORE;gold+=HERO_COMBO_GOLD;const cc=path.at(-1);fx.push({kind:'skillText',style:'hero',size:19,x:cc.x,y:cc.y-74,t:1.15,max:1.15,text:'HERO COMBO!'});fx.push({kind:'ring',x:cc.x,y:cc.y-10,t:.6,max:.6,color:'#ffe58a'});say(`HERO COMBO! +${HERO_COMBO_GOLD}G`,2.4,true);fxSound('reward',.3)}lastHeroSkill=k;heroComboTimer=HERO_COMBO_WINDOW}
+// v31: one hero on the field at a time — activeHero() returns the hero currently out (or null)
+function activeHero(){return rudolphEvent?'rudolph':santaEvent?'santa':dragonEvent?'dragon':null}
+// v31: the HERO COMBO! window keeps at least 6s after the previous hero leaves the field
+function onHeroExit(){if(lastHeroSkill&&heroComboTimer<HERO_COMBO_EXIT_WINDOW)heroComboTimer=HERO_COMBO_EXIT_WINDOW}
+// v31: only one big skill pill stays on screen — a new skill text replaces every previous skill/flurry text
+function pushSkillText(f){fx=fx.filter(v=>v.kind!=='skillText'&&v.kind!=='flurryText');fx.push({...f,max:f.t});return f}
+// v29/v31: hero use starts its cooldown right away; using a different hero within the combo window (10s from use, >=6s after exit) fires HERO COMBO! (+500 score, +25G)
+function startHeroUse(k){heroCd[k]=HERO_COOLDOWN[k];if(heroComboTimer>0&&lastHeroSkill&&lastHeroSkill!==k){score+=HERO_COMBO_SCORE;gold+=HERO_COMBO_GOLD;const cc=path.at(-1);pushSkillText({kind:'skillText',style:'hero',size:19,x:cc.x,y:cc.y-74,t:1.15,text:'HERO COMBO!'});fx.push({kind:'ring',x:cc.x,y:cc.y-10,t:.6,max:.6,color:'#ffe58a'});say(`HERO COMBO! +${HERO_COMBO_GOLD}G`,2.4,true);fxSound('reward',.3)}lastHeroSkill=k;heroComboTimer=HERO_COMBO_WINDOW}
 function useSkill(which){if(!active||phase==='over')return;const c=path.at(-1);
- // v29: hero skills answer with the remaining cooldown instead of firing while cooling
+ // v31: hero skills wait while another hero is still on the field (no cooldown spent)
+ const busyHero=activeHero();
+ if(HERO_KEYS.includes(which)&&busyHero&&busyHero!==which){say('다른 영웅 출격 중 · 잠시 후 사용',1.6);sync();return}
+ // v29/v31: skills answer with the remaining cooldown instead of firing while cooling
  if(HERO_COOLDOWN[which]!==undefined&&heroCd[which]>0){say(`${HERO_NAMES[which]} 쿨타임 ${Math.ceil(heroCd[which])}초 남음`,1.6);sync();return}
  if(!skills[which])return;
  if(which==='santa'){
@@ -350,6 +360,7 @@ function useSkill(which){if(!active||phase==='over')return;const c=path.at(-1);
   say('얼음 드래곤 출격 · 얼음 브레스!',5);fxSound('reward',.32);startHeroUse('dragon');sync();return
  }
  if(which==='burst'){shakeScreen(3.4,.34);fx.push({kind:'flash',x:c.x,y:c.y-10,t:.34,max:.34,r:68,color:'#ffd482'});for(let i=0;i<3;i++)fx.push({kind:'burstWave',x:c.x,y:c.y,t:.42+i*.13,max:.42+i*.13,rx:70+i*46,ry:42+i*30});for(let i=0;i<8;i++){const ang=i*Math.PI/4+.28;fx.push({kind:'burstCrack',x:c.x,y:c.y+2,ang,len:34+((i*13)%18),t:.62,max:.62,seed:i})}for(let i=0;i<10;i++){const ang=i*2.39996+.4,life=.4+(i%3)*.08;fx.push({kind:'burstSpark',x:c.x+Math.cos(ang)*10,y:c.y+Math.sin(ang)*6,ang,dist:44+(i%4)*16,t:life,max:life})}enemies.forEach(e=>{if(e.alive){damage(e,90+wave*12);e.hit=Math.max(e.hit||0,.16);recoilEnemy(e,c.x,c.y,7);fx.push({kind:'ring',x:e.x,y:e.y,t:.5,max:.5,color:'#ffce73'})}});say('룬 충격파 발동!')}else if(which==='freeze'){freezeTimer=5;shakeScreen(1.2,.18);for(let i=0;i<2;i++)fx.push({kind:'freezeWave',x:c.x,y:c.y,t:.75+i*.25,max:.75+i*.25,rx:96+i*70,ry:56+i*40});for(let i=0;i<12;i++){const a=i*2.39996,r=18+(i%4)*13,life=.9+(i%3)*.15;fx.push({kind:'freezeCrystal',x:c.x+Math.cos(a)*r,y:c.y+10+Math.sin(a)*r*.55,t:life,max:life,rot:i,size:5+(i%3)*2})}say('적을 5초 동안 멈춥니다')}
+ if(HERO_COOLDOWN[which]!==undefined)heroCd[which]=HERO_COOLDOWN[which];
  skills[which]--;fxSound(which==='burst'?'blast':'reward',.32);sync()
 }
 function poly(points,fill,stroke,width=1){ctx.beginPath();points.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));ctx.closePath();if(fill){ctx.fillStyle=fill;ctx.fill()}if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=width;ctx.stroke()}}
@@ -930,7 +941,7 @@ function advanceSanta(dt){
   if(g.age>=g.life&&!g.hit){g.hit=true;fxSound('blast',.28);fx.push({kind:'flash',x:g.tx,y:g.ty-6,t:.3,max:.3,r:56,color:'#ffe4a0'});fx.push({kind:'holiday',x:g.tx,y:g.ty,t:.9,max:.9,color:'#ffde83'});for(let i=0;i<8;i++){const ang=i*2.39996+g.tx,life=.5+(i%2)*.12;fx.push({kind:'santaSpark',x:g.tx,y:g.ty-6,ang,dist:22+(i%3)*12,t:life,max:life,sym:i%2?'✦':'❄',color:i%3===0?'#ffd27a':'#f3fbff'})}shakeScreen(1.2,.16);for(const e of enemies)if(e.alive&&Math.hypot(e.x-g.tx,e.y-g.ty)<78){e.hit=Math.max(e.hit||0,.12);heroDamage(e,100+wave*21,'santa')}}
  }
  h.gifts=h.gifts.filter(g=>!g.hit);
- if(h.time>=3.25&&h.gifts.length===0)santaEvent=null;
+ if(h.time>=3.25&&h.gifts.length===0){santaEvent=null;onHeroExit()}
 }
 function drawGift(g){
  const pos=a=>[g.x+(g.tx-g.x)*a,g.y+(g.ty-g.y)*a-36*Math.sin(a*Math.PI)],a=Math.min(1,g.age/g.life);
@@ -1081,7 +1092,7 @@ function advanceDragon(dt){
   }
   for(let i=0;i<8;i++){const a=k*1.3+i*.8,life=.55+(i%3)*.1;fx.push({kind:'santaSpark',x:sx,y:sy-4,ang:a,dist:24+(i%4)*14,t:life,max:life,sym:i%2?'❄':'✦',color:i%2?'#bff0ff':'#f2fdff'})}
  }
- if(d.time>=DRAGON_FLIGHT&&d.puffs.length===0&&d.shards.length===0)dragonEvent=null;
+ if(d.time>=DRAGON_FLIGHT&&d.puffs.length===0&&d.shards.length===0){dragonEvent=null;onHeroExit()}
 }
 function drawDragonStorm(time){
  // Whole-map snowstorm while the dragon climbs: cold wash + drifting ❄/✦ crystals and streaks.
@@ -1488,15 +1499,15 @@ function advanceRudolph(dt){
     fx.push({kind:'slashHit',x:e.x,y:e.y-14,angle:w.angle,rot:(((r.combo||0)%3)-1)*.24+(w.spin>=0?.16:-.16),size:110+(((r.combo||0)*7+(w.hits.length-1)*9)%26),seed:(r.combo||0)*1.7+w.hits.length,t:.34,max:.34,dir:w.spin>=0?1:-1,color:'#fff2c8'});
     fx.push({kind:'clash',x:e.x,y:e.y-15,t:.3,max:.3,dir:r.dir});
     fx.push({kind:'ring',x:e.x,y:e.y,t:.42,max:.42,color:'#ffe0a0'});
-    if(r.hits%3===0)triggerRudolphSignature(r,e);
+    if(r.hits%4===0)triggerRudolphSignature(r,e);
    }
   }
  }
  r.beams=r.beams.filter(w=>w.age<w.life&&w.traveled<w.maxDist);
- if(r.time>=6.9&&r.beams.length===0&&!(r.flurry&&r.flurry.length))rudolphEvent=null;
+ if(r.time>=6.9&&r.beams.length===0&&!(r.flurry&&r.flurry.length)){rudolphEvent=null;onHeroExit()}
 }
-// ── v28: cartoon-grade Rudolph dual-dagger VFX — slash.png screen-blended X-slash, plus the signature
-// '쌍단검 난무!' flurry every 3rd hit (r.hits % 3 === 0): up to 3 nearest enemies around the current target are
+// ── v28/v31: cartoon-grade Rudolph dual-dagger VFX — slash.png screen-blended X-slash, plus the signature
+// '쌍단검 난무!' flurry every 4th hit (r.hits % 4 === 0): up to 3 nearest enemies around the current target are
 // dash-slashed in sequence with 3 afterimage layers and a 1.35× extra-large slash burst at each position,
 // a gold/cyan-white shockwave ring with AoE bonus damage (base × 1.6) at the cast point, floating text, HUD callout.
 const RUDOLPH_SLASH_W=120,RUDOLPH_FLURRY_SLASH_W=Math.round(RUDOLPH_SLASH_W*1.35),RUDOLPH_FLURRY_R=96;
@@ -1510,7 +1521,7 @@ function triggerRudolphFlurry(r,center){
  fx.push({kind:'flurryRing',x:r.x,y:r.y+2,t:.55,max:.55,rx:104,ry:64});
  fx.push({kind:'flurryRing',x:r.x,y:r.y+2,t:.64,max:.64,rx:78,ry:48,cyan:true});
  fx.push({kind:'flash',x:r.x,y:r.y-20,t:.3,max:.3,r:86,color:'#ffe9a8'});
- fx.push({kind:'flurryText',style:'flurry',size:19,x:r.x,y:r.y-72,t:1.05,max:1.05,text:'쌍단검 난무!'});
+ pushSkillText({kind:'flurryText',style:'flurry',size:19,x:r.x,y:r.y-72,t:1.05,text:'쌍단검 난무!'});
  shakeScreen(2.2,.22);fxSound('reward',.24);
  say('루돌프 · 쌍단검 난무!',1.5,true);
  for(const e of enemies){
@@ -1523,12 +1534,12 @@ function triggerRudolphFlurry(r,center){
  r.flurry=r.flurry||[];
  targets.forEach((e,i)=>{r.flurry.push({at:r.time+.04+i*.085,done:false,x:e.x,y:e.y,dir:e.x<r.x?-1:1,rot:(i%2?1:-1)*.34+i*.12,i,extra})});
 }
-// ── v29: Rudolph's three rotating signature skills every 3rd hit — idx = floor(hits/3 - 1) % 3
-// 0 (3,12,…) 쌍단검 난무! · 1 (6,15,…) 붉은 코 돌진! · 2 (9,18,…) 회오리 참격! ──
+// ── v29/v31: Rudolph's three rotating signature skills every 4th hit — idx = floor(hits/4 - 1) % 3
+// 0 (4,16,…) 쌍단검 난무! · 1 (8,20,…) 붉은 코 돌진! · 2 (12,24,…) 회오리 참격! ──
 const RUDOLPH_SKILL_NAMES=['쌍단검 난무!','붉은 코 돌진!','회오리 참격!'];
 const RUDOLPH_RUSH_MULT=2.0,RUDOLPH_RUSH_MAX=5,RUDOLPH_RUSH_LEN=300,RUDOLPH_RUSH_STUN=1.0,RUDOLPH_RUSH_W=44;
 const RUDOLPH_WHIRL_MULT=1.8,RUDOLPH_WHIRL_R=120,RUDOLPH_WHIRL_KNOCK=34,RUDOLPH_WHIRL_SPIN=.55,RUDOLPH_WHIRL_SLASH_W=150;
-function rudolphSkillIndex(hits){return Math.floor((hits||0)/3-1)%3}
+function rudolphSkillIndex(hits){return Math.floor((hits||0)/4-1)%3}
 function triggerRudolphSignature(r,center){
  if(!r)return;const idx=rudolphSkillIndex(r.hits);r.skillIdx=idx;
  if(idx===1)triggerRudolphRush(r,center);else if(idx===2)triggerRudolphWhirl(r,center);else triggerRudolphFlurry(r,center);
@@ -1551,7 +1562,7 @@ function triggerRudolphRush(r,center){
  fx.push({kind:'ring',x:noseX,y:noseY,t:.42,max:.42,color:'#ffd0c0'});
  fx.push({kind:'crimsonTrail',x:cx,y:cy-20,x1:ex,y1:ey-20,angle:Math.atan2(vy,vx),t:.56,max:.56});
  for(let i=0;i<14;i++){const t=i/13,px=cx+vx*t,py=cy+vy*t-16,life=.4+(i%3)*.1;fx.push({kind:'santaSpark',x:px,y:py,ang:i*1.7,dist:14+(i%4)*9,t:life,max:life,sym:i%2?'✦':'✧',color:i%2?'#ff8a7a':'#ffd9cf'})}
- fx.push({kind:'skillText',style:'rush',size:18,x:cx,y:cy-66,t:1.05,max:1.05,text:'붉은 코 돌진!'});
+ pushSkillText({kind:'skillText',style:'rush',size:18,x:cx,y:cy-66,t:1.05,text:'붉은 코 돌진!'});
  shakeScreen(1.4,.16);fxSound('blast',.24);say('루돌프 · 붉은 코 돌진!',1.5,true);
  for(const e of targets){e.hit=Math.max(e.hit||0,.16);recoilEnemy(e,cx,cy,7);e.stunTimer=RUDOLPH_RUSH_STUN;heroDamage(e,crit,'rudolph');fx.push({kind:'ring',x:e.x,y:e.y,t:.42,max:.42,color:'#ff5a4a'});fx.push({kind:'flash',x:e.x,y:e.y-12,t:.26,max:.26,r:40,color:'#ff3b3b'});for(let k=0;k<6;k++){const life=.36+(k%2)*.08;fx.push({kind:'santaSpark',x:e.x,y:e.y-10,ang:k*1.047+.4,dist:20+(k%3)*10,t:life,max:life,sym:k%2?'✦':'✧',color:k%2?'#ff8a7a':'#ffd9cf'})}}
 }
@@ -1563,7 +1574,7 @@ function triggerRudolphWhirl(r,center){
  for(const [i,col,spin] of [[0,'#ffe08a',1],[1,'#bff4ff',-1],[2,'#ff6a5a',1]])fx.push({kind:'whirlRing',x:cx,y:cy+2,r:R,color:col,spin,phase:i*2.1,t:.56+i*.05,max:.56+i*.05});
  fx.push({kind:'flash',x:cx,y:cy-18,t:.32,max:.32,r:120,color:'#fff3c4'});
  for(let k=0;k<18;k++){const a=k*.349+((r.combo||0)*.13),life=.42+(k%3)*.1;fx.push({kind:'santaSpark',x:cx+Math.cos(a)*R*.86,y:cy+Math.sin(a)*R*.6-10,ang:a,dist:14+(k%4)*9,t:life,max:life,sym:k%3===0?'✦':'✧',color:['#ffe08a','#bff4ff','#ff8a7a'][k%3]})}
- fx.push({kind:'skillText',style:'whirl',size:19,x:cx,y:cy-66,t:1.05,max:1.05,text:'회오리 참격!'});
+ pushSkillText({kind:'skillText',style:'whirl',size:19,x:cx,y:cy-66,t:1.05,text:'회오리 참격!'});
  shakeScreen(2.0,.2);fxSound('reward',.26);say('루돌프 · 회오리 참격!',1.5,true);
  const aoe=Math.max(1,Math.round(rudolphWaveDamage()*RUDOLPH_WHIRL_MULT));
  for(const e of enemies){if(!e.alive)continue;if(Math.hypot(e.x-cx,e.y-cy)>R)continue;e.hit=Math.max(e.hit||0,.16);recoilEnemy(e,cx,cy,9);heroDamage(e,aoe,'rudolph');knockbackEnemy(e,RUDOLPH_WHIRL_KNOCK);fx.push({kind:'ring',x:e.x,y:e.y,t:.44,max:.44,color:'#ffe08a'});fx.push({kind:'ring',x:e.x,y:e.y,t:.36,max:.36,color:'#bff4ff'})}
@@ -1615,7 +1626,7 @@ function drawFlurryAfter(f,a){
 }
 // ── v29: top-layer skill/combo text — dark translucent pill + skill-coloured border + thick black outline
 // (lineWidth 5), 17~19px 900 bold bright text, drawn above every slash/explosion/particle/ring ──
-const SKILL_TEXT_STYLES={flurry:{color:'#ffe58a',border:'#ffb347'},rush:{color:'#ffe2da',border:'#ff5a4a'},whirl:{color:'#fff7c2',border:'#7fe0ff'},shatter:{color:'#d9fbff',border:'#7fe0ff'},hero:{color:'#ffe58a',border:'#ffd45e'}};
+const SKILL_TEXT_STYLES={flurry:{color:'#ffe58a',border:'#ffb347'},rush:{color:'#ffe2da',border:'#ff5a4a'},whirl:{color:'#fff7c2',border:'#7fe0ff'},shatter:{color:'#7eeeff',border:'#7fe0ff'},heat:{color:'#ffb15a',border:'#ffb15a'},hero:{color:'#ffe58a',border:'#ffd45e'}};
 function drawSkillText(f,a){
  const q=a,sc=q<.18?.55+1.55*(q/.18):q<.32?2.1-1.1*((q-.18)/.14):1,txt=f.text||'쌍단검 난무!',st=SKILL_TEXT_STYLES[f.style]||SKILL_TEXT_STYLES.flurry,size=f.size||18;
  ctx.save();ctx.translate(f.x,f.y-a*30);ctx.rotate(f.rot??-.06);ctx.scale(sc,sc);ctx.globalAlpha=Math.min(1,(1-a)*2.2);
@@ -1761,6 +1772,7 @@ function draw(){
  for(let i=0;i<15;i++){let x=(i*113+elapsed*3)%vw,y=20+(i*101)%(vh-40);ellipse(x,y,12+(i%3)*12,2.5,m.biome==='lava'?'#ff926a25':m.biome==='ice'?'#d5f2ff25':m.biome==='desert'?'#f6dd9e25':'#a1d7d312')}
  const field=tiles.map(viewObject).sort((a,b)=>a.y-b.y);
  for(const t of field)drawTile(t);
+ drawPathFlow();
  if(selectedTower)drawRangeTiles(selectedTower);
  let objects=[];
  for(const t of field){if(t.deco||t.castle||t.entry)objects.push({y:t.y,f:()=>drawUpright(t.x,t.y,()=>t.castle?drawCastle(t):t.entry?drawEntry(t):t.deco==='trees'?drawTrees(t):drawRock(t))})}
@@ -1782,8 +1794,31 @@ function draw(){
  ctx.restore();
  if(freezeTimer>0)drawFreezeAmbient(vw,vh);
 }
-// v30: hex-tile range highlight — every tile within hexDist <= towerRange gets a faint tower-colour glow fill
-// and a tower-colour outline (works in both portrait and landscape via viewPoint + hexPts).
+// v31: enemy path visibility — a soft translucent road centre line with flowing chevron arrows (›)
+// pointing toward the castle, drawn above the tiles and below towers/enemies (works in portrait + landscape).
+function drawPathFlow(){
+ if(!path||path.length<2)return;
+ const pts=path.map(t=>viewPoint(t.x,t.y)),seg=[];let total=0;
+ for(let i=1;i<pts.length;i++){const len=Math.hypot(pts[i].x-pts[i-1].x,pts[i].y-pts[i-1].y);if(len<.5)continue;seg.push({x0:pts[i-1].x,y0:pts[i-1].y,x1:pts[i].x,y1:pts[i].y,len,start:total});total+=len}
+ if(!seg.length)return;
+ ctx.save();ctx.lineJoin='round';ctx.lineCap='round';
+ const trace=()=>{ctx.beginPath();ctx.moveTo(seg[0].x0,seg[0].y0);for(const s of seg)ctx.lineTo(s.x1,s.y1)};
+ // soft dark bed for contrast on bright tiles, then a warm translucent centre line + flowing dashes
+ ctx.globalAlpha=.2;ctx.strokeStyle='#0c1a21';ctx.lineWidth=17;trace();ctx.stroke();
+ ctx.globalAlpha=.32;ctx.strokeStyle='#ffe6a6';ctx.lineWidth=8;trace();ctx.stroke();
+ ctx.globalAlpha=.6;ctx.strokeStyle='#fff6d8';ctx.lineWidth=2.4;ctx.setLineDash([10,13]);ctx.lineDashOffset=-elapsed*36;trace();ctx.stroke();ctx.setLineDash([]);
+ // small chevrons every 46px, sliding forward toward the castle
+ const STEP=46,gap=(elapsed*44)%STEP;
+ ctx.globalAlpha=.9;ctx.lineWidth=3.1;ctx.strokeStyle='#fff1b8';
+ for(let d=gap;d<total;d+=STEP){
+  const s=seg.find(v=>d>=v.start&&d<=v.start+v.len);if(!s)continue;
+  const t=(d-s.start)/s.len,ux=(s.x1-s.x0)/s.len,uy=(s.y1-s.y0)/s.len,nx=-uy,ny=ux,x=s.x0+(s.x1-s.x0)*t,y=s.y0+(s.y1-s.y0)*t;
+  ctx.beginPath();ctx.moveTo(x-ux*5+nx*5.5,y-uy*5+ny*5.5);ctx.lineTo(x+ux*5,y+uy*5);ctx.lineTo(x-ux*5-nx*5.5,y-uy*5-ny*5.5);ctx.stroke();
+ }
+ ctx.restore();
+}
+// v30/v31: hex-tile range highlight — every tile within hexDist <= towerRange gets a clear tower-colour fill (α .28)
+// and a bright thick tower-colour outline (lineWidth 2.8, α .92) so the range pops on light tiles (portrait + landscape).
 function drawRangeTiles(t){
  const range=towerRange(t),col=TYPES[t.type].color;
  ctx.save();ctx.lineJoin='round';
@@ -1791,9 +1826,9 @@ function drawRangeTiles(t){
   if(hexDist(tile,t.tile)>range)continue;
   const p=viewPoint(tile.x,tile.y),pts=hexPts(p.x,p.y,.94);
   ctx.beginPath();for(let i=0;i<pts.length;i++)i?ctx.lineTo(pts[i][0],pts[i][1]):ctx.moveTo(pts[i][0],pts[i][1]);ctx.closePath();
-  ctx.globalAlpha=.11;ctx.fillStyle=col;ctx.fill();
-  ctx.globalAlpha=.16;ctx.shadowColor=col;ctx.shadowBlur=8;ctx.fill();
-  ctx.shadowBlur=0;ctx.globalAlpha=.72;ctx.strokeStyle=col;ctx.lineWidth=1.8;ctx.stroke();
+  ctx.globalAlpha=.28;ctx.fillStyle=col;ctx.fill();
+  ctx.globalAlpha=.2;ctx.shadowColor=col;ctx.shadowBlur=10;ctx.fill();
+  ctx.shadowBlur=0;ctx.globalAlpha=.92;ctx.strokeStyle=col;ctx.lineWidth=2.8;ctx.stroke();
  }
  ctx.restore();
 }

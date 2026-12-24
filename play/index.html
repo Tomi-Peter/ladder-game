@@ -58,7 +58,8 @@ button:focus-visible{outline:3px solid #ffcf71;outline-offset:2px}
 .bossbar i{display:block;margin-top:4px;height:6px;background:#ffb38c;border-radius:5px}
 .bossbar[data-variant="1"]{border-color:#8fe6ff80}.bossbar[data-variant="1"] i{background:#8fe6ff}
 .bossbar[data-variant="2"]{border-color:#c98cff80}.bossbar[data-variant="2"] i{background:#c98cff}
-.combo-badge{position:absolute;top:5px;right:6px;z-index:4;pointer-events:none;display:flex;flex-direction:column;align-items:flex-end;gap:1px;padding:3px 8px 4px;border-radius:9px;background:linear-gradient(180deg,#3d2a0fe8,#15242ae8);border:1.5px solid #ffd97ad0;box-shadow:0 2px 0 #06151c,0 0 12px #ffb34766;transform-origin:top right;will-change:transform}
+.combo-badge{position:absolute;top:5px;left:50%;right:auto;transform:translateX(-50%);z-index:4;pointer-events:none;display:flex;flex-direction:column;align-items:center;gap:1px;padding:3px 8px 4px;border-radius:9px;background:linear-gradient(180deg,#3d2a0fe8,#15242ae8);border:1.5px solid #ffd97ad0;box-shadow:0 2px 0 #06151c,0 0 12px #ffb34766;transform-origin:top center;will-change:transform}
+.combo-badge[data-boss="1"]{top:58px}
 .combo-badge[hidden]{display:none}
 .combo-badge b{display:block;font-size:clamp(13px,3.9vw,17px);font-weight:950;letter-spacing:-.4px;line-height:1.05;color:#ffe58a;text-shadow:0 0 8px #ff9d2f,0 1px 0 #5a3a12;font-variant-numeric:tabular-nums;white-space:nowrap}
 .combo-badge span{display:block;font-size:10px;font-weight:900;line-height:1.05;color:#ffd0a0;white-space:nowrap}
@@ -132,6 +133,10 @@ button:focus-visible{outline:3px solid #ffcf71;outline-offset:2px}
 .combat-toolbar .skill[data-cd="1"] .skill-count{background:#0d2531;color:#d8f3ff;min-width:24px;padding:0 2px}
 .combat-toolbar .skill[data-ready="1"] .skill-count{animation:skillReadyPulse 1.4s ease-in-out infinite}
 @keyframes skillReadyPulse{0%,100%{box-shadow:0 0 0 0 #ffe08a99;transform:scale(1)}50%{box-shadow:0 0 0 3px #ffe08a00;transform:scale(1.14)}}
+/* v31: burst/freeze now share the 60s cooldown gauge; another hero on the field gets a subtle waiting look */
+.combat-toolbar #burst{--cd-fill:#ffda7e66}.combat-toolbar #freeze{--cd-fill:#92dffd66}
+.combat-toolbar .skill[data-busy="1"]:not(:disabled){filter:saturate(.55) brightness(.84);opacity:.72}
+.combat-toolbar .skill[data-busy="1"]:not(:disabled) .skill-symbol{opacity:.72}
 .combat-toolbar button:not(:disabled):active{transform:translateY(1px);filter:brightness(1.12)}
 
 /* ── Permanent bottom tower bar ─────────────────── */
@@ -392,6 +397,6 @@ button:focus-visible{outline:3px solid #ffcf71;outline-offset:2px}
 <button class="stage-choice" id="stage2"><span class="stage-swatch forest"></span><span><b>3단계 · 황혼 숲</b><small>어두운 숲길과 돌출 지형</small><em class="stage-best" id="stageBest2">기록 없음</em></span><span>›</span></button>
 <button class="stage-choice" id="stage3"><span class="stage-swatch lava"></span><span><b>4단계 · 불꽃 균열</b><small>용암과 검붉은 암석</small><em class="stage-best" id="stageBest3">기록 없음</em></span><span>›</span></button>
 <button class="stage-choice" id="stage4"><span class="stage-swatch desert"></span><span><b>5단계 · 태양의 유적</b><small>사막과 고대 석조 유적</small><em class="stage-best" id="stageBest4">기록 없음</em></span><span>›</span></button></div><button id="closeStagePicker" class="modalbtn secondary">돌아가기</button></div></div>
-<div class="overlay" id="helpOverlay"><div class="modal"><h1>성채를 지켜라</h1><p>5개의 전장에서 각 12웨이브를 막아 성채를 지키세요.</p><ol class="help-list"><li>길이 아닌 빈 육각 타일을 누르고 하단 타워 바에서 건설할 타워를 선택하세요. 바위(35G)와 숲(25G) 타일은 누르면 열리는 하단 창에서 골드를 내고 제거하면 바로 건설할 수 있습니다.</li><li>건설된 타워나 성채를 누르면 강화 창이 열립니다. 성채 강화는 최대 내구도를 늘리고 내구도를 일부 회복합니다. 타워는 제거할 수 없습니다.</li><li>첫 전투만 시작하면 이후 웨이브는 3초 준비 시간 뒤 자동 진행됩니다. 적을 처치하면 골드를 얻습니다.</li><li>맵 아래 전투 바에서 배속을 바꾸고, 위험할 때 충격파·시간 정지·얼음 드래곤을 한 번씩 사용하세요. 얼음 드래곤은 계절과 관계없이 언제나 출격하며, 지나가며 얼음 브레스로 적을 광역 냉기 공격하고 51% 둔화시킵니다. 건설·강화 중에도 사용할 수 있습니다. 성채를 강화하면 내구도도 회복됩니다. 크리스마스 기간에는 산타 폭격과 루돌프 쌍검기를 추가로 각각 한 번씩 쓸 수 있습니다.</li><li>4·8·12웨이브에는 강력한 보스가 나타납니다. 타워 사거리는 육각 타일 칸 수로 표시되며(수정 궁수·화염 포탑·서리 첨탑 2→3→4칸, 룬 저격탑 3→4→5칸) 타워를 누르면 사거리 안의 타일이 모두 빛납니다.</li></ol><button id="closeHelp" class="modalbtn">전투로 돌아가기</button><button id="restart" class="modalbtn secondary">현재 전장 다시 시작</button></div></div>
+<div class="overlay" id="helpOverlay"><div class="modal"><h1>성채를 지켜라</h1><p>5개의 전장에서 각 12웨이브를 막아 성채를 지키세요.</p><ol class="help-list"><li>길이 아닌 빈 육각 타일을 누르고 하단 타워 바에서 건설할 타워를 선택하세요. 바위(35G)와 숲(25G) 타일은 누르면 열리는 하단 창에서 골드를 내고 제거하면 바로 건설할 수 있습니다.</li><li>건설된 타워나 성채를 누르면 강화 창이 열립니다. 성채 강화는 최대 내구도를 늘리고 내구도를 일부 회복합니다. 타워는 제거할 수 없습니다.</li><li>첫 전투만 시작하면 이후 웨이브는 3초 준비 시간 뒤 자동 진행됩니다. 적을 처치하면 골드를 얻습니다.</li><li>맵 아래 전투 바에서 배속을 바꾸고, 위험할 때 충격파·시간 정지·얼음 드래곤을 한 번씩 사용하세요. 얼음 드래곤은 계절과 관계없이 언제나 출격하며, 지나가며 얼음 브레스로 적을 광역 냉기 공격하고 51% 둔화시킵니다. 건설·강화 중에도 사용할 수 있습니다. 성채를 강화하면 내구도도 회복됩니다. 크리스마스 기간에는 산타 폭격과 루돌프 쌍검기를 추가로 각각 한 번씩 쓸 수 있습니다.</li><li>4·8·12웨이브에는 강력한 보스가 나타납니다. 타워 사거리는 육각 타일 칸 수로 표시되며(수정 궁수·화염 포탑·서리 첨탑 1→2→3칸, 룬 저격탑 2→3→4칸) 타워를 누르면 사거리 안의 타일이 모두 빛납니다.</li></ol><button id="closeHelp" class="modalbtn">전투로 돌아가기</button><button id="restart" class="modalbtn secondary">현재 전장 다시 시작</button></div></div>
 </main>
-<audio id="bgmAudio" src="audio/bgm.mp3" preload="none" loop></audio><script src="game.js?v=30"></script></body></html>
+<audio id="bgmAudio" src="audio/bgm.mp3" preload="none" loop></audio><script src="game.js?v=31"></script></body></html>
