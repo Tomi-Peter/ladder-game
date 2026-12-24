@@ -663,30 +663,34 @@ function drawSleigh(t){
  poly([[-9,-27],[0,-41],[13,-28],[12,-25]],'#ce4145','#7e3637',1);line(-8,-27,13,-27,'#fff4df',4);ellipse(0,-41,3.5,3.5,'#fff4df');
  line(12,-8,27,-14,'#c84d45',6);ellipse(28,-14,3,3,'#f4d7c1');ctx.restore();
 }
-// Ice dragon raid (independent, always available): a crystal-wing dragon dives from the top of the map to the bottom while a
-// continuous wide frost breath sweeps side to side across the whole battlefield, with storm particles and frost bursts.
-const DRAGON_FLIGHT=4.0,DRAGON_SCALE_PORTRAIT=1.4,DRAGON_SCALE_LANDSCAPE=1.2;
-function dragonPosition(t){const q=Math.max(0,Math.min(1,t/DRAGON_FLIGHT));return{x:W*.5+Math.sin(q*Math.PI*2.2+.3)*W*.3,y:-70+(H+150)*q}}
+// Ice dragon raid (independent, always available): v21 top-view, left-right symmetric crystal dragon.
+// It climbs vertically from below the castle (bottom of the screen) to the enemy gate (top of the screen) in ~4s.
+// Head, swept-back horns, glowing eyes and mouth face UP along the flight path; huge crystal wings spread left and
+// right and flap in sync; the long crystal tail sways below; the breath blasts upward across the whole battlefield.
+const DRAGON_FLIGHT=4.0,DRAGON_SCALE_PORTRAIT=1.4,DRAGON_SCALE_LANDSCAPE=1.2,DRAGON_MOUTH_V=104,DRAGON_BREATH_SPREAD=.86,DRAGON_SWAY=10;
+function dragonPosition(t){const q=Math.max(0,Math.min(1,t/DRAGON_FLIGHT));return{x:W*.5+Math.sin(q*Math.PI*2+.4)*DRAGON_SWAY,y:880-1110*q}}
 function dragonAngle(t){const a=dragonPosition(t),b=dragonPosition(Math.min(DRAGON_FLIGHT,t+.02));return Math.atan2(b.y-a.y,b.x-a.x)}
 function screenDragon(t){
- if(landscapeView){const w=dragonPosition(t),p=viewPoint(w.x,w.y),w2=dragonPosition(Math.min(DRAGON_FLIGHT,t+.02)),p2=viewPoint(w2.x,w2.y);return{x:p.x,y:p.y,ang:Math.atan2(p2.y-p.y,p2.x-p.x),scale:DRAGON_SCALE_LANDSCAPE}}
- return{...dragonPosition(t),ang:dragonAngle(t),scale:DRAGON_SCALE_PORTRAIT}
+ const w=dragonPosition(t);
+ if(landscapeView){const p=viewPoint(w.x,w.y);return{x:p.x,y:p.y,ang:Math.PI,scale:DRAGON_SCALE_LANDSCAPE}}
+ return{x:w.x,y:w.y,ang:dragonAngle(t),scale:DRAGON_SCALE_PORTRAIT}
 }
-function dragonMouthWorld(t){const p=dragonPosition(t),s=DRAGON_SCALE_PORTRAIT,ang=dragonAngle(t),c=Math.cos(ang),sn=Math.sin(ang);return{x:p.x+(92*c+10*sn)*s,y:p.y+(92*sn-10*c)*s}}
-function dragonMouthScreen(t){const p=screenDragon(t),s=p.scale,c=Math.cos(p.ang),sn=Math.sin(p.ang);return{x:p.x+(92*c+10*sn)*s,y:p.y+(92*sn-10*c)*s}}
+function dragonMouthWorld(t){const p=dragonPosition(t);return{x:p.x,y:p.y-DRAGON_MOUTH_V*DRAGON_SCALE_PORTRAIT}}
+function dragonMouthScreen(t){const p=dragonPosition(t);return landscapeView?{x:p.y-DRAGON_MOUTH_V*DRAGON_SCALE_LANDSCAPE,y:LAND_PAD+p.x*LAND_Y}:{x:p.x,y:p.y-DRAGON_MOUTH_V*DRAGON_SCALE_PORTRAIT}}
+function dragonBeamEnd(t){const mw=dragonMouthWorld(t);return landscapeView?{x:-30,y:LAND_PAD+mw.x*LAND_Y}:{x:mw.x,y:-30}}
 function dragonSweepX(t){return Math.max(18,Math.min(W-18,W*.5+Math.sin(t*2.6-.4)*W*.42))}
 function advanceDragon(dt){
  const d=dragonEvent;d.time+=dt;
  if(d.breathTimer===undefined)d.breathTimer=0;
- // Continuous breath stream: a new short-lived cone every 70ms aimed at a side-to-side sweep point below the dragon.
+ const fromS=dragonMouthScreen(d.time),toS=dragonBeamEnd(d.time);
+ // Keep every live cone anchored to the live mouth so the huge frost breath streams straight out of the jaws.
+ for(const b of d.breaths){b.age+=dt;b.bx=fromS.x;b.by=fromS.y;b.tx=toS.x;b.ty=toS.y;}
+ d.breaths=d.breaths.filter(b=>b.age<b.life);
+ // Continuous breath stream: a fresh wide cone every 70ms, layered into one massive beam up the whole battlefield.
  d.breathTimer-=dt;
  let emit=0;
  while(d.breathTimer<=0&&d.time<DRAGON_FLIGHT-.04&&emit<6){
   d.breathTimer+=.07;emit++;
-  const pose=dragonPosition(d.time);
-  const wtx=Math.max(14,Math.min(W-14,W*.5+Math.sin(d.time*2.6-.4)*W*.46));
-  const wty=Math.min(H+80,pose.y+330+Math.sin(d.time*3.1)*40);
-  const fromS=dragonMouthScreen(d.time),toS=landscapeView?viewPoint(wtx,wty):{x:wtx,y:wty};
   d.breaths.push({age:0,life:.42,bx:fromS.x,by:fromS.y,tx:toS.x,ty:toS.y});
  }
  if(d.breathTimer<-.25)d.breathTimer=0;
@@ -694,10 +698,10 @@ function advanceDragon(dt){
  while(d.fired<4&&d.time>=.5+d.fired*.86){
   const k=d.fired;d.fired++;
   const dmg=120+wave*18,pose=dragonPosition(d.time),fromW=dragonMouthWorld(d.time);
-  const sx=dragonSweepX(d.time),sy=Math.min(H-22,Math.max(42,pose.y+330));
+  const sx=dragonSweepX(d.time),sy=Math.min(H-22,Math.max(42,pose.y-330));
   shakeScreen(1.5,.17);fxSound('blast',.24);
-  fx.push({kind:'freezeWave',x:sx,y:sy,t:.78,max:.78,rx:140,ry:96});
-  fx.push({kind:'flash',x:sx,y:sy-8,t:.34,max:.34,r:98,color:'#9fe8ff'});
+  fx.push({kind:'freezeWave',x:sx,y:sy,t:.78,max:.78,rx:155,ry:104});
+  fx.push({kind:'flash',x:sx,y:sy-8,t:.34,max:.34,r:102,color:'#9fe8ff'});
   for(const e of enemies){
    if(!e.alive)continue;
    e.hit=Math.max(e.hit||0,.15);recoilEnemy(e,fromW.x,fromW.y,6.5);damage(e,dmg,1.6);
@@ -707,125 +711,199 @@ function advanceDragon(dt){
   }
   for(let i=0;i<8;i++){const a=k*1.3+i*.8,life=.55+(i%3)*.1;fx.push({kind:'santaSpark',x:sx,y:sy-4,ang:a,dist:24+(i%4)*14,t:life,max:life,sym:i%2?'❄':'✦',color:i%2?'#bff0ff':'#f2fdff'})}
  }
- for(const b of d.breaths)b.age+=dt;
- d.breaths=d.breaths.filter(b=>b.age<b.life);
  if(d.time>=DRAGON_FLIGHT&&d.breaths.length===0)dragonEvent=null;
 }
 function drawDragonStorm(time){
- // Whole-map snowstorm while the dragon dives: drifting ❄/✦ crystals and streaks.
+ // Whole-map snowstorm while the dragon climbs: cold wash + drifting ❄/✦ crystals and streaks.
  const vw=viewWidth(),vh=viewHeight();
  ctx.save();
- for(let i=0;i<28;i++){
-  const sp=(i%2?1:-1)*(12+(i%5)*7),px=((i*79+time*sp*1.9)%(vw+60)+vw+60)%(vw+60)-30;
-  const py=((i*113+time*(95+(i%4)*34))%(vh+50))-24;
-  const a=.32+.34*Math.sin(time*5+i*1.7);
-  ctx.globalAlpha=Math.max(.05,a);
-  if(i%3===0)label('❄',px,py,10+(i%3)*3,'#d9f6ff');
-  else if(i%3===1)label('✦',px,py,9+(i%4)*2,'#f1fdff');
-  else ellipse(px,py,2+(i%2),1.2+(i%2)*.6,'#c9f2ff');
+ ctx.globalAlpha=.10+.03*Math.sin(time*4);ctx.fillStyle='#9fe4ff';ctx.fillRect(0,0,vw,vh);
+ for(let i=0;i<40;i++){
+  const sp=(i%2?1:-1)*(14+(i%6)*8),px=((i*67+time*sp*2.1)%(vw+70)+vw+70)%(vw+70)-35;
+  const py=((i*97+time*(125+(i%5)*42))%(vh+60))-30;
+  const a=.34+.36*Math.sin(time*5+i*1.7);
+  ctx.globalAlpha=Math.max(.06,a);
+  if(i%3===0)label('❄',px,py,11+(i%4)*3,'#e4faff');
+  else if(i%3===1)label('✦',px,py,10+(i%4)*2,'#f4feff');
+  else ellipse(px,py,2.4+(i%2),1.4+(i%2)*.6,'#c9f2ff');
  }
  ctx.restore();
 }
 function drawDragonAura(time){
  const pulse=.5+.5*Math.sin(time*7);
  ctx.save();ctx.globalCompositeOperation='screen';
- ctx.globalAlpha=.18+pulse*.06;ellipse(-8,8,104,40,'#5fcbff');
- ctx.globalAlpha=.11+pulse*.04;ellipse(-22,2,138,56,'#2f8fe0');
+ ctx.globalAlpha=.20+pulse*.07;ellipse(0,4,150,120,'#4cc4ff');
+ ctx.globalAlpha=.12+pulse*.05;ellipse(0,-10,192,152,'#2f8fe0');
  ctx.restore();
 }
-function dragonWingPath(k){
- ctx.beginPath();ctx.moveTo(0,0);
- ctx.lineTo(-24*k,-31*k);
- ctx.quadraticCurveTo(-42*k,-46*k,-60*k,-54*k);
- ctx.lineTo(-55*k,-59*k);ctx.lineTo(-51*k,-49*k);
- ctx.quadraticCurveTo(-72*k,-40*k,-96*k,-26*k);
- ctx.quadraticCurveTo(-84*k,-10*k,-90*k,6*k);
- ctx.quadraticCurveTo(-72*k,2*k,-64*k,18*k);
- ctx.quadraticCurveTo(-50*k,6*k,-38*k,12*k);
- ctx.quadraticCurveTo(-22*k,2*k,-16*k,12*k);
- ctx.quadraticCurveTo(-8*k,4*k,0,0);
- ctx.closePath();
+function drawDragonTail(time){
+ // Long tapered crystal tail trailing below the dragon, swaying gently side to side.
+ const N=12,pts=[];
+ for(let i=0;i<=N;i++){const q=i/N,tx=Math.sin(time*3.6-q*2.4)*24*Math.pow(q,1.5),ty=24+q*132,w=13*(1-q*.72);pts.push([tx,ty,w])}
+ const left=[],right=[];
+ for(const [tx,ty,w] of pts){left.push([tx-w,ty]);right.push([tx+w,ty])}
+ ctx.beginPath();ctx.moveTo(left[0][0],left[0][1]);
+ for(let i=1;i<=N;i++)ctx.lineTo(left[i][0],left[i][1]);
+ for(let i=N;i>=0;i--)ctx.lineTo(right[i][0],right[i][1]);
+ ctx.closePath();ctx.fillStyle='#1c5a86';ctx.fill();ctx.strokeStyle='#0b3350';ctx.lineWidth=1.8;ctx.lineJoin='round';ctx.stroke();
+ const l2=[],r2=[];
+ for(const [tx,ty,w] of pts){l2.push([tx-w*.42,ty]);r2.push([tx+w*.42,ty])}
+ ctx.beginPath();ctx.moveTo(l2[0][0],l2[0][1]);
+ for(let i=1;i<=N;i++)ctx.lineTo(l2[i][0],l2[i][1]);
+ for(let i=N;i>=0;i--)ctx.lineTo(r2[i][0],r2[i][1]);
+ ctx.closePath();ctx.fillStyle='#3f93c4';ctx.fill();
+ // crystal dorsal fins down the tail
+ for(let i=2;i<N;i+=2){const [tx,ty,w]=pts[i],sz=8*(1-i/N*.55);
+  poly([[tx,ty-sz*1.5],[tx+w*1.05,ty],[tx,ty+sz*1.4],[tx-w*1.05,ty]],'#8fe0fb','#1c628c',1);
+  line(tx,ty-sz*1.1,tx,ty+sz*.9,'#eaffff',1);
+ }
+ const tip=pts[N];
+ poly([[tip[0],tip[1]+18],[tip[0]+10,tip[1]-2],[tip[0],tip[1]-8],[tip[0]-10,tip[1]-2]],'#dff8ff','#2b7ca8',1.2);
+ line(tip[0],tip[1]-6,tip[0],tip[1]+15,'#ffffff',1);
 }
-function drawDragonWing(far,angle){
- const k=far?.86:1,fill=far?'#1a4d76':'#2b7dae',edge=far?'#0c3350':'#0f3f5f',rib=far?'#4d9fc9':'#a6e9ff',glint=far?'#7fcbe8':'#e9fcff';
- ctx.save();ctx.rotate(angle);ctx.scale(k,k);
- dragonWingPath(1);
- ctx.globalAlpha=far?.88:1;ctx.fillStyle=fill;ctx.fill();ctx.globalAlpha=1;ctx.strokeStyle=edge;ctx.lineWidth=1.8;ctx.stroke();
- ctx.globalAlpha=far?.22:.3;ctx.fillStyle='#8fe2ff';dragonWingPath(.72);ctx.fill();ctx.globalAlpha=1;
- for(const [px,py] of [[-96,-26],[-90,6],[-64,18]]){line(-26,-32,px,py,rib,2.1);line(-26,-32,px,py,'#ffffff',.7)}
- line(0,0,-24,-31,glint,2.6);line(-24,-31,-59,-54,glint,2.2);
- poly([[-30,-40],[-24,-48],[-18,-40],[-24,-34]],glint,edge,.9);
- poly([[-72,-44],[-66,-50],[-60,-42],[-66,-38]],glint,edge,.8);
+function dragonWingPath(){
+ ctx.beginPath();ctx.moveTo(14,22);
+ ctx.quadraticCurveTo(74,40,134,10);
+ ctx.lineTo(118,-22);ctx.lineTo(102,-4);
+ ctx.lineTo(78,-32);ctx.lineTo(62,-8);
+ ctx.lineTo(42,-30);ctx.lineTo(30,-6);
+ ctx.lineTo(13,-12);ctx.closePath();
+}
+function drawDragonWing(span=1,flap=0){
+ // One huge crystal wing extending outward from the body (+x). Caller mirrors it for the left/right symmetric pair.
+ const fill=enemyGrad(14,0,134,0,[[0,'#15507c'],[.5,'#2b7fb3'],[1,'#63c3e8']],'#2b7dae');
+ const inner=enemyGrad(14,0,134,0,[[0,'#3f97c8'],[1,'#a9ecff']],'#8fe2ff');
+ const edge='#0b3350',rib='#a6e9ff',glint='#f1fdff';
+ ctx.save();ctx.rotate(-.03-flap*.05);ctx.scale(Math.max(.6,span),1);
+ dragonWingPath();
+ ctx.globalAlpha=.98;ctx.fillStyle=fill;ctx.fill();ctx.globalAlpha=1;ctx.strokeStyle=edge;ctx.lineWidth=2.2;ctx.lineJoin='round';ctx.stroke();
+ ctx.save();ctx.translate(14,4);ctx.scale(.72,.72);ctx.translate(-14,-4);dragonWingPath();ctx.globalAlpha=.30;ctx.fillStyle=inner;ctx.fill();ctx.restore();ctx.globalAlpha=1;
+ // crystal wing ribs and arm
+ for(const [tx,ty] of [[118,-22],[78,-32],[42,-30]]){line(60,20,tx,ty,rib,2.1);line(60,20,tx,ty,'#ffffff88',.8)}
+ line(14,10,60,20,glint,3.4);line(60,20,134,10,glint,2.8);
+ // wrist crystals, claw and finger tips
+ poly([[52,16],[64,22],[60,34],[52,24]],glint,edge,1);
+ poly([[58,20],[70,14],[74,24],[64,30]],'#c9f4ff',edge,1.1);
+ poly([[118,-22],[128,-14],[124,-4],[114,-13]],'#dff8ff',edge,1);
+ poly([[78,-32],[88,-24],[84,-14],[74,-22]],'#c9f4ff',edge,1);
+ poly([[42,-30],[52,-22],[48,-12],[38,-20]],'#bff0ff',edge,1);
+ // frost glints on the membrane
+ ctx.save();ctx.globalCompositeOperation='screen';
+ for(const [gx,gy,gr] of [[90,6,8],[110,0,5],[66,0,4],[44,-14,4]]){ctx.globalAlpha=.45+.3*Math.sin(flap*3+gx);ellipse(gx,gy,gr,gr*.6,'#dff8ff')}
  ctx.restore();
+ ctx.restore();
+}
+function drawDragonBody(time,pulse){
+ // Angular crystal torso seen from above.
+ const bodyG=enemyGrad(0,-40,0,36,[[0,'#57b0dd'],[.45,'#2a79aa'],[1,'#174f78']],'#246ea0');
+ poly([[-14,-38],[-30,-22],[-34,0],[-26,22],[-12,36],[0,42],[12,36],[26,22],[34,0],[30,-22],[14,-38],[0,-44]],bodyG,'#0b2c46',2);
+ // flank facets
+ poly([[-30,-22],[-34,0],[-26,22],[-12,36],[-6,24],[-16,2],[-12,-24]],'#154a70');
+ poly([[30,-22],[34,0],[26,22],[12,36],[6,24],[16,2],[12,-24]],'#1d5f8b');
+ // shoulder crystals
+ poly([[-22,-30],[-38,-22],[-34,-6],[-20,-14]],'#8fe0fb','#1c628c',1.2);
+ poly([[22,-30],[38,-22],[34,-6],[20,-14]],'#8fe0fb','#1c628c',1.2);
+ // dorsal crystal scales along the central spine (angular 3D diamonds)
+ for(const [sy,sw,sh] of [[-26,13,11],[-10,16,13],[8,17,13],[26,14,11],[40,9,8]]){
+  poly([[0,sy-sh],[sw,sy],[0,sy+sh*.8],[-sw,sy]],'#a9ecff','#1c628c',1.2);
+  poly([[0,sy-sh],[sw,sy],[0,sy+sh*.8]],'#5fb6dd');
+  line(-sw*.5,sy-.5,sw*.35,sy-.5,'#f2fdff',1);
+  ctx.save();ctx.globalCompositeOperation='screen';ctx.globalAlpha=.35+pulse*.25;ellipse(0,sy-sh*.35,2.2,3,'#ffffff');ctx.restore();
+ }
+ // lateral crystal scales
+ for(const [sx,sy,ss] of [[-20,14,6],[20,14,6],[-18,-4,5],[18,-4,5],[-12,28,4],[12,28,4]]){
+  poly([[sx,sy-ss],[sx+ss,sy],[sx,sy+ss],[sx-ss,sy]],'#6cc2e4','#1c628c',.9);
+ }
+}
+function drawDragonHead(time,open,pulse){
+ // Swept-back symmetric crystal horns (pair), laid clearly over the wing roots behind the skull.
+ for(const side of [-1,1]){
+  ctx.save();ctx.scale(side,1);
+  poly([[12,-48],[22,-46],[34,-30],[44,-8],[48,14],[41,30],[34,6],[26,-16],[18,-34]],'#eafcff','#1a5680',1.6);
+  poly([[16,-44],[22,-44],[34,-30],[44,-8],[48,14],[40,8],[30,-14],[22,-30]],'#a9ecff');
+  line(20,-44,44,-2,'#ffffff',1.2);
+  poly([[18,-38],[26,-28],[34,-10],[35,6],[28,-10],[20,-26]],'#c9f4ff','#1a5680',1.2);
+  ctx.restore();
+ }
+ // Angular crystal skull and sharp snout wedge pointing UP (-y, toward the enemy gate / travel direction).
+ const headG=enemyGrad(0,-104,0,-40,[[0,'#7bd4f4'],[.45,'#3d96c8'],[1,'#246f9f']],'#3a8fc0');
+ poly([[0,-104],[6,-94],[11,-82],[16,-70],[24,-58],[26,-46],[13,-40],[-13,-40],[-26,-46],[-24,-58],[-16,-70],[-11,-82],[-6,-94]],headG,'#0b2c46',2.2);
+ // top ridge plate
+ poly([[0,-102],[4,-92],[8,-78],[11,-66],[14,-56],[8,-46],[-8,-46],[-14,-56],[-11,-66],[-8,-78],[-4,-92]],'#8adcf6');
+ line(0,-99,0,-48,'#f2fdff',1.3);
+ // brow spikes
+ poly([[-22,-58],[-10,-66],[-8,-54],[-19,-50]],'#1d5f8b');
+ poly([[22,-58],[10,-66],[8,-54],[19,-50]],'#1d5f8b');
+ // two slanted glowing pale cyan eyes, symmetric
+ for(const side of [-1,1]){
+  const ex=side*12.5,ey=-62;
+  ctx.save();ctx.globalCompositeOperation='screen';ctx.globalAlpha=.55+pulse*.25;ellipse(ex,ey,9+pulse*1.6,6.5+pulse,'#59d4ff');ctx.restore();
+  ctx.save();ctx.translate(ex,ey);ctx.rotate(-side*.42);
+  ellipse(0,0,6,3.8,'#0b2c46');
+  ellipse(0,0,4.8+pulse*.4,2.9+pulse*.3,'#c9f8ff');
+  ellipse(0,0,1.5,2.4,'#08324c');
+  ellipse(-1.3,-1.1,1.2,1.1,'#ffffff');
+  ctx.restore();
+ }
+ // nostrils, fangs and open mouth at the snout tip
+ ellipse(-3,-97,1.4,1,'#0b2c46');ellipse(3,-97,1.4,1,'#0b2c46');
+ if(open)ellipse(0,-101,8,5.5,'#bff4ff');
+ poly([[-5,-100],[-3,-93],[-1,-100]],'#f2fdff','#3d84a8',.8);
+ poly([[5,-100],[3,-93],[1,-100]],'#f2fdff','#3d84a8',.8);
+ // forehead crest crystal
+ poly([[0,-90],[5,-80],[0,-70],[-5,-80]],'#dff8ff','#2b7ca8',1);line(0,-88,0,-72,'#ffffff',.9);
 }
 function drawDragon(time,open=false){
- const p=screenDragon(time),s=p.scale,flap=Math.sin(time*10.5),flap2=Math.sin(time*10.5+.55),sway=Math.sin(time*6)*7,pulse=.5+.5*Math.sin(time*7);
- ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.ang||0);ctx.scale(s,s);
+ const p=screenDragon(time),s=p.scale,flap=Math.sin(time*9.2),flap2=Math.sin(time*9.2+.9),span=.84+.16*Math.cos(time*9.2),pulse=.5+.5*Math.sin(time*7);
+ ctx.save();ctx.translate(p.x,p.y);
+ if(landscapeView)ctx.transform(0,LAND_Y,1,0,0,0);
+ ctx.scale(s,s);
  drawDragonAura(time);
- // far wing behind body
- ctx.save();ctx.translate(-8,-18);drawDragonWing(true,-.18-flap2*.52);ctx.restore();
- // tail: tapered crystal whip with swaying fin
- poly([[-40,4],[-74,1+sway*.4],[-102,-5+sway*.8],[-122,-1+sway],[-104,5+sway*.8],[-76,12+sway*.4],[-42,15]],'#1d5a85','#0c3350',1.5);
- poly([[-44,6],[-74,6+sway*.4],[-100,0+sway*.8],[-114,2+sway],[-100,6+sway*.8],[-74,11+sway*.4],[-44,12]],'#11456a');
- poly([[-102,-5+sway*.8],[-128,-17+sway],[-114,-3+sway],[-121,-1+sway],[-110,2+sway]],'#8fe0fb','#2b7ca8',1.1);
- for(const [tx,ty,sz] of [[-72,-4+sway*.5,6],[-90,-8+sway*.7,5],[-56,-1+sway*.3,5]])poly([[tx-sz,ty],[tx,ty-sz*1.7],[tx+sz*.7,ty],[tx,ty+sz*.5]],'#c9f4ff','#2f7fae',.9);
- // rear legs tucked under body with crystal claws
- for(const [lx,ly,dir] of [[-26,16,-1],[20,18,1]]){
-  line(lx,ly-4,lx-dir*6,ly+10,'#1a4b70',6.5);line(lx-dir*6,ly+10,lx+dir*4,ly+16,'#2b709c',5);
-  poly([[lx+dir*4,ly+13],[lx+dir*15,ly+16],[lx+dir*12,ly+19],[lx+dir*3,ly+19]],'#c7f2ff','#357fa8',.9);
- }
- // torso: angular crystal-scaled body
- poly([[-50,6],[-42,-12],[-18,-24],[14,-27],[38,-19],[52,-6],[42,10],[16,21],[-16,21],[-40,17]],'#246ea0','#0b2c46',1.8);
- poly([[-50,6],[-40,17],[-16,21],[16,21],[42,10],[52,-6],[30,-2],[2,6],[-28,0]],'#184a70');
- poly([[-18,-24],[14,-27],[38,-19],[30,-10],[4,-12],[-16,-16]],'#3c93c4');
- // crystal scales on the flank
- for(const [sx,sy,sw] of [[-26,2,9],[0,-2,10],[24,-1,9],[-10,10,8],[14,11,8],[34,5,7]]){
-  poly([[sx-sw,sy],[sx,sy-sw*.85],[sx+sw,sy],[sx,sy+sw*.8]],'#5fb6dd','#1c628c',.9);
-  line(sx-sw*.5,sy-.5,sx+sw*.4,sy-.5,'#d2f6ff',1);
- }
- // dorsal crystal spines
- for(const [bx,by,sz] of [[-34,-14,10],[-16,-23,12],[4,-27,13],[24,-24,11],[40,-15,9]]){
-  poly([[bx-sz,by+3],[bx-sz*.2,by-sz*1.5],[bx+sz*.8,by+2]],'#9fe6ff','#2b7ca8',1);line(bx-sz*.3,by-1,bx-sz*.2,by-sz*1.1,'#ffffff',1);
- }
- // neck and head with crystal horns
- poly([[30,-12],[46,-26],[64,-32],[72,-24],[58,-10],[40,2]],'#2775a8','#0b2c46',1.6);
- poly([[60,-33],[80,-35],[98,-26],[106,-15],[100,-8],[84,-6],[70,-10],[62,-19]],'#3a8fc0','#0b2c46',1.6);
- poly([[62,-25],[80,-28],[97,-21],[88,-17],[70,-19]],'#6cc2e4');
- // lower jaw drops open while breathing
- ctx.save();ctx.translate(68,-11);ctx.rotate(open?.42:.09);
- poly([[0,0],[18,2],[32,-2],[26,8],[10,11],[-2,8]],'#1c6089','#0b2c46',1.3);
- poly([[4,3],[22,3],[14,6],[4,6]],'#8a2f45');
- poly([[16,2],[20,9],[22,2]],'#e8fbff');
- ctx.restore();
- poly([[86,-8],[90,-1],[93,-8]],'#effdff','#3d84a8',.7);
- // horns swept back + ice crest
- poly([[68,-33],[48,-50],[54,-38],[62,-30]],'#bfeeff','#2b7ca8',1.2);
- poly([[76,-35],[58,-48],[64,-38],[70,-33]],'#e6fbff','#2b7ca8',1.1);
- poly([[62,-32],[54,-44],[60,-41],[66,-33]],'#8fe0fb','#2b7ca8',.9);
- poly([[80,-35],[84,-46],[88,-35]],'#9fe6ff','#2b7ca8',.9);
- // brow + glowing eye
- poly([[78,-26],[90,-25],[86,-21],[78,-22]],'#0b2c46');
- ctx.save();ctx.globalCompositeOperation='screen';ctx.globalAlpha=.6;ellipse(84,-23.4,7+pulse,5+pulse*.6,'#59d4ff');ctx.restore();
- ellipse(84,-23.4,3.4+pulse*.8,2.7+pulse*.5,'#c9f8ff');ellipse(85,-23.4,1.3,2.1,'#08324c');ellipse(83.4,-24.6,1.1,1.1,'#ffffff');
- ellipse(100,-17,1.4,1,'#0b2c46');
- poly([[64,-20],[58,-14],[66,-15]],'#a9eaff','#2b7ca8',.8);
- // near wing in front of the body
- ctx.save();ctx.translate(8,-20);drawDragonWing(false,.12+flap*.62);ctx.restore();
- if(open){ctx.save();ctx.globalCompositeOperation='screen';ctx.globalAlpha=.35;ellipse(100,-12,26,16,'#bff2ff');ctx.restore()}
+ // long graceful tail trailing below the climbing dragon
+ drawDragonTail(time);
+ // huge crystal wings spread wide left and right (symmetric pair), flapping in sync
+ for(const side of [-1,1]){ctx.save();ctx.scale(side,1);drawDragonWing(span,flap);ctx.restore()}
+ // angular crystal torso with dorsal crystal scales along the spine
+ drawDragonBody(time,pulse);
+ // crystal head facing up along the flight path: swept-back horns, two glowing eyes, open mouth
+ drawDragonHead(time,open,pulse);
+ if(open){ctx.save();ctx.globalCompositeOperation='screen';ctx.globalAlpha=.45+pulse*.2;ellipse(0,-102,22,16,'#dff9ff');ctx.restore()}
  ctx.restore();
 }
 function drawDragonBreath(b){
- const a=Math.min(1,b.age/b.life),fade=Math.min(1,(b.life-b.age)/.14),grow=Math.min(1,b.age/.06);
- const dx=b.tx-b.x,dy=b.ty-b.y,len=Math.max(30,Math.hypot(dx,dy)),ux=dx/len,uy=dy/len,vx=-uy,vy=ux,reach=len*Math.min(1,grow*1.12),half=Math.tan(.5)*reach;
+ const a=Math.min(1,b.age/b.life),fadeIn=Math.min(1,b.age/.05),fadeOut=Math.min(1,(b.life-b.age)/.16),fade=fadeIn*fadeOut;
+ const dx=b.tx-b.bx,dy=b.ty-b.by,len=Math.max(30,Math.hypot(dx,dy)),ux=dx/len,uy=dy/len,vx=-uy,vy=ux,reach=len;
+ const spread=b.spread||DRAGON_BREATH_SPREAD,half=Math.tan(spread)*(reach+Math.sin(b.age*22)*5);
+ const tipX=b.bx+ux*reach,tipY=b.by+uy*reach,ang=Math.atan2(uy,ux);
  ctx.save();
- // Frost cone: layered sky-blue → cyan → white (source-over so it reads on bright terrain too).
- ctx.globalAlpha=.62*fade;poly([[b.x,b.y],[b.x+ux*reach+vx*half,b.y+uy*reach+vy*half],[b.x+ux*reach-vx*half,b.y+uy*reach-vy*half]],'#2aa3e8','#bff4ff',2.4);
- ctx.globalAlpha=.78*fade;poly([[b.x,b.y],[b.x+ux*reach+vx*half*.74,b.y+uy*reach+vy*half*.74],[b.x+ux*reach-vx*half*.74,b.y+uy*reach-vy*half*.74]],'#7fdcff');
- ctx.globalAlpha=.97*fade;poly([[b.x,b.y],[b.x+ux*reach+vx*half*.42,b.y+uy*reach+vy*half*.42],[b.x+ux*reach-vx*half*.42,b.y+uy*reach-vy*half*.42]],'#f2fdff');
- ctx.globalCompositeOperation='screen';ctx.globalAlpha=.95*fade;line(b.x,b.y,b.x+ux*reach,b.y+uy*reach,'#ffffff',3.8);
- for(let i=0;i<26;i++){const q=((i*37)%23)/23*reach,spread=((i*53)%17)/17*2-1,w=spread*half*(q/Math.max(1,reach))*.92,px=b.x+ux*q+vx*w,py=b.y+uy*q+vy*w-((i%3)*4)*a,sz=(i%4)*1.2+3.5;ctx.globalCompositeOperation='source-over';ctx.globalAlpha=(1-a*.6)*fade*.95;if(i%3===0)poly([[px,py-sz],[px+sz*.55,py],[px,py+sz],[px-sz*.55,py]],'#e9fcff','#6cc6ee',.9);else label(i%2?'❄':'✦',px,py,8+sz,i%2?'#d6f6ff':'#ffffff')}
- ctx.globalAlpha=.55*(1-a)*fade;ellipse(b.tx,b.ty,11+a*27,8+a*18,'#b8f2ff');
- ctx.globalAlpha=(1-a)*fade;effectRing(b.tx,b.ty,9+a*32,6+a*20,'#9fe9ff',2.8*(1-a)+.8);frostMark(b.tx,b.ty,8+a*7);
+ // Three-layer huge frost cone: sky-blue outer → cyan middle → bright white core (gradient along the beam).
+ const gOuter=enemyGrad(b.bx,b.by,tipX,tipY,[[0,'#e6fbff'],[.3,'#5fd0fa'],[1,'#1c8ade']],'#3dace8');
+ ctx.globalAlpha=.125*fade;poly([[b.bx,b.by],[tipX+vx*half,tipY+vy*half],[tipX-vx*half,tipY-vy*half]],gOuter,'#c8f6ff',1.8);
+ const gMid=enemyGrad(b.bx,b.by,tipX,tipY,[[0,'#ffffff'],[.4,'#93e4ff'],[1,'#3cb2f0']],'#86dcff');
+ ctx.globalAlpha=.13*fade;poly([[b.bx,b.by],[tipX+vx*half*.74,tipY+vy*half*.74],[tipX-vx*half*.74,tipY-vy*half*.74]],gMid);
+ const gCore=enemyGrad(b.bx,b.by,tipX,tipY,[[0,'#ffffff'],[.55,'#f2fdff'],[1,'#bff0ff']],'#f2fdff');
+ ctx.globalAlpha=.14*fade;poly([[b.bx,b.by],[tipX+vx*half*.4,tipY+vy*half*.4],[tipX-vx*half*.4,tipY-vy*half*.4]],gCore);
+ // bright white center jet
+ ctx.globalCompositeOperation='screen';ctx.globalAlpha=.17*fade;line(b.bx,b.by,tipX,tipY,'#ffffff',7.5);ctx.globalAlpha=.22*fade;line(b.bx,b.by,tipX,tipY,'#ffffff',3.2);
+ ctx.globalCompositeOperation='source-over';ctx.globalAlpha=.4*fade;
+ line(b.bx,b.by,tipX+vx*half,tipY+vy*half,'#dff9ff',2.2);line(b.bx,b.by,tipX-vx*half,tipY-vy*half,'#dff9ff',2.2);
+ // Frost rings expanding up the cone and at its front edge.
+ for(const q of [.34,.6,.86,1]){
+  const cx=b.bx+ux*reach*q,cy=b.by+uy*reach*q,rr=half*q*.92;
+  ctx.save();ctx.translate(cx,cy);ctx.rotate(ang+Math.PI/2);
+  ctx.globalAlpha=.34*fade*(1-q*.35);ctx.beginPath();ctx.ellipse(0,0,rr,rr*.32,0,0,Math.PI*2);ctx.strokeStyle='#e4faff';ctx.lineWidth=2.4;ctx.stroke();
+  ctx.restore();
+ }
+ // Sparkling ice crystals and snowflakes streaming inside the cone.
+ for(let i=0;i<22;i++){
+  const q=((i*37)%23)/23*reach,f=((i*53)%17)/17*2-1,w=f*half*(q/Math.max(1,reach))*.94,px=b.bx+ux*q+vx*w,py=b.by+uy*q+vy*w,sz=(i%4)*1.3+3.6;
+  ctx.globalCompositeOperation='source-over';ctx.globalAlpha=(1-a*.6)*fade*.95;
+  if(i%3===0)poly([[px,py-sz],[px+sz*.55,py],[px,py+sz],[px-sz*.55,py]],'#f1fdff','#7fd4f5',.9);
+  else label(i%2?'❄':'✦',px,py,9+sz,i%2?'#e4faff':'#ffffff');
+ }
+ ctx.globalCompositeOperation='screen';ctx.globalAlpha=.5*fade;ellipse(b.bx,b.by,20,15,'#eaffff');
+ ctx.globalCompositeOperation='source-over';ctx.globalAlpha=.45*fade;ellipse(tipX,tipY,18+8*a,12+5*a,'#c8f6ff');
+ ctx.globalAlpha=(1-a)*fade;frostMark(tipX,tipY,12+a*10);
  ctx.restore();
 }
 // Rudolph raid (independent): bipedal dual-wielding reindeer, 3-stage alternating/cross swings and crescent sword waves.
@@ -992,7 +1070,7 @@ function projectGift(g){if(!landscapeView)return g;const from=screenSleigh(g.lau
 function projectFx(f){if(!landscapeView)return f;const offset=f.kind==='pop'?25:(f.kind==='sword'||f.kind==='clash'||f.kind==='slashHit')?15:0,p=viewPoint(f.x,f.y+offset);return {...f,x:p.x,y:p.y-offset*artScale()}}
 function castleHpVisible(){return hp<castleMaxHP()||castleHitT>0}
 function drawCastleHpBar(cx,cy,a){
- const max=castleMaxHP(),ratio=Math.max(0,Math.min(1,hp/max)),w=78*a,h=13*a,x=cx-w/2,y=cy-h,pulse=castleHitT>0?Math.min(1,castleHitT/1.8):0;
+ const max=castleMaxHP(),ratio=Math.max(0,Math.min(1,hp/max)),w=78*a,h=11*a,x=cx-w/2,y=cy-h,pulse=castleHitT>0?Math.min(1,castleHitT/1.8):0;
  ctx.save();
  if(pulse>0){ctx.globalAlpha=.28+.3*Math.sin(elapsed*20)*pulse;ctx.fillStyle='#ff5a48';ctx.fillRect(x-4*a,y-4*a,w+8*a,h+8*a);ctx.globalAlpha=1}
  ctx.fillStyle='#12222a';ctx.fillRect(x-1.6*a,y-1.6*a,w+3.2*a,h+3.2*a);
@@ -1002,8 +1080,8 @@ function drawCastleHpBar(cx,cy,a){
  ctx.fillStyle=col;ctx.fillRect(x+1*a,y+1*a,Math.max(0,(w-2*a)*ratio),h-2*a);
  ctx.fillStyle='#ffffff59';ctx.fillRect(x+1*a,y+1*a,Math.max(0,(w-2*a)*ratio),h*.32);
  const txt=`${Math.max(0,Math.ceil(hp))}/${max}`;
- ctx.font=`900 ${Math.round(10.5*a)}px system-ui,-apple-system,'Segoe UI',sans-serif`;ctx.textAlign='center';ctx.textBaseline='middle';
- ctx.lineWidth=2.6*a;ctx.lineJoin='round';ctx.strokeStyle='#0a151bdd';ctx.strokeText(txt,cx,y+h/2+.5*a);
+ ctx.font=`900 ${Math.round(9.5*a)}px system-ui,-apple-system,'Segoe UI',sans-serif`;ctx.textAlign='center';ctx.textBaseline='middle';
+ ctx.lineWidth=2.4*a;ctx.lineJoin='round';ctx.strokeStyle='#0a151bdd';ctx.strokeText(txt,cx,y+h/2+.5*a);
  ctx.fillStyle='#ffffff';ctx.fillText(txt,cx,y+h/2+.5*a);
  ctx.restore();
 }
@@ -1011,15 +1089,16 @@ function drawCastleHit(f,a){const e=1-Math.pow(1-a,2);ctx.save();ctx.globalAlpha
 function drawCastleDmg(f,a){ctx.save();ctx.globalAlpha=Math.min(1,(1-a)*2.1);const yy=f.y-a*24;ctx.font='900 20px system-ui,-apple-system,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.lineWidth=4.4;ctx.lineJoin='round';ctx.strokeStyle='#3a0f10';ctx.strokeText(f.text,f.x,yy);ctx.fillStyle=f.color||'#ff6b5e';ctx.fillText(f.text,f.x,yy);ctx.restore()}
 function drawGateCountdown(sec,t){
  const vw=viewWidth(),a=artScale(),g=viewObject(path[0]);
- const cx=vw/2,cy=landscapeView?g.y:g.y-24,pulse=1+.07*Math.sin(t*8),txt=`${sec}초 후`;
+ const cx=vw/2,cy=landscapeView?g.y:g.y-26,pulse=1+.08*Math.sin(t*8),txt=`${sec}초 후`;
  ctx.save();ctx.translate(cx,cy);ctx.scale(a*pulse,a*pulse);
- ctx.font='900 16px system-ui,-apple-system,"Segoe UI",sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
- const m=ctx.measureText?ctx.measureText(txt):null,w=(m&&m.width?m.width:48)+26,h=26,x=-w/2,y=-h/2,r=12;
+ ctx.font='900 24px system-ui,-apple-system,"Segoe UI",sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
+ const m=ctx.measureText?ctx.measureText(txt):null,w=(m&&m.width?m.width:72)+30,h=40,x=-w/2,y=-h/2,r=15;
  ctx.beginPath();if(ctx.roundRect)ctx.roundRect(x,y,w,h,r);else ctx.rect(x,y,w,h);
- ctx.fillStyle='#0c2029ee';ctx.fill();ctx.lineWidth=2.2;ctx.strokeStyle='#ffd166';ctx.stroke();
- ctx.lineWidth=1;ctx.strokeStyle='#fff3c480';ctx.beginPath();if(ctx.roundRect)ctx.roundRect(x+2.5,y+2.5,w-5,h-5,r-3);else ctx.rect(x+2.5,y+2.5,w-5,h-5);ctx.stroke();
- ctx.lineWidth=3.6;ctx.lineJoin='round';ctx.strokeStyle='#3a2408';ctx.strokeText(txt,0,1.2);
- ctx.fillStyle='#fff1b8';ctx.fillText(txt,0,1.2);
+ ctx.fillStyle='#1a0a0cee';ctx.fill();ctx.lineWidth=2.8;ctx.strokeStyle='#ff453a';ctx.stroke();
+ ctx.lineWidth=1.2;ctx.strokeStyle='#ffd0c480';ctx.beginPath();if(ctx.roundRect)ctx.roundRect(x+3,y+3,w-6,h-6,r-4);else ctx.rect(x+3,y+3,w-6,h-6);ctx.stroke();
+ ctx.lineWidth=7.5;ctx.lineJoin='round';ctx.strokeStyle='#2a0606';ctx.strokeText(txt,0,1.6);
+ ctx.lineWidth=3;ctx.strokeStyle='#ffffff';ctx.strokeText(txt,0,1.6);
+ ctx.fillStyle='#ff3b30';ctx.fillText(txt,0,1.6);
  ctx.restore();
 }
 function draw(){
@@ -1045,7 +1124,7 @@ function draw(){
  if(!active&&phase==='ready'&&autoTimer>0)drawGateCountdown(Math.ceil(autoTimer),elapsed);
  else if(!active&&wave===0){const e=viewObject(path[0]);label('적의 관문',e.x,Math.max(10,e.y-51*artScale()),12,'#fce6b6')}
  const c=viewObject(path.at(-1)),a=artScale();ctx.fillStyle=selectedCastle?'#ffe09a':'#193b42';ctx.fillRect(c.x-33,c.y+29*a,66,17);label(`성채 Lv.${castleLevel}`,c.x,c.y+29*a+8.5,11,selectedCastle?'#25383c':'#e8e9d5');
- if(castleHpVisible())drawCastleHpBar(c.x,c.y-106*a,a);
+ if(castleHpVisible())drawCastleHpBar(c.x,Math.min(viewHeight()-2*a,c.y+29*a+17+2*a+11*a),a);
  ctx.restore();
  if(freezeTimer>0)drawFreezeAmbient(vw,vh);
 }

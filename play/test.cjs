@@ -75,7 +75,7 @@ assert.equal(run('isChristmas(new Date(2026,11,23))'),false);assert.equal(run('i
  assert.ok(tb.includes('id="combatScroll"')||html.indexOf('id="combatScroll"')>html.indexOf('id="combatToolbar"'));
  assert.ok(/\.combat-toolbar\[data-mode=ready\][^{]*\{[^}]*display:none/.test(html)||/\[data-mode=ready\][^{]*\.skill\{display:none/.test(html),'ready state must hide speed/skill buttons');
  assert.ok(/\[data-mode=combat\][^{]*\.wave\{display:none/.test(html),'combat state must hide the wave button');
- assert.ok(html.includes('game.js?v=20'),'cache version must be v=20');
+ assert.ok(html.includes('game.js?v=21'),'cache version must be v=21');
  // HUD: compact group (성채·골드·공격) + larger score box + menu right
  assert.ok(/<div class="hud-group"[^>]*>[\s\S]*?id="castleSelect"[\s\S]*?id="gold"[\s\S]*?id="wave"[\s\S]*?<\/div>\s*<div class="hud-cell score-cell"/.test(html),'HUD must group 성채·골드·공격 and separate score box');
  assert.ok(html.indexOf('id="scoreBox"')<html.indexOf('id="menuToggle"'));
@@ -429,18 +429,21 @@ console.log('PASS: collapsed HUD menu opens/closes and holds sound, music and he
  run('sync()');assert.equal(run('String($("dragon").querySelector(".skill-count").textContent)'),'0');assert.equal(run('$("dragon").disabled'),true);
  // Drawing: crystal wings, frost aura, horns, glowing eye, flapping
  const dd=run('drawDragon.toString()'),db=run('drawDragonBreath.toString()'),dw=run('drawDragonWing.toString()');
+ const dAll=run('[drawDragon,drawDragonBody,drawDragonHead,drawDragonTail,drawDragonWing].map(f=>f.toString()).join("\\n")');
  assert.ok(dd.includes('drawDragonWing')&&dd.includes('drawDragonAura')&&dw.includes('dragonWingPath'),'dragon needs crystal wings + frost aura');
- assert.ok(dd.includes('horn')&&dd.includes('eye')&&dd.includes('flap'),'dragon needs horns, glowing eye and flapping wings');
- assert.ok(dd.includes('crystal scales')||dd.includes('crystal'),'dragon needs angular crystal scales');
+ assert.ok(dAll.includes('horns')&&dAll.includes('eyes')&&dAll.includes('flap'),'dragon needs horns, glowing eyes and flapping wings');
+ assert.ok(dAll.includes('crystal scales')||dAll.includes('crystal'),'dragon needs angular crystal scales');
  assert.ok(db.includes('❄')&&db.includes('poly(')&&db.includes('frostMark'),'breath must render cone + frost crystals + impact frost');
- // v20: longer flight diving from the top of the map to the bottom with a side-to-side S sweep
+ // v21: vertical climb from below the castle (bottom) to the enemy gate (top), centered with only a slight sway
  const flight=run('DRAGON_FLIGHT');assert.ok(flight>=3.5&&flight<=4.2,'dragon flight must last 3.5–4.2s: '+flight);
  const p0=run('dragonPosition(0)'),pm=run(`dragonPosition(${flight/2})`),p1=run(`dragonPosition(${flight})`);
- assert.ok(p0.y<0&&p1.y>656,'dragon must dive top→bottom across the whole map: '+JSON.stringify([p0,pm,p1]));
- assert.ok(pm.y>656*.4&&pm.y<656*.56,'dragon crosses the middle band halfway down: '+pm.y);
+ assert.ok(p0.y>656&&p1.y<0,'dragon must climb bottom→top across the whole map: '+JSON.stringify([p0,pm,p1]));
+ assert.ok(pm.y>656*.4&&pm.y<656*.56,'dragon crosses the middle band halfway up: '+pm.y);
+ assert.ok(run(`[0,.1,.25,.5,.75,.9,1].every(q=>{const p=dragonPosition(q*DRAGON_FLIGHT);return Math.abs(p.x-212)<=14})`),'dragon stays on the vertical centre line (only slight sway): '+JSON.stringify([p0,pm,p1]));
  const pa=run(`dragonPosition(${flight*.25})`),pb=run(`dragonPosition(${flight*.75})`);
- assert.ok(Math.abs(pa.x-pb.x)>60&&pa.x>12&&pa.x<412&&pb.x>12&&pb.x<412,'dragon sweeps side to side inside the map: '+JSON.stringify([pa,pb]));
+ assert.ok(Math.abs(pa.x-pb.x)<=25,'dragon must not sweep far sideways: '+JSON.stringify([pa,pb]));
  assert.ok(run(`[0,${flight/2},${flight}].every(t=>Number.isFinite(dragonAngle(t)))`),'dragon tilt angle must be finite');
+ assert.ok(!dd.includes('ctx.rotate(p.ang'),'top-view dragon must not be tilted sideways along the path');
  // Breaths: damage 120+wave*18, 51% slow (e.slow=1.6), hit flash + fx
  let breathSeen=false,hpAfter=null;
  for(let i=0;i<200;i++){
@@ -605,4 +608,54 @@ console.log('PASS: collapsed HUD menu opens/closes and holds sound, music and he
  assert.equal(run('$("combatToolbar").dataset.mode'),'combat','combat bar stays during the countdown');
  run('draw(); reset(0); draw()');
  console.log('PASS: v20 3D grunt/runner/tank + JAEYEONG84 boss (gradient shading, cap text, gold sunglasses, 3 stripes, aura, name tag), castle hit HP bar/-N/ring/flash/shake, gate-line N초 후 countdown badge centered on screen, typo 꼭 fixed, boss stats/spawn unchanged');
+}
+
+// --- v21: top-view symmetric ice dragon climbing bottom→top, whole-field massive frost breath, castle HP bar below castle, big red countdown ---
+{
+ const js=fs.readFileSync('game.js','utf8');
+ const dd=run('drawDragon.toString()'),dw=run('drawDragonWing.toString()'),dh=run('drawDragonHead.toString()'),dt=run('drawDragonTail.toString()'),db=run('drawDragonBreath.toString()');
+ // top-view symmetric structure: mirrored wings both sides, head up, tail below, dorsal spine scales
+ assert.ok(dd.includes('for(const side of [-1,1])')&&dd.includes('ctx.scale(side,1)'),'both wings drawn as a symmetric mirrored pair');
+ assert.ok(dw.includes('dragonWingPath')&&run('dragonWingPath.toString()').includes('quadraticCurveTo'),'crystal bat/dragon wing path exists');
+ assert.ok(dh.includes('horns')&&dh.includes('eyes')&&dh.includes('두 glowing')===false,'head has horns and glowing eyes');
+ assert.ok(dh.includes('for(const side of [-1,1])')&&dh.includes('side*12')&&dh.includes('ellipse(ex,ey'),'two symmetric glowing eyes');
+ assert.ok(dh.includes('0,-104')&&dh.includes('-side*.42'),'snout and slanted eyes point up (-y) toward the travel direction / enemy gate');
+ assert.ok(dt.includes('Math.sin(time*3.6'),'tail sways gently');
+ // flight: bottom→top, ~4s, centre line
+ const flight=run('DRAGON_FLIGHT');assert.ok(flight>=3.9&&flight<=4.1,'flight about 4.0s: '+flight);
+ const p0=run('dragonPosition(0)'),p2=run(`dragonPosition(${flight/2})`),p1=run(`dragonPosition(${flight})`);
+ assert.ok(p0.y>656&&p1.y<0&&p0.y>p2.y&&p2.y>p1.y,'dragon rises monotonically from below the screen to above the top');
+ assert.ok(Math.abs(p2.x-212)<=14,'dragon centred on the battlefield');
+ // breath: whole-width cone blasting upward from the mouth
+ assert.ok(run('DRAGON_BREATH_SPREAD')>=.75,'breath cone is very wide: '+run('DRAGON_BREATH_SPREAD'));
+ run('reset(0);christmasEnabled=true;startWave();enemies=[];useSkill("dragon")');
+ run('for(let i=0;i<40;i++)advanceDragon(.04)');
+ const br=run('dragonEvent.breaths.map(b=>({bx:b.bx,by:b.by,tx:b.tx,ty:b.ty,age:b.age,life:b.life}))');
+ assert.ok(br.length>=1,'breath cones are alive mid-flight');
+ const b0=br[0];
+ assert.ok(Math.abs(b0.bx-212)<=16,'breath streams out of the centred mouth: '+b0.bx);
+ assert.ok(b0.ty<0&&b0.tx===b0.bx,'breath target is straight up at the top of the map: '+JSON.stringify(b0));
+ assert.ok(b0.by>b0.ty,'breath starts at the mouth below the target');
+ const half=Math.tan(run('DRAGON_BREATH_SPREAD'))*(b0.by-b0.ty);
+ assert.ok(half*2>=424*0.9,'breath cone covers the whole battlefield width: '+(half*2).toFixed(0));
+ assert.ok(db.includes('gOuter')&&db.includes('gMid')&&db.includes('gCore'),'breath has 3-layer gradient (outer sky → cyan → white core)');
+ assert.ok(db.includes('ellipse(0,0,rr,rr*.32')&&db.includes('frostMark'),'breath has frost rings + frost mark');
+ assert.ok(run('drawDragonStorm.toString()').includes('fillRect(0,0,vw,vh)'),'whole-screen frost wash during the dragon');
+ // landscape safe
+ run('setLandscape(true);draw();advanceDragon(.1);draw()');
+ assert.ok(run('dragonEvent.breaths.every(b=>[b.bx,b.by,b.tx,b.ty].every(Number.isFinite))'),'landscape breath coords finite');
+ const ls=run('screenDragon(1.7)');assert.ok([ls.x,ls.y,ls.ang,ls.scale].every(Number.isFinite));
+ assert.ok(run('dragonMouthScreen(1.7).x<screenDragon(1.7).x'),'in landscape the dragon faces left toward the gate');
+ run('setLandscape(false)');
+ // castle HP bar sits BELOW the castle (under the level label), clamped inside the view
+ const drw=run('draw.toString()');
+ assert.ok(drw.includes('drawCastleHpBar(c.x,Math.min(viewHeight()-2*a,c.y+29*a+17+2*a+11*a),a)'),'castle HP bar anchored below the castle label');
+ assert.ok(!drw.includes('drawCastleHpBar(c.x,c.y-106*a,a)'),'castle HP bar no longer floats above the roof');
+ for(let mi=0;mi<5;mi++){run(`reset(${mi})`);const r=run('(()=>{const c=viewObject(path.at(-1)),a=artScale();const cy=Math.min(viewHeight()-2*a,c.y+29*a+17+2*a+11*a);return{cx:c.x,cy,labelBottom:c.y+29*a+17,top:cy-11*a}})()');assert.ok(r.cy<=656&&r.cy-11>=r.labelBottom-1.5,'castle HP bar stays on-screen below the label: map '+mi+' '+JSON.stringify(r));}
+ // countdown badge: big bold bright red text
+ const gc=run('drawGateCountdown.toString()');
+ assert.ok(gc.includes('900 24px')&&gc.includes('#ff3b30')&&gc.includes('strokeText'),'countdown text is 24px ultra-bold bright red with outline');
+ assert.ok(gc.includes('#ff453a'),'countdown plate border is bright red');
+ run('reset(0);autoTimer=3;paused=true;draw();drawGateCountdown(3,0)');
+ console.log('PASS: v21 top-view symmetric ice dragon climbing bottom→top (head up, horns, two glowing eyes, mirrored flapping wings, swaying tail), whole-width 3-layer frost breath + frost rings + storm wash, landscape-safe, castle HP bar below castle, 24px bold red countdown badge');
 }
