@@ -4,7 +4,7 @@ function node(id){if(!nodes.has(id))nodes.set(id,{style:{},dataset:{},textConten
 const buttons=['arrow','cannon','frost','sniper'].map(t=>({...node(t),dataset:{tower:t}}));const sandbox={document:{getElementById:node,querySelectorAll:()=>buttons},localStorage:{getItem:()=>0,setItem:blank},requestAnimationFrame:blank,console,Math,location:{href:'https://example.com/'},navigator:{}};vm.createContext(sandbox);vm.runInContext(fs.readFileSync('game.js','utf8'),sandbox);const run=s=>vm.runInContext(s,sandbox);
 for(let i=0;i<5;i++){run(`reset(${i})`);assert.equal(run('tiles.length'),run('COLS*ROWS-MAPS[mapIndex].holes.length'));assert.ok(run('tiles.filter(t=>!t.road&&!t.deco).length')>=13);assert.equal(run('path.every(t=>t&&t.road)'),true);assert.equal(run('path.every((t,i)=>i===0||Math.hypot(t.x-path[i-1].x,t.y-path[i-1].y)<79)'),true,`route ${i} has nonadjacent path`);assert.equal(run('hp'),20);assert.equal(run('gold'),180);}
 run('reset(0); document.querySelectorAll("[data-tower]")[0].onclick()');assert.equal(run('towers.length'),0);assert.equal(run('gold'),180);assert.ok(run('notice').includes('빈 타일'));assert.equal(run('$("buildPanel").style.display')==='none',false);assert.equal(run('document.querySelectorAll("[data-tower]").every(b=>b.disabled===false&&b.dataset.affordable==="true")'),true);
-run('reset(0); selectTile(tiles.find(t=>!t.road&&!t.deco));');assert.equal(run('gold'),180);assert.equal(run('towers.length'),0);assert.equal(run('$("controls").dataset.mode'),'build');assert.equal(run('$("buildHeading").textContent'),'타워 건설');run('$("cancelBuild").onclick()');assert.equal(run('gold'),180);assert.equal(run('towers.length'),0);assert.equal(run('$("controls").dataset.mode'),'battle');assert.equal(run('$("buildHeading").textContent'),'타워');run('selectTile(tiles.find(t=>!t.road&&!t.deco)); document.querySelectorAll("[data-tower]")[1].onclick()');assert.equal(run('gold'),105);assert.equal(run('towers.length'),1);assert.equal(run('towers[0].type'),'cannon');assert.equal(run('$("controls").dataset.mode'),'battle');run('selectTile(towers[0].tile); $("upgradeBtn").onclick()');assert.equal(run('towers[0].level'),2);assert.equal(run('gold'),23);assert.equal(run('$("controls").dataset.mode'),'upgrade');
+run('reset(0); selectTile(tiles.find(t=>!t.road&&!t.deco));');assert.equal(run('gold'),180);assert.equal(run('towers.length'),0);assert.equal(run('$("controls").dataset.mode'),'build');assert.equal(run('$("buildHeading").textContent'),'타워 건설');run('selectTile(path[0])');assert.equal(run('gold'),180);assert.equal(run('towers.length'),0);assert.equal(run('$("controls").dataset.mode'),'battle');assert.equal(run('$("buildHeading").textContent'),'타워');run('selectTile(tiles.find(t=>!t.road&&!t.deco)); document.querySelectorAll("[data-tower]")[1].onclick()');assert.equal(run('gold'),105);assert.equal(run('towers.length'),1);assert.equal(run('towers[0].type'),'cannon');assert.equal(run('$("controls").dataset.mode'),'battle');run('selectTile(towers[0].tile); $("upgradeBtn").onclick()');assert.equal(run('towers[0].level'),2);assert.equal(run('gold'),23);assert.equal(run('$("controls").dataset.mode'),'upgrade');
 run('reset(0); build(path[0]);');assert.equal(run('towers.length'),0);assert.equal(run('gold'),180);
 run('startWave(); tick(.2)');assert.equal(run('wave'),1);assert.equal(run('enemies.length'),1);run('useSkill("freeze")');assert.equal(run('skills.freeze'),0);assert.equal(run('freezeTimer'),5);run('useSkill("burst")');assert.equal(run('skills.burst'),0);assert.equal(run('kills'),1);
 run('reset(0); hp=1; startWave(); for(let i=0;i<4000;i++)tick(.033)');assert.equal(run('phase'),'over');assert.equal(run('hp'),0);
@@ -38,7 +38,7 @@ for(const kind of ['grunt','runner','tank','boss']){
 console.log('PASS: all four enemy visuals and frost/impact status');
 
 run('reset(0);selectTile(tiles.find(t=>!t.road&&!t.deco))');assert.equal(run('$("controls").dataset.mode'),'build');assert.equal(run('$("buildHeading").textContent'),'타워 건설');
-run('$("cancelBuild").onclick()');assert.equal(run('$("controls").dataset.mode'),'battle');
+run('selectTile(path[0])');assert.equal(run('$("controls").dataset.mode'),'battle');
 run('selectTile(tiles.find(t=>!t.road&&!t.deco));document.querySelectorAll("[data-tower]")[0].onclick();selectTile(towers[0].tile)');assert.equal(run('$("controls").dataset.mode'),'upgrade');
 run('$("closeUpgrade").onclick()');assert.equal(run('$("controls").dataset.mode'),'battle');assert.equal(run('$("upgrade").style.display'),'none');
 for(const type of ['arrow','cannon','frost','sniper']){
@@ -85,7 +85,7 @@ console.log('PASS: all five landscape camera bounds, invertible touch targets, s
 for(const horizontal of [false,true]){
  run(`setLandscape(${horizontal});reset(0)`);assert.equal(run('$("controls").dataset.mode'),'battle');assert.equal(run('$("buildPanel").style.display')==='none',false);assert.equal(run('$("towerCount").textContent'),'0기');assert.equal(run('$("upgrade").style.display'),'none');
  run('selectTile(tiles.find(t=>!t.road&&!t.deco))');assert.equal(run('$("controls").dataset.mode'),'build');
- run('$("cancelBuild").onclick()');assert.equal(run('$("controls").dataset.mode'),'battle');
+ run('selectTile(path[0])');assert.equal(run('$("controls").dataset.mode'),'battle');
  run('selectCastle()');assert.equal(run('$("controls").dataset.mode'),'castle');assert.equal(run('$("upgrade").style.display'),'flex');
 }
 console.log('PASS: permanent bottom tower bar (always shown, never a popup), battle/build/upgrade/castle modes in both orientations');
@@ -118,4 +118,36 @@ console.log('PASS: collapsed HUD menu opens/closes and holds sound, music and he
   run('$("closeUpgrade").onclick()');assert.equal(run('$("upgrade").style.display'),'none');
  }
  console.log('PASS: upgrade strip is an absolute overlay inside the bottom controls (no map layout row in either orientation)');
+}
+
+// The tower bar's top-right cancel × is gone; tapping another tile cancels/deselects and JS stays null-safe.
+{
+ const html=fs.readFileSync('index.html','utf8'),js=fs.readFileSync('game.js','utf8');
+ assert.ok(!html.includes('id="cancelBuild"'),'cancelBuild button must be removed from the tower bar');
+ assert.ok(!/\.dismiss/.test(html),'dismiss button styles must be gone');
+ assert.ok(/const cancelBuildBtn=\$\(\x27cancelBuild\x27\);if\(cancelBuildBtn\)/.test(js),'game.js must guard the optional cancel button');
+ run('reset(0);selectTile(tiles.find(t=>!t.road&&!t.deco))');assert.equal(run('$("controls").dataset.mode'),'build');
+ run('selectTile(path[0])');assert.equal(run('$("controls").dataset.mode'),'battle');assert.equal(run('selectedTile'),null);
+ console.log('PASS: tower-bar cancel × removed, deselection via tile tap still works, JS null-safe');
+}
+
+// Tower sell: 70% refund of cumulative investment, tile becomes buildable again, castle cannot be sold.
+{
+ const html=fs.readFileSync('index.html','utf8');
+ assert.ok(html.indexOf('id="sellTower"')>html.indexOf('id="upgrade"')&&html.indexOf('id="sellTower"')<html.indexOf('id="closeUpgrade"'),'sell button must live in the upgrade overlay');
+ run("reset(0); gold=180; var st=tiles.find(t=>!t.road&&!t.deco&&path.every(p=>Math.hypot(p.x-t.x,p.y-t.y)>90)); build(st,'arrow'); selectTile(st)");
+ assert.equal(run("$('controls').dataset.mode"),'upgrade');assert.equal(run('gold'),135);assert.equal(run("$('sellTower').textContent"),'판매 +31G');
+ assert.equal(run("$('sellTower').style.display")==='none',false);
+ run("$('sellTower').onclick()");
+ assert.equal(run('towers.length'),0);assert.equal(run('gold'),166);assert.equal(run('selectedTower'),null);assert.equal(run("$('controls').dataset.mode"),'battle');assert.equal(run("$('upgrade').style.display"),'none');
+ assert.ok(run("fx.some(f=>f.kind==='pop'&&f.text==='+31G')"));
+ run('selectTile(st)');assert.equal(run('selectedTile')===run('st'),true);run("build(st,'cannon')");assert.equal(run('towers.length'),1);assert.equal(run('towers[0].type'),'cannon');assert.equal(run('gold'),91);
+ run("reset(0); gold=1000; var st2=tiles.find(t=>!t.road&&!t.deco); build(st2,'arrow'); selectTile(st2); $('upgradeBtn').onclick(); $('upgradeBtn').onclick()");
+ assert.equal(run('towers[0].level'),3);assert.equal(run('towerInvested(towers[0])'),159);assert.equal(run('gold'),841);assert.equal(run("$('sellTower').textContent"),'판매 +111G');
+ run("$('sellTower').onclick()");assert.equal(run('towers.length'),0);assert.equal(run('gold'),952);
+ run('reset(0); gold=500; selectCastle()');
+ assert.equal(run("$('controls').dataset.mode"),'castle');assert.equal(run("$('sellTower').style.display"),'none');assert.equal(run("$('upgrade').style.display"),'flex');
+ assert.equal(run('sellSelectedTower()'),false);assert.equal(run('castleLevel'),1);assert.equal(run('gold'),500);assert.equal(run("$('controls').dataset.mode"),'castle');
+ run("reset(0); gold=500; selectCastle(); startWave(); sellSelectedTower()");assert.equal(run('gold'),500);assert.equal(run("$('controls').dataset.mode"),'castle');
+ console.log('PASS: tower sell refunds 70% of invested gold, frees the tile, closes overlay; castle cannot be sold');
 }
