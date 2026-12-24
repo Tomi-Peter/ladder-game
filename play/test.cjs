@@ -75,7 +75,7 @@ assert.equal(run('isChristmas(new Date(2026,11,23))'),false);assert.equal(run('i
  assert.ok(tb.includes('id="combatScroll"')||html.indexOf('id="combatScroll"')>html.indexOf('id="combatToolbar"'));
  assert.ok(/\.combat-toolbar\[data-mode=ready\][^{]*\{[^}]*display:none/.test(html)||/\[data-mode=ready\][^{]*\.skill\{display:none/.test(html),'ready state must hide speed/skill buttons');
  assert.ok(/\[data-mode=combat\][^{]*\.wave\{display:none/.test(html),'combat state must hide the wave button');
- assert.ok(html.includes('game.js?v=26'),'cache version must be v=26');
+ assert.ok(html.includes('game.js?v=27'),'cache version must be v=27');
  // HUD: compact group (성채·골드·공격) + larger score box + menu right
  assert.ok(/<div class="hud-group"[^>]*>[\s\S]*?id="castleSelect"[\s\S]*?id="gold"[\s\S]*?id="wave"[\s\S]*?<\/div>\s*<div class="hud-cell score-cell"/.test(html),'HUD must group 성채·골드·공격 and separate score box');
  assert.ok(html.indexOf('id="scoreBox"')<html.indexOf('id="menuToggle"'));
@@ -672,12 +672,12 @@ console.log('PASS: collapsed HUD menu opens/closes and holds sound, music and he
 // --- v22: 12-sprite 3D atlas (browser-only preload + canvas fallback), 3D enemies/castle/towers/heroes, zigzag ice dragon ---
 {
  const html=fs.readFileSync('index.html','utf8'),js=fs.readFileSync('game.js','utf8');
- const paths=['grunt','runner','tank','boss','boss-golem','boss-lich','castle','dragon','breath','santa','rudolph','tower-arrow','tower-cannon','tower-frost','tower-sniper','trees','rock','gate','grunt-b','runner-b','tank-b','boss-b','boss-golem-b','boss-lich-b','rudolph-b'];
+ const paths=['grunt','runner','tank','boss','boss-golem','boss-lich','castle','dragon','breath','santa','rudolph','tower-arrow','tower-cannon','tower-frost','tower-sniper','trees','rock','gate','grunt-b','runner-b','tank-b','boss-b','boss-golem-b','boss-lich-b','rudolph-b',...['grunt','runner','tank','boss-golem','boss-lich','rudolph'].flatMap(k=>[0,1,2,3].map(i=>k+'-f'+i))];
  const fileOf=k=>k==='tower-arrow'?'tower-archer':k;
  const table=run('SPRITE_PATHS');
- assert.deepEqual(Object.keys(table).sort(),paths.slice().sort(),'SPRITE_PATHS must list exactly the 25 v26 sprites (18 + 7 frame-B walk sprites)');
+ assert.deepEqual(Object.keys(table).sort(),paths.slice().sort(),'SPRITE_PATHS must list exactly the 49 v27 sprites (18 + 7 frame-B + 24 frame-F walk sprites)');
  for(const k of paths){assert.equal(table[k],`./sprites/${fileOf(k)}.png`);assert.ok(fs.existsSync(`sprites/${fileOf(k)}.png`),`missing sprite file sprites/${fileOf(k)}.png`);assert.ok(fs.statSync(`sprites/${fileOf(k)}.png`).size>20000,`sprite ${fileOf(k)}.png too small`)}
- assert.equal(run('SPRITE_VERSION'),26);assert.equal(run('SPRITE_QUERY'),'?v=26');
+ assert.equal(run('SPRITE_VERSION'),27);assert.equal(run('SPRITE_QUERY'),'?v=27');
  assert.equal(run('typeof preloadSprites'),'function');assert.equal(run('typeof spriteReady'),'function');assert.equal(run('typeof drawGroundSprite'),'function');assert.equal(run('typeof spriteTint'),'function');
  assert.equal(run('spriteReady("grunt")'),false,'Node fallback: no image loaded → canvas art');
  assert.equal(run('drawGroundSprite("grunt",10,10,50)'),false,'drawGroundSprite is a safe no-op without an image');
@@ -726,9 +726,9 @@ console.log('PASS: collapsed HUD menu opens/closes and holds sound, music and he
  const html=fs.readFileSync('index.html','utf8');
  const dt=run('drawTrees.toString()'),dr=run('drawRock.toString()'),dg=run('drawEntry.toString()'),dd=run('drawDragon.toString()');
  // 15 sprites registered: 12 + trees/rock/gate, files present
- const table=run('SPRITE_PATHS');assert.equal(Object.keys(table).length,25,'25 sprites in SPRITE_PATHS');
+ const table=run('SPRITE_PATHS');assert.equal(Object.keys(table).length,49,'49 sprites in SPRITE_PATHS');
  for(const k of ['trees','rock','gate','boss-golem','boss-lich','breath']){assert.equal(table[k],`./sprites/${k}.png`);assert.ok(fs.existsSync(`sprites/${k}.png`)&&fs.statSync(`sprites/${k}.png`).size>50000,`sprite ${k}.png missing/too small`)}
- assert.equal(run('SPRITE_VERSION'),26);assert.equal(run('SPRITE_QUERY'),'?v=26');
+ assert.equal(run('SPRITE_VERSION'),27);assert.equal(run('SPRITE_QUERY'),'?v=27');
  // trees: 3D sprite + soft elliptical shadow, biome canvas fallback kept
  assert.ok(dt.includes("spriteReady('trees')")&&dt.includes("drawGroundSprite('trees'")&&dt.includes('ellipse('),'drawTrees: 3D pine forest + soft elliptical shadow');
  assert.ok(dt.includes('drawPine(')&&dt.includes("b==='desert'")&&dt.includes("b==='ice'")&&dt.includes("b==='lava'"),'drawTrees keeps per-biome canvas fallback');
@@ -870,29 +870,28 @@ console.log('PASS: collapsed HUD menu opens/closes and holds sound, music and he
   let maxB=0,maxT=0,minSy=9,maxSy=0,minSx=9,maxSx=0,frames=new Set();
   for(let w=0;w<200;w+=2){const s=run(`enemyWalk({kind:'${kind}',boss:${kind==='boss'},walk:${w},face:1})`);maxB=Math.max(maxB,s.bounce);maxT=Math.max(maxT,Math.abs(s.tilt));minSy=Math.min(minSy,s.sy);maxSy=Math.max(maxSy,s.sy);minSx=Math.min(minSx,s.sx);maxSx=Math.max(maxSx,s.sx);frames.add(s.frame)}
   stats[kind]={maxB,maxT,minSy,maxSy,minSx,maxSx};
-  // v26: true 2-frame cross-step walk — zero hop, zero squash/stretch, zero tilt; frame toggles A↔B by distance
+  // v27: real 4-frame walk cycle for runner/grunt/tank, 2-frame for JAEYEONG84 boss — zero hop, zero squash/stretch, zero tilt
   assert.equal(maxB,0,'no hop '+kind);
   assert.equal(Math.min(minSy,maxSy,minSx,maxSx),1);assert.equal(Math.max(minSy,maxSy,minSx,maxSx),1,'sx=sy=1 '+kind);
   assert.equal(maxT,0,'tilt=0 '+kind);
-  assert.equal(frames.size,2,'both A and B frames reached '+kind);
+  assert.equal(frames.size,kind==='boss'?2:4,'all walk frames reached '+kind);
  }
- const stepExp={runner:18,grunt:22,tank:26,boss:30};
+ const stepExp={runner:12,grunt:14,tank:17,boss:30};
  for(const kind of Object.keys(stepExp)){
+  const n=kind==='boss'?2:4;
   assert.equal(run(`ENEMY_STEP_DIST.${kind}`),stepExp[kind],kind+' step distance');
-  assert.equal(run(`enemyWalk({kind:'${kind}',boss:${kind==='boss'},walk:0}).frame`),0);
+  for(let k=0;k<n*2;k++)assert.equal(run(`enemyWalk({kind:'${kind}',boss:${kind==='boss'},walk:${stepExp[kind]*k}}).frame`),k%n,kind+' frame at step '+k);
   assert.equal(run(`enemyWalk({kind:'${kind}',boss:${kind==='boss'},walk:${stepExp[kind]-1}}).frame`),0);
-  assert.equal(run(`enemyWalk({kind:'${kind}',boss:${kind==='boss'},walk:${stepExp[kind]}}).frame`),1);
-  assert.equal(run(`enemyWalk({kind:'${kind}',boss:${kind==='boss'},walk:${stepExp[kind]*2}}).frame`),0);
  }
  assert.ok(run('enemyWalk({kind:"tank",walk:37,face:1}).shiftX')===0,'no lateral jitter shift');
  run('reset(0);makeEnemy("runner");enemies[0].face=-1');
  const fr=run('freezeTimer=3,enemyWalk(enemies[0])');assert.equal(fr.bounce,0);assert.equal(fr.sx,1);assert.equal(fr.sy,1);assert.equal(fr.tilt,0);run('freezeTimer=0');
  const de2=run('drawEnemy.toString()');
  assert.ok(de2.includes('enemyWalk(e)')&&de2.includes('walk.shadow')&&de2.includes('gy-walk.bounce')&&de2.includes('sx:walk.sx,sy:walk.sy'),'sprite branch uses walk cycle + bounce-synced shadow');
- assert.ok(de2.includes("walk.frame===1&&spriteReady(sprKey+'-b')?sprKey+'-b':sprKey")&&de2.includes('drawGroundSprite(walkKey'),'v26 sprite branch swaps to frame B on odd steps when ready');
+ assert.ok(de2.includes("sprKey+'-f'+walk.frame")&&de2.includes("walk.frame%2===1&&spriteReady(sprKey+'-b')?sprKey+'-b':sprKey")&&de2.includes('drawGroundSprite(walkKey'),'v27 sprite branch picks the 4-frame PNG when ready, else falls back to the A/B pair');
  assert.ok(de2.includes('tint:\'ice\'')&&de2.includes('tint:\'flash\''),'frost tint + hit flash kept on walk sprites');
  run('reset(0);startWave();for(let i=0;i<30;i++)tick(.033)');assert.ok(run('enemies[0].walk>0'),'tick accumulates walk distance for gait phase');
- console.log('PASS v24-6/v26: 2-frame cross-step walk — hop 0, scale 1, tilt 0 everywhere; frame A↔B toggles at stepDist runner 18 / grunt 22 / tank 26 / boss 30; freeze holds stride; gait driven by distance travelled');
+ console.log('PASS v24-6/v27: 4-frame walk cycle (f0→f1→f2→f3) at frameDist runner 12 / grunt 14 / tank 17 / boss-golem·boss-lich 19, JAEYEONG84 boss 2-frame at 30 — hop 0, scale 1, tilt 0 everywhere; freeze holds stride; gait driven by distance travelled');
 
  // 7) dragon 3-slice wing flap
  assert.equal(run('DRAGON_WING_SPLIT_L'),.32);assert.equal(run('DRAGON_WING_SPLIT_R'),.68);
@@ -963,9 +962,9 @@ console.log('PASS: collapsed HUD menu opens/closes and holds sound, music and he
 // --- v25: 3D tower aim flip, big luminous arrow, tamed walk cycles, Rudolph glide, breath.png burst VFX, cache v=25 ---
 {
  const html=fs.readFileSync('index.html','utf8'),js=fs.readFileSync('game.js','utf8');
- assert.ok(html.includes('game.js?v=26'),'index.html loads game.js?v=26');
- assert.equal(run('SPRITE_VERSION'),26);assert.equal(run('SPRITE_QUERY'),'?v=26');
- assert.equal(run('SPRITE_PATHS.breath'),'./sprites/breath.png');assert.equal(Object.keys(run('SPRITE_PATHS')).length,25,'25 sprites incl. breath.png + 7 frame-B walk sprites');
+ assert.ok(html.includes('game.js?v=27'),'index.html loads game.js?v=27');
+ assert.equal(run('SPRITE_VERSION'),27);assert.equal(run('SPRITE_QUERY'),'?v=27');
+ assert.equal(run('SPRITE_PATHS.breath'),'./sprites/breath.png');assert.equal(Object.keys(run('SPRITE_PATHS')).length,49,'49 sprites incl. breath.png + 7 frame-B + 24 frame-F walk sprites');
  assert.ok(fs.existsSync('sprites/breath.png')&&fs.statSync('sprites/breath.png').size>20000,'breath.png present');
 
  // 1) upgrade button right padding
@@ -1038,9 +1037,9 @@ console.log('PASS: collapsed HUD menu opens/closes and holds sound, music and he
  const st={};for(const kind of ['runner','grunt','tank','boss']){let mB=0,mT=0,mS=0;for(let w=0;w<200;w+=2){const v=run(`enemyWalk({kind:'${kind}',boss:${kind==='boss'},walk:${w},face:1})`);mB=Math.max(mB,v.bounce);mT=Math.max(mT,Math.abs(v.tilt));mS=Math.max(mS,Math.abs(v.sx-1),Math.abs(v.sy-1))}st[kind]={mB,mT,mS}}
  assert.ok(Object.values(st).every(v=>v.mB===0&&v.mT===0&&v.mS===0),'v26 enemy walk: hop=0, tilt=0, sx=sy=1 everywhere '+JSON.stringify(st));
  const drb2=run('drawRudolphBiped.toString()');
- assert.ok(!drb2.includes('Math.cos(r.step))*2.4')&&!drb2.includes('stride*.018')&&drb2.includes('gait.hop')&&drb2.includes('gait.tilt')&&drb2.includes("spriteReady('rudolph-b')"),'v26 Rudolph walking: 2-frame rudolph-b swap, hop 0, tilt 0, old hop/lean removed');
+ assert.ok(!drb2.includes('Math.cos(r.step))*2.4')&&!drb2.includes('stride*.018')&&drb2.includes('gait.hop')&&drb2.includes('gait.tilt')&&drb2.includes("'rudolph-f'+gait.frame")&&drb2.includes("spriteReady('rudolph-b')"),'v27 Rudolph walking: 4-frame rudolph-f0→f3 with rudolph-b fallback, hop 0, tilt 0, old hop/lean removed');
  assert.ok(drb2.includes('afterimage')&&drb2.includes('arc(0,0,32,startA,curA)')&&drb2.includes('st.lunge*1.6')&&drb2.includes('atk*.26')&&drb2.includes('crescentPath(31)'),'Rudolph attack lunge/afterimages/blade arcs/crescents untouched');
- console.log('PASS v25-3/v26: enemy walk hop 0 / tilt 0 / scale 1 (2-frame cross-step instead); Rudolph walking hop 0 / tilt 0 with rudolph-b frame, attack motion intact');
+ console.log('PASS v25-3/v27: enemy walk hop 0 / tilt 0 / scale 1 (4-frame cycle instead); Rudolph walking hop 0 / tilt 0 with rudolph-f0→f3 frames, attack motion intact');
 
  // 5) breath.png burst VFX with mock sprite (screen main + mirrored lighter core, none between bursts)
  run("SPRITES.breath={complete:true,naturalWidth:270,naturalHeight:480}");
@@ -1060,13 +1059,13 @@ console.log('PASS: collapsed HUD menu opens/closes and holds sound, music and he
  console.log('PASS v25: tower aim flip, luminous arrow, calm walk + Rudolph glide, breath.png bursts, v=25 cache');
 }
 
-// --- v26: 7 frame-B walk sprites (true 2-frame cross-step), boss-kill slow-mo zoom finisher, on-screen 3rd dragon burst, cache v=26 ---
+// --- v26: 7 frame-B walk sprites, boss-kill slow-mo zoom finisher, on-screen 3rd dragon burst (version bumped to v27 in v27) ---
 {
  const html=fs.readFileSync('index.html','utf8'),js=fs.readFileSync('game.js','utf8');
- assert.ok(html.includes('game.js?v=26'),'index.html loads game.js?v=26');
- assert.equal(run('SPRITE_VERSION'),26);assert.equal(run('SPRITE_QUERY'),'?v=26');
+ assert.ok(html.includes('game.js?v=27'),'index.html loads game.js?v=27');
+ assert.equal(run('SPRITE_VERSION'),27);assert.equal(run('SPRITE_QUERY'),'?v=27');
  const table=run('SPRITE_PATHS');
- assert.equal(Object.keys(table).length,25,'25 sprites in SPRITE_PATHS (18 + 7 frame-B)');
+ assert.equal(Object.keys(table).length,49,'49 sprites in SPRITE_PATHS (18 + 7 frame-B + 24 frame-F)');
  const bKeys=['grunt-b','runner-b','tank-b','boss-b','boss-golem-b','boss-lich-b','rudolph-b'];
  for(const k of bKeys){assert.equal(table[k],`./sprites/${k}.png`);assert.ok(fs.existsSync(`sprites/${k}.png`),`missing sprites/${k}.png`);assert.ok(fs.statSync(`sprites/${k}.png`).size>20000,`sprites/${k}.png too small`)}
 
@@ -1075,8 +1074,8 @@ console.log('PASS: collapsed HUD menu opens/closes and holds sound, music and he
  sandbox.__recCtx2=recCtx;run('ctx=__recCtx2');
  run("for(const k of ['grunt','runner','tank','boss','boss-golem','boss-lich','rudolph']){SPRITES[k]={complete:true,naturalWidth:200,naturalHeight:280,__tag:k+':A'};SPRITES[k+'-b']={complete:true,naturalWidth:200,naturalHeight:280,__tag:k+':B'}}");
  const mkE=(kind,boss,variant,walk,face=1)=>`({kind:'${kind}',boss:${boss},bossVariant:${variant},hp:100,maxHP:200,alive:true,walk:${walk},hit:0,slow:0,pt:0,px:0,py:0,pmax:.22,segment:0,progress:0,x:100,y:200,face:${face}})`;
- // 1) 2-frame crossing for all 7 walkers
- const cases=[['grunt',false,0,22,'grunt'],['runner',false,0,18,'runner'],['tank',false,0,26,'tank'],['boss',true,0,30,'boss'],['boss',true,1,30,'boss-golem'],['boss',true,2,30,'boss-lich']];
+ // 1) JAEYEONG84 boss keeps its 2-frame boss.png ↔ boss-b.png crossing (stepDist 30); 4-frame walkers fall back to A/B when F PNGs are absent
+ const cases=[['boss',true,0,30,'boss']];
  for(const [kind,boss,vi,sd,key] of cases){
   recCalls.length=0;run(`drawEnemy(${mkE(kind,boss,vi,sd-1)})`);
   assert.ok(recCalls.some(c=>c[0]==='drawImage'&&c[1]===key+':A'),key+' odd-boundary-1 draws frame A');
@@ -1085,8 +1084,13 @@ console.log('PASS: collapsed HUD menu opens/closes and holds sound, music and he
   recCalls.length=0;run(`drawEnemy(${mkE(kind,boss,vi,sd*2)})`);
   assert.ok(recCalls.some(c=>c[0]==='drawImage'&&c[1]===key+':A'),key+' at 2×stepDist returns to frame A');
  }
- // frame B unavailable → falls back to frame A without error
- run("delete SPRITES['grunt-b']");recCalls.length=0;run(`drawEnemy(${mkE('grunt',false,0,22)})`);
+ // 4-frame walkers with no f-PNG loaded fall back to the A/B pair by frame parity
+ recCalls.length=0;run(`drawEnemy(${mkE('grunt',false,0,14)})`);
+ assert.ok(recCalls.some(c=>c[0]==='drawImage'&&c[1]==='grunt:B'),'missing f-sprites fall back to frame B on odd frame index');
+ recCalls.length=0;run(`drawEnemy(${mkE('grunt',false,0,28)})`);
+ assert.ok(recCalls.some(c=>c[0]==='drawImage'&&c[1]==='grunt:A'),'missing f-sprites fall back to frame A on even frame index');
+ // frame B also unavailable → falls back to base frame A without error
+ run("delete SPRITES['grunt-b']");recCalls.length=0;run(`drawEnemy(${mkE('grunt',false,0,14)})`);
  assert.ok(recCalls.some(c=>c[0]==='drawImage'&&c[1]==='grunt:A'),'missing frame-B falls back to frame A');
  assert.ok(!recCalls.some(c=>c[0]==='drawImage'&&c[1]===undefined),'no broken drawImage');
  run("SPRITES['grunt-b']={complete:true,naturalWidth:200,naturalHeight:280,__tag:'grunt:B'}");
@@ -1094,16 +1098,16 @@ console.log('PASS: collapsed HUD menu opens/closes and holds sound, music and he
  recCalls.length=0;run(`drawEnemy(${mkE('boss',true,0,30,-1)})`);
  assert.ok(recCalls.some(c=>c[0]==='drawImage'&&c[1]==='boss:B'));
  assert.ok(!recCalls.some(c=>c[0]==='scale'&&c[1]===-1),'boss frame B is never horizontally flipped');
- recCalls.length=0;run(`drawEnemy(${mkE('grunt',false,0,22,-1)})`);
+ recCalls.length=0;run(`drawEnemy(${mkE('grunt',false,0,14,-1)})`);
  assert.ok(recCalls.some(c=>c[0]==='scale'&&c[1]===-1),'regular enemy frame B flips by travel direction');
  // no hop/squash/tilt in the drawn transform: only identity scale(1,1) for a facing-right sprite
- recCalls.length=0;run(`drawEnemy(${mkE('runner',false,0,18,1)})`);
+ recCalls.length=0;run(`drawEnemy(${mkE('runner',false,0,12,1)})`);
  const scales=recCalls.filter(c=>c[0]==='scale');
- assert.ok(scales.length>0&&scales.every(c=>c[1]===1&&c[2]===1),'v26 walk draw has no squash/stretch scale: '+JSON.stringify(scales));
- // Rudolph 2-frame gait
- assert.equal(run('RUDOLPH_STEP_DIST'),16);
- const g0=run('rudolphGait({walk:0,walking:true,swing:0})'),g1=run('rudolphGait({walk:16,walking:true,swing:0})'),g2=run('rudolphGait({walk:16,walking:false,swing:0})');
- assert.equal(g0.frame,0);assert.equal(g1.frame,1);assert.equal(g0.hop,0);assert.equal(g0.tilt,0);assert.equal(g1.hop,0);assert.equal(g1.tilt,0);assert.equal(g2.moving,false);
+ assert.ok(scales.length>0&&scales.every(c=>c[1]===1&&c[2]===1),'walk draw has no squash/stretch scale: '+JSON.stringify(scales));
+ // Rudolph gait (v27: 4-frame, 12px)
+ assert.equal(run('RUDOLPH_STEP_DIST'),12);
+ const g0=run('rudolphGait({walk:0,walking:true,swing:0})'),g1=run('rudolphGait({walk:36,walking:true,swing:0})'),g2=run('rudolphGait({walk:12,walking:false,swing:0})');
+ assert.equal(g0.frame,0);assert.equal(g1.frame,3);assert.equal(g0.hop,0);assert.equal(g0.tilt,0);assert.equal(g1.hop,0);assert.equal(g1.tilt,0);assert.equal(g2.moving,false);
  run("reset(0);christmasEnabled=true;startWave();makeEnemy('tank');enemies[0].hp=1e6;enemies[0].maxHP=1e6;enemies[0].x=path[0].x+60;enemies[0].y=path[0].y;useSkill('rudolph')");
  run('for(let i=0;i<12;i++)advanceRudolph(.03)');
  assert.ok(run('rudolphEvent.walk>0'),'Rudolph accumulates walk distance while dashing');
@@ -1114,7 +1118,7 @@ console.log('PASS: collapsed HUD menu opens/closes and holds sound, music and he
  recCalls.length=0;run('drawRudolphBiped(rudolphEvent,1)');
  assert.ok(recCalls.some(c=>c[0]==='drawImage'&&c[1]==='rudolph:A'),'Rudolph even step draws rudolph.png');
  const drb=run('drawRudolphBiped.toString()');
- assert.ok(drb.includes("walkKey=gait.frame===1&&spriteReady('rudolph-b')?'rudolph-b':'rudolph'"),'Rudolph sprite key swaps to rudolph-b on odd steps');
+ assert.ok(drb.includes("const rfKey='rudolph-f'+gait.frame")&&drb.includes("spriteReady(rfKey)?rfKey:(gait.frame%2===1&&spriteReady('rudolph-b')?'rudolph-b':'rudolph')"),'Rudolph picks rudolph-f<frame> when ready, else rudolph-b/rudolph');
  assert.ok(drb.includes('afterimage')&&drb.includes('arc(0,0,32,startA,curA)')&&drb.includes('crescentPath(31)')&&drb.includes('st.lunge*1.6')&&drb.includes('atk*.26'),'Rudolph attack lunge/arcs/afterimages/crescents untouched');
 
  // 2) ice dragon 3rd burst pulled on-screen
@@ -1166,9 +1170,108 @@ console.log('PASS: collapsed HUD menu opens/closes and holds sound, music and he
  run('advanceBossKill(.2)');assert.equal(run('bossKillFx'),null,'bossKillFx clears after ~1.1s real time');
  run('bossKillFx={t:0,x:200,y:320,variant:0,color:BOSS_STYLES[0][2]};reset(0)');assert.equal(run('bossKillFx'),null,'reset clears the finisher');
  assert.ok(js.includes('advanceBossKill(frame)')&&js.includes('bossKillTimeScale(bossKillFx.t)')&&js.includes('bossKillZoom(bossKillFx.t)'),'real-time loop drives slow motion and zoom');
- console.log('PASS v26-1: 7 frame-B walk sprites registered — frame A↔B crossing at stepDist (runner 18/grunt 22/tank 26/boss 30), hop=0/sx=sy=1/tilt=0, missing B falls back to A, bosses never flipped in A or B, Rudolph rudolph.png↔rudolph-b.png (stepDist 16, attack intact)');
+ console.log('PASS v26-1: JAEYEONG84 boss 2-frame boss.png↔boss-b.png (stepDist 30, never flipped); missing frame-B/frames fall back to base A; walk hop=0/sx=sy=1/tilt=0; Rudolph rudolph.png↔rudolph-b.png fallback (attack intact)');
  console.log('PASS v26-2: dragon bursts [0.85,1.75,2.65] all erupt on-screen ('+by.map(y=>Math.round(y)).join('/')+'px)');
  console.log('PASS v26-3: boss-kill finisher — 1.1s real time at 0.22× slow motion, ease-out→hold→ease-in 1.45× camera zoom on the boss, variant-coloured light shards/flash/rings + micro shake (no gore), reward/score kept, reset clears');
  run("delete SPRITES['grunt-b'];delete SPRITES['runner-b'];delete SPRITES['tank-b'];delete SPRITES['boss-b'];delete SPRITES['boss-golem-b'];delete SPRITES['boss-lich-b'];delete SPRITES['rudolph-b'];for(const k of ['grunt','runner','tank','boss','boss-golem','boss-lich','rudolph'])delete SPRITES[k];");
+ run('ctx=canvas.getContext("2d")');
+}
+
+// --- v27: 6 walkers × 4-frame full walk cycles (f0→f1→f2→f3), JAEYEONG84 boss stays 2-frame, cache v=27 ---
+{
+ const html=fs.readFileSync('index.html','utf8'),js=fs.readFileSync('game.js','utf8');
+ assert.ok(html.includes('game.js?v=27'),'index.html loads game.js?v=27');
+ assert.equal(run('SPRITE_VERSION'),27);assert.equal(run('SPRITE_QUERY'),'?v=27');
+ const table=run('SPRITE_PATHS');
+ assert.equal(Object.keys(table).length,49,'49 sprites in SPRITE_PATHS (18 base + 7 frame-B + 24 frame-F)');
+ const walkers=['rudolph','grunt','runner','tank','boss-golem','boss-lich'];
+ const dims={rudolph:[181,256],grunt:[177,256],runner:[224,256],tank:[223,256],'boss-golem':[284,320],'boss-lich':[208,320]};
+ for(const k of walkers)for(let i=0;i<4;i++){
+  const key=k+'-f'+i,file=`sprites/${key}.png`;
+  assert.equal(table[key],`./${file}`,key+' registered');
+  assert.ok(fs.existsSync(file),'missing '+file);const buf=fs.readFileSync(file);
+  assert.ok(buf.length>20000,file+' too small');
+  assert.equal(buf.readUInt32BE(16)+'x'+buf.readUInt32BE(20),dims[k][0]+'x'+dims[k][1],file+' foot-anchored canvas size '+dims[k].join('x'));
+ }
+ assert.ok(!('boss-f0' in table)&&!('boss-f1' in table),'JAEYEONG84 boss has no 4-frame sprites (keeps boss.png ↔ boss-b.png)');
+
+ // recording ctx
+ const recCalls=[];const recCtx=new Proxy({},{get(t,k){if(typeof k!=='string')return undefined;if(k in t)return t[k];return(...a)=>{if(['scale','translate','drawImage','rotate'].includes(k))recCalls.push(k==='drawImage'?['drawImage',a[0]&&a[0].__tag]:[k,...a])}},set(t,k,v){t[k]=v;return true}});
+ sandbox.__recCtx3=recCtx;run('ctx=__recCtx3');
+ run("for(const k of ['grunt','runner','tank','boss-golem','boss-lich','rudolph']){SPRITES[k]={complete:true,naturalWidth:200,naturalHeight:280,__tag:k+':A'};SPRITES[k+'-b']={complete:true,naturalWidth:200,naturalHeight:280,__tag:k+':B'};for(let i=0;i<4;i++)SPRITES[k+'-f'+i]={complete:true,naturalWidth:200,naturalHeight:280,__tag:k+':f'+i}}");
+ run("SPRITES['boss']={complete:true,naturalWidth:200,naturalHeight:280,__tag:'boss:A'};SPRITES['boss-b']={complete:true,naturalWidth:200,naturalHeight:280,__tag:'boss:B'}");
+ const mkE=(kind,boss,variant,walk,face=1)=>`({kind:'${kind}',boss:${boss},bossVariant:${variant},hp:100,maxHP:200,alive:true,walk:${walk},hit:0,slow:0,pt:0,px:0,py:0,pmax:.22,segment:0,progress:0,x:100,y:200,face:${face}})`;
+ const fd={runner:12,grunt:14,tank:17,'boss-golem':19,'boss-lich':19};
+ for(const key of Object.keys(fd)){
+  const boss=key.startsWith('boss-'),kind=boss?'boss':key,vi=boss?(key==='boss-golem'?1:2):0,d=fd[key];
+  assert.equal(run(`ENEMY_STEP_DIST['${key}']`),d,key+' frameDist '+d);
+  assert.equal(run(`WALK4_KEYS['${key}']`),1,key+' is a 4-frame walker');
+  for(let i=0;i<8;i++){
+   recCalls.length=0;run(`drawEnemy(${mkE(kind,boss,vi,d*i)})`);
+   assert.ok(recCalls.some(c=>c[0]==='drawImage'&&c[1]===`${key}:f${i%4}`),`${key} walk=${d*i} draws frame f${i%4}`);
+   const sc=recCalls.filter(c=>c[0]==='scale');
+   assert.ok(sc.length>0&&sc.every(c=>c[1]===1&&c[2]===1),`${key} f${i%4} has no hop/squash/tilt: scale `+JSON.stringify(sc));
+   assert.ok(!recCalls.some(c=>c[0]==='rotate'&&Math.abs(c[1])>1e-9),`${key} f${i%4} drawn upright (tilt 0)`);
+  }
+  // just before the next frame boundary the frame is still the previous one
+  recCalls.length=0;run(`drawEnemy(${mkE(kind,boss,vi,d*2-1)})`);
+  assert.ok(recCalls.some(c=>c[0]==='drawImage'&&c[1]===`${key}:f1`),`${key} just before 2×frameDist still f1`);
+  // enemies flip along travel direction, bosses never flip in any f-frame
+  recCalls.length=0;run(`drawEnemy(${mkE(kind,boss,vi,d,-1)})`);
+  if(boss)assert.ok(!recCalls.some(c=>c[0]==='scale'&&c[1]===-1),key+' f1 never horizontally flipped');
+  else assert.ok(recCalls.some(c=>c[0]==='scale'&&c[1]===-1),key+' f1 flips by travel direction');
+  // missing f-PNG falls back to the A/B pair (odd frame → B, even → A)
+  run(`delete SPRITES['${key}-f1']`);recCalls.length=0;run(`drawEnemy(${mkE(kind,boss,vi,d)})`);
+  assert.ok(recCalls.some(c=>c[0]==='drawImage'&&c[1]===`${key}:B`),key+' missing f1 falls back to frame B');
+  recCalls.length=0;run(`drawEnemy(${mkE(kind,boss,vi,d*2)})`);
+  assert.ok(recCalls.some(c=>c[0]==='drawImage'&&c[1]===`${key}:f2`),key+' other frames still 4-frame');
+  run(`SPRITES['${key}-f1']={complete:true,naturalWidth:200,naturalHeight:280,__tag:'${key}:f1'}`);
+ }
+ // JAEYEONG84 boss keeps 2-frame boss.png ↔ boss-b.png at 30px
+ assert.equal(run("ENEMY_STEP_DIST['boss']"),30);
+ assert.equal(run("!!WALK4_KEYS['boss']"),false);
+ for(const [w,tag] of [[0,'boss:A'],[29,'boss:A'],[30,'boss:B'],[60,'boss:A'],[90,'boss:B']]){
+  recCalls.length=0;run(`drawEnemy(${mkE('boss',true,0,w)})`);
+  assert.ok(recCalls.some(c=>c[0]==='drawImage'&&c[1]===tag),'JAEYEONG84 walk='+w+' draws '+tag);
+ }
+ recCalls.length=0;run(`drawEnemy(${mkE('boss',true,0,90,-1)})`);
+ assert.ok(!recCalls.some(c=>c[0]==='scale'&&c[1]===-1),'JAEYEONG84 2-frame never flipped');
+ // idle enemies (walk 0) hold frame f0; frame index is a pure function of distance walked
+ for(const key of Object.keys(fd)){
+  const boss=key.startsWith('boss-'),kind=boss?'boss':key,vi=boss?(key==='boss-golem'?1:2):0;
+  const w=run(`enemyWalk(${mkE(kind,boss,vi,0)})`);
+  assert.equal(w.frame,0);assert.equal(w.frames,4);assert.equal(w.bounce,0);assert.equal(w.tilt,0);assert.equal(w.sx,1);assert.equal(w.sy,1);
+ }
+ assert.equal(run("enemyWalk({kind:'boss',boss:true,bossVariant:0,walk:90}).frames"),2,'boss frames=2');
+
+ // Rudolph 4-frame walk cycle (rudolph-f0→f3, 12px); missing f falls back to rudolph-b / rudolph
+ assert.equal(run('RUDOLPH_STEP_DIST'),12);
+ run("reset(0);christmasEnabled=true;startWave();makeEnemy('tank');enemies[0].hp=1e6;enemies[0].maxHP=1e6;enemies[0].x=path[0].x+60;enemies[0].y=path[0].y;useSkill('rudolph')");
+ run('for(let i=0;i<12;i++)advanceRudolph(.03)');
+ assert.ok(run('rudolphEvent.walk>0'),'Rudolph accumulates walk distance while dashing');
+ for(let i=0;i<5;i++){
+  run(`rudolphEvent.walk=${12*i};rudolphEvent.walking=true;rudolphEvent.swing=0`);
+  recCalls.length=0;run('drawRudolphBiped(rudolphEvent,1)');
+  assert.ok(recCalls.some(c=>c[0]==='drawImage'&&c[1]===`rudolph:f${i%4}`),'Rudolph walk='+(12*i)+' draws rudolph-f'+(i%4));
+ }
+ run("delete SPRITES['rudolph-f2'];rudolphEvent.walk=24;rudolphEvent.walking=true;rudolphEvent.swing=0");
+ recCalls.length=0;run('drawRudolphBiped(rudolphEvent,1)');
+ assert.ok(recCalls.some(c=>c[0]==='drawImage'&&c[1]==='rudolph:A'),'Rudolph missing f2 falls back to rudolph.png');
+ run("delete SPRITES['rudolph-f1'];rudolphEvent.walk=12;rudolphEvent.walking=true;rudolphEvent.swing=0");
+ recCalls.length=0;run('drawRudolphBiped(rudolphEvent,1)');
+ assert.ok(recCalls.some(c=>c[0]==='drawImage'&&c[1]==='rudolph:B'),'Rudolph missing f1 falls back to rudolph-b.png');
+ run("SPRITES['rudolph-f1']={complete:true,naturalWidth:200,naturalHeight:280,__tag:'rudolph:f1'};SPRITES['rudolph-f2']={complete:true,naturalWidth:200,naturalHeight:280,__tag:'rudolph:f2'}");
+
+ // slow / freeze: walk only advances from movement → stride slows and stops with the enemy
+ run('reset(0);startWave();for(let i=0;i<10;i++)tick(.033)');
+ const wBefore=run('enemies[0].walk||0');assert.ok(wBefore>0,'walk advances during normal movement');
+ run('freezeTimer=5;const __w=enemies[0].walk;for(let i=0;i<10;i++)tick(.033)');assert.equal(run('enemies[0].walk'),run('__w'),'freeze stops walk → stride holds');
+ run('freezeTimer=0;enemies[0].slow=10;const __s=enemies[0].walk;for(let i=0;i<5;i++)tick(.033)');const slowAdv=run('enemies[0].walk-__s');assert.ok(slowAdv>0,'slowed enemy still walks slower');
+ assert.ok(run('enemyWalk(enemies[0]).frame===Math.floor(enemies[0].walk/ENEMY_STEP_DIST.grunt)%4'),'drawn frame is derived from accumulated walk distance');
+
+ console.log('PASS v27-1: 6 walkers × 4 frames (24 foot-anchored PNGs, same canvas per type) registered at v=27 — drawEnemy cycles f0→f1→f2→f3 by walk/frameDist (runner 12 / grunt 14 / tank 17 / boss-golem·boss-lich 19), hop=0 sx=sy=1 tilt=0, missing f-PNG falls back to A/B, bosses never flipped, regular enemies flip');
+ console.log('PASS v27-2: JAEYEONG84 boss keeps boss.png↔boss-b.png 2-frame at 30px (no 4-frame sprites), never flipped; Rudolph cycles rudolph-f0→f3 at 12px with rudolph-b/rudolph fallback; freeze/slow hold the stride');
+
+ run("for(const k of ['grunt','runner','tank','boss','boss-golem','boss-lich','rudolph']){for(let i=0;i<4;i++)delete SPRITES[k+'-f'+i];delete SPRITES[k+'-b'];delete SPRITES[k]}");
  run('ctx=canvas.getContext("2d")');
 }

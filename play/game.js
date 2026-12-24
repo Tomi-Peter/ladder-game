@@ -47,10 +47,12 @@ try{speed=Math.min(3,Math.max(1,Number(localStorage.getItem('rune-bastion-speed'
 const fmt=n=>Math.floor(n).toLocaleString('ko-KR');
 // ── v24: 3D sprite atlas (25 sprites: enemies, 3 bosses, castle, dragon, heroes, 4 towers + map props trees/rock/gate).
 // v26: 7 opposite-foot walk frames (frame B) for every walker — grunt/runner/tank/boss/boss-golem/boss-lich/rudolph.
+// v27: 4-frame full walk cycles (f0→f1→f2→f3, foot-anchored same-canvas PNGs) for grunt/runner/tank/boss-golem/boss-lich/rudolph;
+// JAEYEONG84 (boss) keeps its boss.png ↔ boss-b.png 2-frame pair.
 // Browser-only preloading; every renderer keeps its canvas art as an automatic fallback
 // when an image is missing, still loading, offline or running under Node (test.cjs).
-const SPRITE_VERSION=26,SPRITE_QUERY='?v='+SPRITE_VERSION;
-const SPRITE_PATHS={grunt:'./sprites/grunt.png',runner:'./sprites/runner.png',tank:'./sprites/tank.png',boss:'./sprites/boss.png','boss-golem':'./sprites/boss-golem.png','boss-lich':'./sprites/boss-lich.png',castle:'./sprites/castle.png',dragon:'./sprites/dragon.png',breath:'./sprites/breath.png',santa:'./sprites/santa.png',rudolph:'./sprites/rudolph.png','tower-arrow':'./sprites/tower-archer.png','tower-cannon':'./sprites/tower-cannon.png','tower-frost':'./sprites/tower-frost.png','tower-sniper':'./sprites/tower-sniper.png',trees:'./sprites/trees.png',rock:'./sprites/rock.png',gate:'./sprites/gate.png','grunt-b':'./sprites/grunt-b.png','runner-b':'./sprites/runner-b.png','tank-b':'./sprites/tank-b.png','boss-b':'./sprites/boss-b.png','boss-golem-b':'./sprites/boss-golem-b.png','boss-lich-b':'./sprites/boss-lich-b.png','rudolph-b':'./sprites/rudolph-b.png'};
+const SPRITE_VERSION=27,SPRITE_QUERY='?v='+SPRITE_VERSION;
+const SPRITE_PATHS={grunt:'./sprites/grunt.png',runner:'./sprites/runner.png',tank:'./sprites/tank.png',boss:'./sprites/boss.png','boss-golem':'./sprites/boss-golem.png','boss-lich':'./sprites/boss-lich.png',castle:'./sprites/castle.png',dragon:'./sprites/dragon.png',breath:'./sprites/breath.png',santa:'./sprites/santa.png',rudolph:'./sprites/rudolph.png','tower-arrow':'./sprites/tower-archer.png','tower-cannon':'./sprites/tower-cannon.png','tower-frost':'./sprites/tower-frost.png','tower-sniper':'./sprites/tower-sniper.png',trees:'./sprites/trees.png',rock:'./sprites/rock.png',gate:'./sprites/gate.png','grunt-b':'./sprites/grunt-b.png','runner-b':'./sprites/runner-b.png','tank-b':'./sprites/tank-b.png','boss-b':'./sprites/boss-b.png','boss-golem-b':'./sprites/boss-golem-b.png','boss-lich-b':'./sprites/boss-lich-b.png','rudolph-b':'./sprites/rudolph-b.png','grunt-f0':'./sprites/grunt-f0.png','grunt-f1':'./sprites/grunt-f1.png','grunt-f2':'./sprites/grunt-f2.png','grunt-f3':'./sprites/grunt-f3.png','runner-f0':'./sprites/runner-f0.png','runner-f1':'./sprites/runner-f1.png','runner-f2':'./sprites/runner-f2.png','runner-f3':'./sprites/runner-f3.png','tank-f0':'./sprites/tank-f0.png','tank-f1':'./sprites/tank-f1.png','tank-f2':'./sprites/tank-f2.png','tank-f3':'./sprites/tank-f3.png','boss-golem-f0':'./sprites/boss-golem-f0.png','boss-golem-f1':'./sprites/boss-golem-f1.png','boss-golem-f2':'./sprites/boss-golem-f2.png','boss-golem-f3':'./sprites/boss-golem-f3.png','boss-lich-f0':'./sprites/boss-lich-f0.png','boss-lich-f1':'./sprites/boss-lich-f1.png','boss-lich-f2':'./sprites/boss-lich-f2.png','boss-lich-f3':'./sprites/boss-lich-f3.png','rudolph-f0':'./sprites/rudolph-f0.png','rudolph-f1':'./sprites/rudolph-f1.png','rudolph-f2':'./sprites/rudolph-f2.png','rudolph-f3':'./sprites/rudolph-f3.png'};
 const SPRITES={},SPRITE_TINTS={};
 const SPRITE_ENEMY_H={grunt:56,runner:48,tank:78,boss:104,'boss-golem':112,'boss-lich':114};
 // v24: 3 rotating boss types — wave 4/16/24→JAEYEONG84, wave 8/20→서리 거인, wave 12/24→어둠의 군주.
@@ -60,7 +62,7 @@ const BOSS_STYLES=[['#ff7a3c','#ffd166','#ffe08a','#ff9b6a','#ffe08a','#ff926b']
 const bossVariantForWave=w=>((Math.floor(w/4)-1)%3+3)%3;
 const bossVariantOf=e=>e.boss?((e.bossVariant|0)%3+3)%3:0;
 const bossSpriteKey=e=>e.boss?BOSS_SPRITES[bossVariantOf(e)]:e.kind;
-const CASTLE_SPRITE_H=106,TOWER_SPRITE_H=70,RUDOLPH_SPRITE_H=74,RUDOLPH_STEP_DIST=16,SANTA_SPRITE_W=96;
+const CASTLE_SPRITE_H=106,TOWER_SPRITE_H=70,RUDOLPH_SPRITE_H=74,RUDOLPH_STEP_DIST=12,SANTA_SPRITE_W=96;
 // v23 map props: heights tuned to the 68px-high tile so the props sit inside the tile without poking out.
 const TREES_SPRITE_H=56,ROCK_SPRITE_H=42,GATE_SPRITE_H=60,GATE_BASE_DY=20;
 const towerSpriteHeight=t=>TOWER_SPRITE_H+(t.level-1)*6;
@@ -471,13 +473,15 @@ function softGlow(x,y,r,inner,mid,fallbackColor='#bff0ff'){const g=radialGrad(x,
 let PUFF_CACHE;
 function puffSprite(){if(PUFF_CACHE!==undefined)return PUFF_CACHE;PUFF_CACHE=null;try{if(typeof document==='undefined'||!document.createElement)return null;const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d');if(!g||!g.createRadialGradient)return null;const rg=g.createRadialGradient(32,32,0,32,32,32);if(!rg||!rg.addColorStop)return null;rg.addColorStop(0,'rgba(255,255,255,1)');rg.addColorStop(.3,'rgba(170,236,255,.62)');rg.addColorStop(.68,'rgba(90,200,255,.2)');rg.addColorStop(1,'rgba(60,170,255,0)');g.fillStyle=rg;g.fillRect(0,0,64,64);PUFF_CACHE=c}catch{}return PUFF_CACHE}
 function fitText(text,cx,cy,size,maxW,color,outline,ow){ctx.save();ctx.font=`900 ${size}px system-ui,-apple-system,'Segoe UI',sans-serif`;ctx.textAlign='center';ctx.textBaseline='middle';const m=ctx.measureText?ctx.measureText(text):null,w=m&&m.width?m.width:maxW,sx=w>0?Math.min(1,maxW/w):1;ctx.translate(cx,cy);ctx.scale(sx,1);if(outline){ctx.lineWidth=(ow||2)/sx;ctx.lineJoin='round';ctx.strokeStyle=outline;ctx.strokeText(text,0,0)}ctx.fillStyle=color;ctx.fillText(text,0,0);ctx.restore()}
-// v26: real two-frame cross-step walk (frame A ↔ frame B opposite-foot PNGs) driven by distance travelled (e.walk px),
-// so slows and freezes slow or stop the stride automatically. No hop, no squash/stretch, no tilt — the feet do the walking.
-const ENEMY_STEP_DIST={runner:18,grunt:22,tank:26,boss:30};
+// v27: real 4-frame walk cycles (f0→f1→f2→f3 foot-anchored PNGs) for the 6 walkers, driven by distance travelled (e.walk px),
+// so slows and freezes slow or stop the stride automatically. JAEYEONG84 (boss) keeps its 2-frame boss.png ↔ boss-b.png pair.
+// No hop, no squash/stretch, no tilt — the legs and arms do the walking.
+const ENEMY_STEP_DIST={runner:12,grunt:14,tank:17,boss:30,'boss-golem':19,'boss-lich':19};
+const WALK4_KEYS={runner:1,grunt:1,tank:1,'boss-golem':1,'boss-lich':1};
 function enemyWalk(e){
- const kind=e.boss?'boss':e.kind,stepDist=ENEMY_STEP_DIST[kind]||22,d=Math.max(0,e.walk||0);
- const frame=Math.floor(d/stepDist)%2,phase=d/stepDist*Math.PI;
- return{bounce:0,tilt:0,sx:1,sy:1,shadow:1,shiftX:0,phase,air:0,stepDist,frame};
+ const kind=bossSpriteKey(e),stepDist=ENEMY_STEP_DIST[kind]||22,d=Math.max(0,e.walk||0);
+ const frames=WALK4_KEYS[kind]?4:2,frame=Math.floor(d/stepDist)%frames,phase=d/stepDist*Math.PI;
+ return{bounce:0,tilt:0,sx:1,sy:1,shadow:1,shiftX:0,phase,air:0,stepDist,frame,frames};
 }
 // ── v26: boss defeat cinematic finisher (~1.1s real time) — 0.22× slow motion + eased 1.45× camera zoom into the fallen boss,
 // with the boss's own gold / cyan / violet light shards, flash and ring burst (pure light, no blood or gore).
@@ -549,8 +553,10 @@ function drawEnemy(e){
    // ground shadow shrinks with the bounce, flip along travel direction (never for bosses so cap/name stays readable), frost tint + hit flash.
    const sh=SPRITE_ENEMY_H[sprKey],im=SPRITES[sprKey],ew=sh*im.naturalWidth/im.naturalHeight,gy=y+3;
    const fl=!boss&&face<0,wx=x+walk.shiftX;
-   // v26: opposite-foot frame B on odd steps (only when its PNG is ready); bosses never flip horizontally in A or B.
-   const walkKey=walk.frame===1&&spriteReady(sprKey+'-b')?sprKey+'-b':sprKey;
+   // v27: 4-frame cycle f0→f3 for the 6 walkers when that frame's PNG is ready; otherwise fall back to the A/B pair
+   // (boss / JAEYEONG84 always uses boss.png ↔ boss-b.png). Bosses never flip horizontally in any frame.
+   const f4Key=sprKey+'-f'+walk.frame,abKey=walk.frame%2===1&&spriteReady(sprKey+'-b')?sprKey+'-b':sprKey;
+   const walkKey=walk.frames===4&&spriteReady(f4Key)?f4Key:abKey;
    ellipse(wx,gy,ew*.35*walk.shadow,Math.max(4.5,ew*.12)*walk.shadow,'#0d1a2066');
    drawGroundSprite(walkKey,wx,gy-walk.bounce,sh,{flip:fl,rotate:walk.tilt,sx:walk.sx,sy:walk.sy});
    if(icy)drawGroundSprite(walkKey,wx,gy-walk.bounce,sh,{flip:fl,rotate:walk.tilt,sx:walk.sx,sy:walk.sy,tint:'ice',alpha:.62});
@@ -1289,10 +1295,10 @@ function drawRudolphArm(px,py,angle,warm,ghost){
  drawRudolphBlade(warm);
  ctx.restore();
 }
-// v26: Rudolph's non-attack dash is a true two-frame cross-step gait from r.walk (no hop, no tilt);
+// v27: Rudolph's non-attack dash is a 4-frame full walk cycle from r.walk (no hop, no tilt);
 // the attack lunge / spin / afterimages / dual blade arcs below stay untouched.
 function rudolphGait(r){
- const moving=!!r.walking&&!(r.swing>0),frame=Math.floor(Math.max(0,r.walk||0)/RUDOLPH_STEP_DIST)%2;
+ const moving=!!r.walking&&!(r.swing>0),frame=Math.floor(Math.max(0,r.walk||0)/RUDOLPH_STEP_DIST)%4;
  return{moving,frame,hop:0,tilt:0};
 }
 function drawRudolphBiped(r,time){
@@ -1301,8 +1307,9 @@ function drawRudolphBiped(r,time){
  if(spriteReady('rudolph')){
   // v24 3D Rudolph sprite: attack-driven sword swing — strong forward lunge + torso spin tilt, 2 sprite afterimages,
   // big vivid gold/cyan-white dual-dagger arc slashes sweeping around both hands, plus crescent ghosts.
-  // v26: walking alternates rudolph.png ↔ rudolph-b.png by distance (hop 0, tilt 0); attack motion untouched.
-  const walkKey=gait.frame===1&&spriteReady('rudolph-b')?'rudolph-b':'rudolph';
+  // v27: walking cycles rudolph-f0→f3 by distance (hop 0, tilt 0), falling back to rudolph.png ↔ rudolph-b.png; attack motion untouched.
+  const rfKey='rudolph-f'+gait.frame;
+  const walkKey=spriteReady(rfKey)?rfKey:(gait.frame%2===1&&spriteReady('rudolph-b')?'rudolph-b':'rudolph');
   const img=SPRITES[walkKey],h=RUDOLPH_SPRITE_H,w=h*img.naturalWidth/img.naturalHeight;
   const hop=moving?gait.hop:Math.sin(time*2.6)*1.1+.8;
   const swinging=r.swing>0,atk=swinging?(st.phase==='windup'?-(p/.28):st.phase==='slash'?(-1+2*((p-.28)/.36)):(1-((p-.64)/.36))):0;
