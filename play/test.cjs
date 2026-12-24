@@ -63,3 +63,20 @@ run('for(let i=0;i<100;i++){advanceChristmas(.03);draw()}');assert.equal(run('ho
 run('useSkill("santa");for(let i=0;i<160&&holiday;i++)advanceChristmas(.03)');assert.equal(run('holiday'),null);
 run('christmasEnabled=false;reset(0);startWave();makeEnemy("grunt");useSkill("santa")');assert.equal(run('skills.santa'),0);assert.equal(run('holiday'),null);assert.equal(run('$(\"santa\").hidden'),true);
 console.log('PASS: Christmas dates, single-use combo skill, five gift impacts, Rudolph melee, event expiry');
+
+// Camera must never change simulation, path routes, prices, stats or progress.
+for(let i=0;i<5;i++){
+ run(`setLandscape(false);reset(${i});gold=1000;build(tiles.find(t=>!t.road&&!t.deco),'sniper');startWave();makeEnemy("tank");enemies[0].hp=500;shoot(towers[0],enemies[0]);`);
+ const snapshot=run('JSON.stringify({path:path.map(t=>[t.k,t.x,t.y]),tiles:tiles.map(t=>[t.k,t.x,t.y]),hp,gold,score,wave,phase,tower:towers.map(t=>[t.tile.k,t.level,t.cooldown]),enemy:enemies.map(e=>[e.x,e.y,e.segment,e.progress,e.hp]),shots:shots.map(s=>[s.x,s.y,s.tx,s.ty,s.t])})');
+ run('setLandscape(true);draw()');assert.equal(run('canvas.width'),1312);assert.equal(run('canvas.height'),700);
+ assert.equal(run('JSON.stringify({path:path.map(t=>[t.k,t.x,t.y]),tiles:tiles.map(t=>[t.k,t.x,t.y]),hp,gold,score,wave,phase,tower:towers.map(t=>[t.tile.k,t.level,t.cooldown]),enemy:enemies.map(e=>[e.x,e.y,e.segment,e.progress,e.hp]),shots:shots.map(s=>[s.x,s.y,s.tx,s.ty,s.t])})'),snapshot);
+ assert.ok(run('viewPoint(path.at(-1).x,path.at(-1).y).x>viewPoint(path[0].x,path[0].y).x+400'));
+ assert.ok(run('tiles.every(t=>{const p=viewPoint(t.x,t.y),q=worldPoint(p.x,p.y);return Math.abs(q.x-t.x)<1e-8&&Math.abs(q.y-t.y)<1e-8&&hexPts(p.x,p.y).every(([x,y])=>x>=0&&x<=viewWidth()&&y>=0&&y<=viewHeight())})'));
+ assert.ok(run('shots.every(s=>{const p=projectShot(s);return [p.x,p.y,p.tx,p.ty,p.gy].every(Number.isFinite)&&Math.abs(p.tx-s.gy)<1e-8})'));
+ run('var tc=path.at(-1),pc=viewPoint(tc.x,tc.y);clickViewTile(pc.x,pc.y-35)');assert.equal(run('selectedCastle'),true);
+ run('var tt=towers[0].tile,pt=viewPoint(tt.x,tt.y);clickViewTile(pt.x,pt.y-12)');assert.equal(run('selectedTower===towers[0]'),true);
+ run('setLandscape(false);draw()');assert.equal(run('canvas.width'),848);assert.equal(run('canvas.height'),1312);assert.equal(run('wave'),1);
+}
+run('setLandscape(true);christmasEnabled=true;reset(0);startWave();makeEnemy("tank");enemies[0].hp=10000;useSkill("santa");for(let i=0;i<55;i++){advanceChristmas(.03);draw()}');assert.ok(run('holiday.gifts.every(g=>{const p=projectGift(g);return [p.x,p.y,p.tx,p.ty].every(Number.isFinite)})'));
+run('setLandscape(false);draw()');assert.ok(run('holiday!==null'));
+console.log('PASS: all five landscape camera bounds, invertible touch targets, state-preserving rotate, castle/tower hits, projected muzzle and holiday effects');

@@ -1,7 +1,22 @@
 'use strict';
 const $=id=>document.getElementById(id), canvas=$('board');let ctx=canvas.getContext('2d');
 const W=424,H=656,COLS=6,ROWS=9,RX=43,RY=34,DX=64,DY=64,MAX_WAVES=12,MAX_HP=20;
-canvas.width=W*2;canvas.height=H*2;ctx.setTransform(2,0,0,2,0,0);
+// The game simulation always uses the same portrait coordinates. Only the camera changes.
+const LAND_W=656,LAND_H=350,LAND_Y=.70,LAND_PAD=43,LAND_ART=.82;
+let landscapeView=null;
+const viewWidth=()=>landscapeView?LAND_W:W, viewHeight=()=>landscapeView?LAND_H:H;
+const artScale=()=>landscapeView?LAND_ART:1;
+function viewPoint(x,y){return landscapeView?{x:y,y:LAND_PAD+x*LAND_Y}:{x,y}}
+function worldPoint(x,y){return landscapeView?{x:(y-LAND_PAD)/LAND_Y,y:x}:{x,y}}
+function viewObject(o){return landscapeView?{...o,...viewPoint(o.x,o.y),original:o}:o}
+function setLandscape(on){
+ on=!!on;if(on===landscapeView&&canvas.width===viewWidth()*2&&canvas.height===viewHeight()*2)return;
+ landscapeView=on;canvas.width=viewWidth()*2;canvas.height=viewHeight()*2;ctx.setTransform(2,0,0,2,0,0);
+ $('app').dataset.view=on?'landscape':'portrait';
+}
+function refreshOrientation(){if(typeof window!=='undefined')setLandscape(window.matchMedia('(orientation: landscape) and (max-height: 600px)').matches)}
+function drawUpright(x,y,fn){const a=artScale();if(a===1){fn();return}ctx.save();ctx.translate(x,y);ctx.scale(a,a);ctx.translate(-x,-y);fn();ctx.restore()}
+setLandscape(false);
 const TYPES={arrow:{name:'수정 궁수',role:'빠른 단일 공격',cost:45,damage:16,range:109,rate:.55,color:'#f8d481',base:'#246a68'},cannon:{name:'화염 포탑',role:'범위 폭발 피해',cost:75,damage:43,range:114,rate:1.35,color:'#ff9a65',base:'#a05741'},frost:{name:'서리 첨탑',role:'이동속도 51% 감소',cost:65,damage:10,range:106,rate:.82,color:'#81d9fd',base:'#4c8396'},sniper:{name:'룬 저격탑',role:'장거리 고위력 단일 공격',cost:100,damage:75,range:192,rate:1.95,color:'#d7a8ff',base:'#76589b'}};
 const MAPS=[
 {name:'녹빛 협곡',biome:'valley',land:['#73ae7e','#84ba85','#90c791','#69a378'],side:'#416f5b',edge:'#355b59',path:'#dfbd83',pathSide:'#a28758',water:'#2c6770',holes:[],route:[[4,0],[4,1],[3,1],[2,2],[1,2],[1,3],[2,4],[3,4],[4,5],[4,6],[3,6],[2,7],[3,7],[3,8]]},
@@ -77,9 +92,9 @@ function weaponMount(t){
 function targetHeight(e){return e.boss?33:e.kind==='tank'?22:e.kind==='runner'?14:18}
 function shoot(t,e){
  const v=TYPES[t.type],m=weaponMount(t),ty=e.y-targetHeight(e),dmg=towerDamage(t);
- t.aim=Math.atan2(ty-m.y,e.x-m.x);const cos=Math.cos(t.aim),sin=Math.sin(t.aim),dist=Math.max(0,Math.hypot(e.x-m.x,ty-m.y)-2),length=Math.min(m.length,dist),cx=m.x+cos*length,cy=m.y+sin*length;
+ t.aimGround={x:e.x,y:e.y,height:targetHeight(e)};t.aim=Math.atan2(ty-m.y,e.x-m.x);const cos=Math.cos(t.aim),sin=Math.sin(t.aim),dist=Math.max(0,Math.hypot(e.x-m.x,ty-m.y)-2),length=Math.min(m.length,dist),cx=m.x+cos*length,cy=m.y+sin*length;
  fxSound(t.type==='cannon'?'blast':t.type==='frost'?'reward':t.type==='sniper'?'blast':'arrow',t.type==='cannon'?.17:.12);
- const life=t.type==='cannon'?.86:t.type==='frost'?.68:t.type==='sniper'?.52:.49;shots.push({x:cx,y:cy,tx:e.x,ty,gy:e.y,target:e,t:life,max:life,color:v.color,type:t.type,level:t.level,aim:t.aim});
+ const life=t.type==='cannon'?.86:t.type==='frost'?.68:t.type==='sniper'?.52:.49;shots.push({source:{x:t.tile.x,y:t.tile.y},x:cx,y:cy,tx:e.x,ty,gy:e.y,target:e,t:life,max:life,color:v.color,type:t.type,level:t.level,aim:t.aim});
  if(t.type==='cannon'){for(const target of enemies)if(target.alive&&Math.hypot(target.x-e.x,target.y-e.y)<57)damage(target,dmg*(target===e?1:.57))}else damage(e,dmg,t.type==='frost'?1.6:0);
 }
 function tick(dt){if(paused||!canPlay())return;if(!active&&phase==='ready'&&autoTimer>0){autoTimer=Math.max(0,autoTimer-dt/speed);if(autoTimer===0){startWave();return}}elapsed+=dt;noticeTimer-=dt;if(noticeTimer<=0)notice=selectedCastle?'성채 강화 또는 선택 해제':selectedTile?'건설할 타워를 선택하세요':selectedTower?'타워 강화 또는 선택 해제':active?'전투 중 · 빈 타일을 눌러 타워 추가':wave===0?'빈 타일을 눌러 타워를 건설하세요':'전투 준비 · 타워를 정비하세요';freezeTimer=Math.max(0,freezeTimer-dt);if(active&&spawnQueue.length){spawnDelay-=dt;if(spawnDelay<=0){makeEnemy(spawnQueue.shift());spawnDelay=Math.max(.34,.75-wave*.025)}}
@@ -108,12 +123,12 @@ function openStagePicker(){if(!resultKind)return;$('result').style.display='none
 function closeStagePicker(){$('stagePicker').style.display='none';if(resultKind)$('result').style.display='flex'}
 function useSkill(which){if(!active||!skills[which])return;if(which==='santa'){if(!christmasEnabled||!enemies.some(e=>e.alive))return;const c=path.at(-1);holiday={time:0,drops:0,gifts:[],rudy:{x:c.x,y:c.y-15,dir:1,cooldown:0,swing:0}};skills.santa--;say('크리스마스 지원군 · 산타와 루돌프!',5);fxSound('reward',.32);sync();return}if(which==='heal'){if(hp>=castleMaxHP())return;const restored=Math.min(6,castleMaxHP()-hp);hp+=restored;say(`성채 내구도 +${restored}`)}else if(which==='burst'){enemies.forEach(e=>{if(e.alive){damage(e,90+wave*12);fx.push({kind:'ring',x:e.x,y:e.y,t:.5,max:.5,color:'#ffce73'})}});say('룬 충격파 발동!')}else{freezeTimer=5;say('적을 5초 동안 멈춥니다')};skills[which]--;fxSound(which==='burst'?'blast':'reward',.32);sync()}
 function poly(points,fill,stroke,width=1){ctx.beginPath();points.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));ctx.closePath();if(fill){ctx.fillStyle=fill;ctx.fill()}if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=width;ctx.stroke()}}
-function hexPts(x,y,s=1){return [[x-RX*s,y],[x-RX*.5*s,y-RY*s],[x+RX*.5*s,y-RY*s],[x+RX*s,y],[x+RX*.5*s,y+RY*s],[x-RX*.5*s,y+RY*s]]}
+function hexPts(x,y,s=1){if(landscapeView){const h=RX*LAND_Y*s,w=RY*s;return [[x-w,y-h/2],[x,y-h],[x+w,y-h/2],[x+w,y+h/2],[x,y+h],[x-w,y+h/2]]}return [[x-RX*s,y],[x-RX*.5*s,y-RY*s],[x+RX*.5*s,y-RY*s],[x+RX*s,y],[x+RX*.5*s,y+RY*s],[x-RX*.5*s,y+RY*s]]}
 function ellipse(x,y,rx,ry,color){ctx.beginPath();ctx.ellipse(x,y,rx,ry,0,0,Math.PI*2);ctx.fillStyle=color;ctx.fill()}
 function line(x,y,x2,y2,color,w=1){ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x2,y2);ctx.strokeStyle=color;ctx.lineWidth=w;ctx.lineCap='round';ctx.stroke()}
 function label(s,x,y,size=12,color='#fff',align='center'){ctx.font=`800 ${size}px system-ui,sans-serif`;ctx.fillStyle=color;ctx.textAlign=align;ctx.textBaseline='middle';ctx.fillText(s,x,y)}
-function drawTile(t){let m=MAPS[mapIndex],{x,y}=t,p=hexPts(x,y),depth=13;let side=t.road?m.pathSide:m.side;poly([p[0],p[5],[p[5][0],p[5][1]+depth],[p[0][0],p[0][1]+depth]],side);poly([p[5],p[4],[p[4][0],p[4][1]+depth],[p[5][0],p[5][1]+depth]],side);poly([p[4],p[3],[p[3][0],p[3][1]+depth],[p[4][0],p[4][1]+depth]],m.edge);let fill=t.road?m.path:m.land[t.variant];poly(p,fill,t.road?'#6954479a':m.edge+'99',1.6);line(p[1][0],p[1][1]+1,p[2][0],p[2][1]+1,t.road?'#fff1b771':'#ffffff55',1.6);poly(hexPts(x,y,.88),null,t.road?'#f0e0b12c':'#deefd226',1.3);if(t.road&&!t.entry&&!t.castle){for(let i=0;i<3;i++){let a=seeded(t.c+i,t.r+1);ellipse(x-15+a*30,y-12+i*9,2.8,1.5,'#7a684b33')}}else if(!t.deco&&!t.castle){let ns=seeded(t.c+1,t.r);line(x-17,y+ns*20-10,x-13,y+ns*20-12,'#52765b48',1.5);line(x+15,y-7,x+18,y-10,'#d7e2ad5c',1.5)}
-if(t===selectedTile){poly(hexPts(x,y,.92),null,'#295a4e',5);poly(hexPts(x,y,.84),'#f8d98275','#fff0ae',3.8);ellipse(x,y,12,12,'#244739');label('+',x,y,20,'#fff0bc')}else if(!t.road&&!t.deco&&!towers.some(a=>a.tile===t)&&phase==='ready'&&towers.length===0&&t.c>0&&t.c<COLS-1&&t.r>=1&&t.r<=ROWS-2&&path.some(p=>Math.hypot(p.x-x,p.y-y)<90)){poly(hexPts(x,y,.67),null,'#f6e4b2'+(Math.sin(elapsed*3)>0?'b0':'50'),2)}}
+function drawTile(t){let m=MAPS[mapIndex],{x,y}=t,p=hexPts(x,y),depth=landscapeView?9:13,source=t.original||t;let side=t.road?m.pathSide:m.side;poly([p[0],p[5],[p[5][0],p[5][1]+depth],[p[0][0],p[0][1]+depth]],side);poly([p[5],p[4],[p[4][0],p[4][1]+depth],[p[5][0],p[5][1]+depth]],side);poly([p[4],p[3],[p[3][0],p[3][1]+depth],[p[4][0],p[4][1]+depth]],m.edge);let fill=t.road?m.path:m.land[t.variant];poly(p,fill,t.road?'#6954479a':m.edge+'99',1.6);line(p[1][0],p[1][1]+1,p[2][0],p[2][1]+1,t.road?'#fff1b771':'#ffffff55',1.6);poly(hexPts(x,y,.88),null,t.road?'#f0e0b12c':'#deefd226',1.3);if(t.road&&!t.entry&&!t.castle){for(let i=0;i<3;i++){let a=seeded(t.c+i,t.r+1);ellipse(x-15+a*30,y-12+i*9,2.8,1.5,'#7a684b33')}}else if(!t.deco&&!t.castle){let ns=seeded(t.c+1,t.r);line(x-17,y+ns*20-10,x-13,y+ns*20-12,'#52765b48',1.5);line(x+15,y-7,x+18,y-10,'#d7e2ad5c',1.5)}
+if(source===selectedTile){poly(hexPts(x,y,.92),null,'#295a4e',5);poly(hexPts(x,y,.84),'#f8d98275','#fff0ae',3.8);ellipse(x,y,12,12,'#244739');label('+',x,y,20,'#fff0bc')}else if(!t.road&&!t.deco&&!towers.some(a=>a.tile===source)&&phase==='ready'&&towers.length===0&&t.c>0&&t.c<COLS-1&&t.r>=1&&t.r<=ROWS-2&&path.some(p=>Math.hypot(p.x-source.x,p.y-source.y)<90)){poly(hexPts(x,y,.67),null,'#f6e4b2'+(Math.sin(elapsed*3)>0?'b0':'50'),2)}}
 function drawPine(x,y,s=1,color='#2c7869'){ellipse(x+5*s,y+2*s,13*s,6*s,'#193d3c47');poly([[x-2*s,y],[x+3*s,y],[x+3*s,y-11*s],[x-2*s,y-11*s]],'#725943');for(let k=0;k<3;k++){let h=(k===0?25:22)*s,r=(13-k*2)*s,base=y-5*s-k*9*s;poly([[x,base-h],[x-r,base],[x,base+3*s]],color);poly([[x,base-h],[x+r,base],[x,base+3*s]],k===0?'#22594f':'#397f70');}}
 function drawRock(t){let x=t.x,y=t.y;const biome=MAPS[mapIndex].biome,colors=biome==='ice'?['#86abc2','#d8edf5','#6b9cb5']:biome==='forest'?['#667a79','#a2a4ab','#536c75']:biome==='lava'?['#5e4c5d','#9a7775','#4c3e4c']:biome==='desert'?['#b49669','#ead3a0','#95754f']:['#6e8990','#a7bdb4','#547b7e'];ellipse(x+5,y+5,27,11,'#29474555');for(let i=0;i<2;i++){let a=1-i*.42,cx=x+i*6,cy=y-i*13;poly([[cx-21*a,cy],[cx-10*a,cy-17*a],[cx+13*a,cy-17*a],[cx+23*a,cy-2*a],[cx+12*a,cy+9*a],[cx-12*a,cy+9*a]],colors[0],MAPS[mapIndex].edge);poly([[cx-10*a,cy-17*a],[cx+13*a,cy-17*a],[cx+23*a,cy-2*a],[cx,cy+3*a],[cx-21*a,cy]],colors[1]);poly([[cx-21*a,cy],[cx,cy+3*a],[cx,cy+9*a],[cx-12*a,cy+9*a]],colors[2]);}if(biome==='lava'){line(x-10,y-2,x+2,y-10,'#ffb057',2);line(x+2,y-10,x+11,y-5,'#e67143',2)}else if(biome==='ice')crystal(x+8,y-10,.36,'#cbf6ff')}
 function drawTrees(t){let x=t.x,y=t.y,b=MAPS[mapIndex].biome;
@@ -228,13 +243,13 @@ function drawTower(t){
   poly([[x-10,top-1],[x-7,top-5],[x-4,top-1],[x-7,top+3]],'#d0a9ff','#6c548e',.8)
  }
  for(let i=0;i<t.level;i++)ellipse(x+(i-(t.level-1)/2)*6,y+13,2.5,2.1,'#ffe0a0');
- if(t===selectedTower){poly(hexPts(x,y,.73),null,v.color,3)}
+ if((t.original||t)===selectedTower){poly(hexPts(x,y,.73),null,v.color,3)}
 }
 function drawEnemy(e){
  const x=e.x,y=e.y,s=e.boss?1.78:e.kind==='tank'?1.32:e.kind==='runner'?.95:1.04;
  const runner=e.kind==='runner',tank=e.kind==='tank',boss=e.boss,icy=e.slow>0||freezeTimer>0;
  const bob=freezeTimer>0?0:Math.sin(elapsed*(runner?22:13)+e.segment*1.4+e.progress*.13)*2.5;
- const face=path[e.segment+1]?.x<x?-1:1,ink='#29343f',flash=e.hit>0;
+ const face=e.face??(path[e.segment+1]?.x<x?-1:1),ink='#29343f',flash=e.hit>0;
  const armor=icy?'#a1def1':boss?'#5a465e':tank?'#7f838a':runner?'#c97b50':'#687389';
  const light=icy?'#dafbff':boss?'#b497a1':tank?'#c2bdad':runner?'#ffc17e':'#a8b1c4';
  const dark=icy?'#5496b7':boss?'#382f45':tank?'#4d535d':runner?'#844f42':'#414955';
@@ -373,7 +388,7 @@ function advanceChristmas(dt){
   const targets=enemies.filter(e=>e.alive).sort((a,b)=>b.segment-a.segment||b.progress-a.progress);
   const target=targets.length?targets[Math.min(targets.length-1,Math.floor(h.drops*targets.length/5))]:null;
   const from=sleighPosition(h.time),point=target||path[Math.min(path.length-2,Math.floor(path.length*.18+h.drops*(path.length*.66/4)))];
-  h.gifts.push({x:from.x,y:from.y+9,tx:point.x,ty:point.y,target,age:0,life:.72,color:h.drops%2?'#689a68':'#c4564a'});h.drops++;
+  h.gifts.push({launch:h.time,x:from.x,y:from.y+9,tx:point.x,ty:point.y,target,age:0,life:.72,color:h.drops%2?'#689a68':'#c4564a'});h.drops++;
  }
  for(const g of h.gifts){
   g.age+=dt;if(g.target?.alive&&g.age<g.life-.14){g.tx=g.target.x;g.ty=g.target.y}
@@ -382,7 +397,7 @@ function advanceChristmas(dt){
  h.gifts=h.gifts.filter(g=>!g.hit);
  const r=h.rudy;r.cooldown=Math.max(0,r.cooldown-dt);r.swing=Math.max(0,r.swing-dt);
  if(h.time<6.5){const target=enemies.filter(e=>e.alive).sort((a,b)=>Math.hypot(a.x-r.x,a.y-r.y)-Math.hypot(b.x-r.x,b.y-r.y))[0];
-  if(target){const dx=target.x-r.x,dy=target.y-r.y,dist=Math.hypot(dx,dy);if(Math.abs(dx)>2)r.dir=dx<0?-1:1;
+  if(target){r.targetX=target.x;r.targetY=target.y;const dx=target.x-r.x,dy=target.y-r.y,dist=Math.hypot(dx,dy);if(Math.abs(dx)>2)r.dir=dx<0?-1:1;
    if(dist>28){const move=Math.min(dist-26,dt*145);r.x+=dx/dist*move;r.y+=dy/dist*move;}
    else if(r.cooldown===0){r.cooldown=.43;r.swing=.25;fxSound('arrow',.22);fx.push({kind:'sword',x:target.x,y:target.y-15,t:.25,max:.25,color:'#fff3ce',dir:r.dir});damage(target,46+wave*12)}
   }
@@ -397,8 +412,9 @@ function drawReindeer(x,y,scale=1,redNose=false){
  for(const dx of [-12,-5,6,12]){line(dx,4,dx+(dx%2?3:-3),16,'#7d503c',3.5);line(dx+(dx%2?3:-3),16,dx+2+(dx%2?3:-3),16,'#493c34',3)}
  poly([[-17,-2],[-25,-8],[-22,1]],'#be9465');line(8,-2,13,-7,'#e44043',3);ctx.restore()
 }
+function screenSleigh(t){const q=Math.min(1,t/3);return landscapeView?{x:-100+(LAND_W+200)*q,y:42+Math.sin(q*Math.PI)*8}:sleighPosition(t)}
 function drawSleigh(t){
- const p=sleighPosition(t);ctx.save();ctx.translate(p.x,p.y);ctx.scale(.9,.9);
+ const p=screenSleigh(t);ctx.save();ctx.translate(p.x,p.y);ctx.scale(.9,.9);
  // Reins, reindeer team and ornate curved runners.
  line(-3,-8,48,-15,'#ad7851',1.8);drawReindeer(51,-8,.7,false);drawReindeer(88,-13,.7,false);
  poly([[-45,-8],[-31,11],[11,11],[31,-1],[26,-16],[18,-3],[-18,-4],[-28,-17]],'#ab4140','#6d3436',1.8);
@@ -413,15 +429,65 @@ function drawRudolph(r,time){ctx.save();ctx.translate(r.x,r.y);ellipse(0,3,20,7,
  poly([[4,-15],[11,-13],[1,5],[-7,2]],'#bd4546','#7e3538',1);
  const angle=r.swing>0?-.9+(1-r.swing/.25)*2.2:-.7;ctx.save();ctx.translate(12,-6);ctx.rotate(angle);line(0,0,4,0,'#d7aa65',5);line(5,-5,5,5,'#f1cc76',3);poly([[7,-3],[31,-2],[37,0],[31,2],[7,3]],'#f4f2e8','#667c89',1);line(8,0,33,0,'#a2b7c2',1.3);ctx.restore();ctx.restore();if(time<6.6)label('루돌프',r.x,r.y+11,9,'#ffe5b0')}
 function drawHolidayFx(f,a){if(f.kind==='holiday'){ctx.strokeStyle='#ffe3a4';ctx.lineWidth=3.5;ctx.beginPath();ctx.ellipse(f.x,f.y,9+a*78,6+a*58,0,0,Math.PI*2);ctx.stroke();for(let i=0;i<12;i++){let q=i*Math.PI/6,rr=13+a*(38+(i%3)*12),xx=f.x+Math.cos(q)*rr,yy=f.y+Math.sin(q)*rr*.7;label(i%2?'✦':'✧',xx,yy,12+(i%3)*2,['#ffe6a0','#f5a09c','#a9e7b6'][i%3])}}else{ctx.strokeStyle='#fff7d7';ctx.lineWidth=5*(1-a)+1;ctx.beginPath();ctx.arc(f.x,f.y,12+a*23,f.dir>0?-1.7:1.4,f.dir>0?.6:3.7);ctx.stroke()}}
-function draw(){ctx.clearRect(0,0,W,H);let m=MAPS[mapIndex];for(let i=0;i<15;i++){let x=(i*113+elapsed*3)%W,y=20+(i*101)%(H-40);ellipse(x,y,12+(i%3)*12,2.5,m.biome==='lava'?'#ff926a25':m.biome==='ice'?'#d5f2ff25':m.biome==='desert'?'#f6dd9e25':'#a1d7d312')};for(let t of tiles)drawTile(t);
-if(selectedTower){const t=selectedTower;ellipse(t.tile.x,t.tile.y,towerRange(t),towerRange(t)*.89,'#e7f5bb1d');ctx.strokeStyle='#f8d78a99';ctx.lineWidth=1.7;ctx.setLineDash([6,5]);ctx.beginPath();ctx.ellipse(t.tile.x,t.tile.y,towerRange(t),towerRange(t)*.89,0,0,Math.PI*2);ctx.stroke();ctx.setLineDash([])}
-let objects=[];for(let t of tiles){if(t.deco||t.castle||t.entry)objects.push({y:t.y,f:()=>t.castle?drawCastle(t):t.entry?drawEntry(t):t.deco==='trees'?drawTrees(t):drawRock(t)})}for(let t of towers)objects.push({y:t.tile.y,f:()=>drawTower(t)});for(let e of enemies)objects.push({y:e.y,f:()=>drawEnemy(e)});if(holiday&&holiday.time<6.9)objects.push({y:holiday.rudy.y,f:()=>drawRudolph(holiday.rudy,holiday.time)});objects.sort((a,b)=>a.y-b.y).forEach(a=>a.f());for(const s of shots)drawShot(s);if(holiday){for(const gift of holiday.gifts)drawGift(gift);if(holiday.time<3)drawSleigh(holiday.time)}for(let f of fx){let a=1-f.t/f.max;ctx.globalAlpha=1-a;if(f.kind==='holiday'||f.kind==='sword'){drawHolidayFx(f,a)}else if(f.kind==='ring'){ctx.strokeStyle=f.color;ctx.lineWidth=3;ctx.beginPath();ctx.ellipse(f.x,f.y,8+a*40,4+a*27,0,0,Math.PI*2);ctx.stroke()}else label(f.text,f.x,f.y-a*26,15,f.color);ctx.globalAlpha=1}
-if(!active&&wave===0){const e=path[0];label('적의 관문',e.x,Math.max(10,e.y-51),12,'#fce6b6')}
- const c=path.at(-1);ctx.fillStyle=selectedCastle?'#ffe09a':'#193b42';ctx.fillRect(c.x-33,c.y+29,66,17);label(`성채 Lv.${castleLevel}`,c.x,c.y+37.5,11,selectedCastle?'#25383c':'#e8e9d5');
+// Project ground positions, then render all sprites upright. The underlying path, damage,
+// attack ranges, cooldowns and score remain unchanged when the device turns.
+function muzzleForView(type,level,source,ground,height){
+ const p=viewPoint(source.x,source.y),target=viewPoint(ground.x,ground.y),a=artScale();
+ const raw=weaponMount({tile:p,type,level}),m={x:raw.x,y:p.y+(raw.y-p.y)*a,length:raw.length*a};
+ const ty=target.y-height*a,aim=Math.atan2(ty-m.y,target.x-m.x),distance=Math.max(0,Math.hypot(target.x-m.x,ty-m.y)-2),length=Math.min(m.length,distance);
+ return{x:m.x+Math.cos(aim)*length,y:m.y+Math.sin(aim)*length,tx:target.x,ty,gy:target.y,aim};
 }
-function clickTile(px,py){const c=path.at(-1),cx=Math.abs(px-c.x),cy=py-c.y;if((cx<=23&&cy>=-105&&cy<=18)||(cx<=40&&cy>=-64&&cy<=18)||(cx<=33&&cy>=29&&cy<=46)){selectCastle();return}for(const t of [...towers].sort((a,b)=>b.tile.y-a.tile.y)){const dx=Math.abs(px-t.tile.x),dy=py-t.tile.y;if(dx<=17&&dy>=-(27+t.level*8+17)&&dy<=7){selectTile(t.tile);return}}let bestTile=null,min=Infinity;for(let t of tiles){let dx=Math.abs(px-t.x),dy=Math.abs(py-t.y);if(dx<=RX&&dy<=RY&&dx/RX+dy/(2*RY)<=1.05){let d=Math.hypot(dx,dy);if(d<min){bestTile=t;min=d}}}if(!bestTile){for(let t of towers){let dx=Math.abs(px-t.tile.x),dy=py-t.tile.y;if(dx<21&&dy<10&&dy>-55){bestTile=t.tile;break}}}if(bestTile)selectTile(bestTile);}
-canvas.addEventListener('pointerup',e=>{if(paused||!canPlay())return;const b=canvas.getBoundingClientRect(),scale=Math.min(b.width/W,b.height/H),offx=(b.width-W*scale)/2,offy=(b.height-H*scale)/2;clickTile((e.clientX-b.left-offx)/scale,(e.clientY-b.top-offy)/scale)});
+function projectTower(t){
+ if(!landscapeView)return t;
+ const tile=viewObject(t.tile),aim=t.aimGround?muzzleForView(t.type,t.level,t.tile,t.aimGround,t.aimGround.height).aim:-.25;
+ return {...t,tile,aim,original:t}
+}
+function projectShot(s){if(!landscapeView)return s;return {...s,...muzzleForView(s.type,s.level,s.source,{x:s.tx,y:s.gy},s.gy-s.ty)}}
+function projectGift(g){if(!landscapeView)return g;const from=screenSleigh(g.launch),to=viewPoint(g.tx,g.ty);return {...g,x:from.x,y:from.y+9,tx:to.x,ty:to.y}}
+function projectFx(f){if(!landscapeView)return f;const offset=f.kind==='pop'?25:f.kind==='sword'?15:0,p=viewPoint(f.x,f.y+offset);return {...f,x:p.x,y:p.y-offset*artScale()}}
+function draw(){
+ const vw=viewWidth(),vh=viewHeight();ctx.clearRect(0,0,vw,vh);let m=MAPS[mapIndex];
+ for(let i=0;i<15;i++){let x=(i*113+elapsed*3)%vw,y=20+(i*101)%(vh-40);ellipse(x,y,12+(i%3)*12,2.5,m.biome==='lava'?'#ff926a25':m.biome==='ice'?'#d5f2ff25':m.biome==='desert'?'#f6dd9e25':'#a1d7d312')}
+ const field=tiles.map(viewObject).sort((a,b)=>a.y-b.y);
+ for(const t of field)drawTile(t);
+ if(selectedTower){const t=selectedTower,p=viewPoint(t.tile.x,t.tile.y),r=towerRange(t),ry=landscapeView?r*LAND_Y:r*.89;ellipse(p.x,p.y,r,ry,'#e7f5bb1d');ctx.strokeStyle='#f8d78a99';ctx.lineWidth=1.7;ctx.setLineDash([6,5]);ctx.beginPath();ctx.ellipse(p.x,p.y,r,ry,0,0,Math.PI*2);ctx.stroke();ctx.setLineDash([])}
+ let objects=[];
+ for(const t of field){if(t.deco||t.castle||t.entry)objects.push({y:t.y,f:()=>drawUpright(t.x,t.y,()=>t.castle?drawCastle(t):t.entry?drawEntry(t):t.deco==='trees'?drawTrees(t):drawRock(t))})}
+ for(const tower of towers){const t=projectTower(tower);objects.push({y:t.tile.y,f:()=>drawUpright(t.tile.x,t.tile.y,()=>drawTower(t))})}
+ for(const enemy of enemies){const e=viewObject(enemy);if(landscapeView){const next=path[e.segment+1];e.face=next&&viewPoint(next.x,next.y).x<e.x?-1:1}objects.push({y:e.y,f:()=>drawUpright(e.x,e.y,()=>drawEnemy(e))})}
+ if(holiday&&holiday.time<6.9){const r=viewObject(holiday.rudy);if(landscapeView&&Number.isFinite(r.targetY))r.dir=r.targetY<holiday.rudy.y?-1:1;objects.push({y:r.y,f:()=>drawUpright(r.x,r.y,()=>drawRudolph(r,holiday.time))})}
+ objects.sort((a,b)=>a.y-b.y).forEach(a=>a.f());
+ for(const s of shots)drawShot(projectShot(s));
+ if(holiday){for(const gift of holiday.gifts)drawGift(projectGift(gift));if(holiday.time<3)drawSleigh(holiday.time)}
+ for(const original of fx){const f=projectFx(original),a=1-f.t/f.max;ctx.globalAlpha=1-a;if(f.kind==='holiday'||f.kind==='sword'){drawHolidayFx(f,a)}else if(f.kind==='ring'){ctx.strokeStyle=f.color;ctx.lineWidth=3;ctx.beginPath();ctx.ellipse(f.x,f.y,8+a*40,4+a*27,0,0,Math.PI*2);ctx.stroke()}else label(f.text,f.x,f.y-a*26,15,f.color);ctx.globalAlpha=1}
+ if(!active&&wave===0){const e=viewObject(path[0]);label('적의 관문',e.x,Math.max(10,e.y-51*artScale()),12,'#fce6b6')}
+ const c=viewObject(path.at(-1)),a=artScale();ctx.fillStyle=selectedCastle?'#ffe09a':'#193b42';ctx.fillRect(c.x-33,c.y+29*a,66,17);label(`성채 Lv.${castleLevel}`,c.x,c.y+29*a+8.5,11,selectedCastle?'#25383c':'#e8e9d5');
+}
+function selectGround(px,py){
+ let bestTile=null,min=Infinity;
+ for(const t of tiles){const dx=Math.abs(px-t.x),dy=Math.abs(py-t.y);if(dx<=RX&&dy<=RY&&dx/RX+dy/(2*RY)<=1.05){const d=Math.hypot(dx,dy);if(d<min){bestTile=t;min=d}}}
+ if(bestTile)selectTile(bestTile)
+}
+function clickTile(px,py){
+ const c=path.at(-1),cx=Math.abs(px-c.x),cy=py-c.y;
+ if((cx<=23&&cy>=-105&&cy<=18)||(cx<=40&&cy>=-64&&cy<=18)||(cx<=33&&cy>=29&&cy<=46)){selectCastle();return}
+ for(const t of [...towers].sort((a,b)=>b.tile.y-a.tile.y)){const dx=Math.abs(px-t.tile.x),dy=py-t.tile.y;if(dx<=17&&dy>=-(27+t.level*8+17)&&dy<=7){selectTile(t.tile);return}}
+ selectGround(px,py);
+}
+function clickViewTile(px,py){
+ if(!landscapeView){clickTile(px,py);return}
+ const a=artScale(),c=path.at(-1),cp=viewPoint(c.x,c.y);
+ const objects=[{tile:c,p:cp,castle:true},...towers.map(t=>({tile:t.tile,p:viewPoint(t.tile.x,t.tile.y),tower:t}))].sort((p,q)=>q.p.y-p.p.y);
+ for(const o of objects){const dx=Math.abs(px-o.p.x)/a,dy=(py-o.p.y)/a;
+  if(o.castle?((dx<=23&&dy>=-105&&dy<=18)||(dx<=40&&dy>=-64&&dy<=18)||(dx<=40&&dy>=29&&dy<=50)):(dx<=20&&dy>=-(27+o.tower.level*8+(o.tower.type==='frost'?38:20))&&dy<=11)){selectTile(o.tile);return}
+ }
+ const p=worldPoint(px,py);selectGround(p.x,p.y)
+}
+canvas.addEventListener('pointerup',e=>{
+ if(paused||!canPlay())return;const b=canvas.getBoundingClientRect(),vw=viewWidth(),vh=viewHeight(),scale=Math.min(b.width/vw,b.height/vh),offx=(b.width-vw*scale)/2,offy=(b.height-vh*scale)/2;
+ clickViewTile((e.clientX-b.left-offx)/scale,(e.clientY-b.top-offy)/scale)
+});
 document.querySelectorAll('[data-tower]').forEach(b=>b.onclick=()=>{if(selectedTile)build(selectedTile,b.dataset.tower)});$('castleSelect').onclick=selectCastle;$('cancelBuild').onclick=()=>{selectedTile=null;say('건설을 취소했습니다');sync()};$('nextWave').onclick=startWave;$('speed').onclick=()=>{speed=speed===1?2:speed===2?3:1;sync()};$('upgradeBtn').onclick=()=>{if(selectedCastle){upgradeCastle();return}let t=selectedTower;if(!t||t.level>=3)return;let price=costToUpgrade(t);if(gold<price)return;gold-=price;t.level++;fxSound('build',.28);say(`${TYPES[t.type].name} Lv.${t.level} 강화 완료`);sync()};$('closeUpgrade').onclick=()=>{selectedTower=null;selectedCastle=false;say('선택을 해제했습니다');sync()};for(let k of ['heal','burst','freeze','santa'])$(k).onclick=()=>useSkill(k);$('help').onclick=()=>{paused=true;$('helpOverlay').style.display='flex'};$('closeHelp').onclick=()=>{paused=false;$('helpOverlay').style.display='none'};$('restart').onclick=()=>reset();$('resultPrimary').onclick=primaryResult;$('retry').onclick=()=>reset();$('endlessBtn').onclick=beginEndless;$('stagePickerBtn').onclick=openStagePicker;$('closeStagePicker').onclick=closeStagePicker;for(let i=0;i<MAPS.length;i++)$('stage'+i).onclick=()=>reset(i);$('share').onclick=async()=>{let text=`룬의 성채 ${fmt(score)}점 · ${completed}/${endless?'∞':MAX_WAVES} 웨이브 방어! ${location.href}`;try{if(navigator.share){await navigator.share({title:'룬의 성채',text});$('shareStatus').textContent=''}else if(navigator.clipboard){await navigator.clipboard.writeText(text);$('shareStatus').textContent='기록을 복사했습니다'}else{$('shareStatus').textContent=text}}catch{if(!navigator.share)$('shareStatus').textContent=text}};
 let uiTimer=0;function loop(time){let frame=Math.min(.05,Math.max(0,(time-(lastFrame||time))/1000));lastFrame=time;if(!paused){let dt=frame*speed;while(dt>0){let step=Math.min(dt,.033);tick(step);dt-=step}}draw();uiTimer+=frame;if(uiTimer>.12){sync();uiTimer=0}requestAnimationFrame(loop)}
 function renderTowerPreviews(){if(typeof window==='undefined')return;const boardContext=ctx;for(const type of Object.keys(TYPES)){const preview=$('preview-'+type);if(!preview||!preview.getContext)continue;try{ctx=preview.getContext('2d');if(!ctx)continue;ctx.setTransform(2,0,0,2,0,0);ctx.clearRect(0,0,90,90);drawTower({tile:{x:45,y:75},type,level:1,aim:-.4})}catch{}finally{ctx=boardContext}}}
-reset();renderTowerPreviews();requestAnimationFrame(loop);
+reset();renderTowerPreviews();refreshOrientation();if(typeof window!=='undefined'){window.addEventListener('resize',refreshOrientation,{passive:true});window.addEventListener('orientationchange',refreshOrientation,{passive:true})}requestAnimationFrame(loop);
