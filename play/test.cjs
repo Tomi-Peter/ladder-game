@@ -56,3 +56,10 @@ run('startWave();$("speed").onclick();useSkill("heal");useSkill("freeze")');asse
 run('draw();$("closeUpgrade").onclick()');assert.equal(run('selectedCastle'),false);assert.equal(run('$("controls").dataset.mode'),'battle');
 run('reset(1)');assert.equal(run('castleLevel'),1);assert.equal(run('castleMaxHP()'),20);assert.equal(run('hp'),20);
 console.log('PASS: castle hit target, gold, max HP, repair cap, max level, speed and skills during selection, reset');
+
+assert.equal(run('isChristmas(new Date(2026,11,23))'),false);assert.equal(run('isChristmas(new Date(2026,11,24))'),true);assert.equal(run('isChristmas(new Date(2027,0,1))'),false);
+run('christmasEnabled=true;reset(0);startWave();makeEnemy("tank");enemies[0].hp=10000;enemies[0].maxHP=10000;enemies[0].x=path.at(-1).x;enemies[0].y=path.at(-1).y-20;useSkill("santa")');assert.equal(run('skills.santa'),0);assert.equal(run('holiday.time'),0);
+run('for(let i=0;i<100;i++){advanceChristmas(.03);draw()}');assert.equal(run('holiday.drops'),5);assert.ok(run('enemies[0].hp<10000'));assert.ok(run('fx.some(f=>f.kind==="holiday")'));assert.ok(run('fx.some(f=>f.kind==="sword")'));
+run('useSkill("santa");for(let i=0;i<160&&holiday;i++)advanceChristmas(.03)');assert.equal(run('holiday'),null);
+run('christmasEnabled=false;reset(0);startWave();makeEnemy("grunt");useSkill("santa")');assert.equal(run('skills.santa'),0);assert.equal(run('holiday'),null);assert.equal(run('$(\"santa\").hidden'),true);
+console.log('PASS: Christmas dates, single-use combo skill, five gift impacts, Rudolph melee, event expiry');

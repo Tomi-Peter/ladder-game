@@ -16,6 +16,8 @@ let resultKind=null,endless=false,waveBonus=0,autoTimer=0,castleLevel=1,selected
 const castleMaxHP=()=>MAX_HP+(castleLevel-1)*8;
 const castleUpgradeCost=()=>castleLevel===1?90:145;
 const survivingHP=()=>Math.round(hp/castleMaxHP()*MAX_HP);
+const isChristmas=(date=new Date())=>date.getMonth()===11&&date.getDate()>=24;
+let christmasEnabled=isChristmas(),holiday=null;
 let best=0;try{best=Number(localStorage.getItem('rune-bastion-best')||0)||0}catch{}
 const fmt=n=>Math.floor(n).toLocaleString('ko-KR');
 // Original recorded audio assets. Playback is started only after a user gesture.
@@ -34,7 +36,7 @@ const center=(c,r)=>({x:52+c*DX,y:54+r*DY+(c%2)*DY/2});
 function seeded(c,r){return ((c*17389+r*11939+127)%973)/973}
 function setupMap(){let m=MAPS[mapIndex],route=new Set(m.route.map(p=>key(...p))),holes=new Set(m.holes.map(p=>key(...p)));$('app').dataset.biome=m.biome;tiles=[];tilesByKey.clear();for(let r=0;r<ROWS;r++)for(let c=0;c<COLS;c++){
 if(holes.has(key(c,r)))continue;const {x,y}=center(c,r),k=key(c,r),road=route.has(k),castle=k===key(...m.route.at(-1)),entry=k===key(...m.route[0]);let deco='';if(!road){if((c===0||c===COLS-1)&&seeded(c,r)>.52)deco='trees';else if((r===0||r===ROWS-1)&&seeded(c,r)>.73)deco='trees';else if((c===0||c===COLS-1)&&seeded(c,r)>.43)deco='rock';else if((r===0||r===ROWS-1)&&seeded(c,r)>.65)deco='rock'}const t={c,r,x,y,k,road,castle,entry,deco,variant:(c*3+r*7)%4};tiles.push(t);tilesByKey.set(k,t)}tiles.sort((a,b)=>a.y-b.y);path=m.route.map(p=>find(...p));$('region').textContent=`0${mapIndex+1} · ${m.name}`;}
-function reset(index=mapIndex){mapIndex=((index%MAPS.length)+MAPS.length)%MAPS.length;setupMap();resultKind=null;endless=false;waveBonus=0;autoTimer=0;towers=[];enemies=[];shots=[];fx=[];castleLevel=1;selectedCastle=false;hp=MAX_HP;gold=180;wave=0;completed=0;kills=0;score=0;speed=1;phase='ready';active=false;selectedType='arrow';selectedTower=null;selectedTile=null;spawnQueue=[];spawnDelay=0;skills={heal:1,burst:1,freeze:1};elapsed=0;paused=false;freezeTimer=0;noticeTimer=0;notice='빈 타일을 눌러 타워를 건설하세요';$('result').style.display='none';$('stagePicker').style.display='none';$('helpOverlay').style.display='none';sync();}
+function reset(index=mapIndex){mapIndex=((index%MAPS.length)+MAPS.length)%MAPS.length;setupMap();resultKind=null;endless=false;waveBonus=0;autoTimer=0;towers=[];enemies=[];shots=[];fx=[];castleLevel=1;selectedCastle=false;holiday=null;hp=MAX_HP;gold=180;wave=0;completed=0;kills=0;score=0;speed=1;phase='ready';active=false;selectedType='arrow';selectedTower=null;selectedTile=null;spawnQueue=[];spawnDelay=0;skills={heal:1,burst:1,freeze:1,santa:christmasEnabled?1:0};elapsed=0;paused=false;freezeTimer=0;noticeTimer=0;notice='빈 타일을 눌러 타워를 건설하세요';$('result').style.display='none';$('stagePicker').style.display='none';$('helpOverlay').style.display='none';sync();}
 function say(s,sec=2.4){notice=s;noticeTimer=sec;$('notice').textContent=s}
 function costToUpgrade(t){return Math.floor(TYPES[t.type].cost*(.75+.35*t.level))}
 function towerDamage(t){return TYPES[t.type].damage*(1+.67*(t.level-1))}
@@ -49,7 +51,8 @@ function sync(){
  $('controls').dataset.mode=mode;$('buildPanel').style.display=mode==='castle'||mode==='upgrade'?'none':'block';
  $('buildHeading').textContent=mode==='build'?'타워 건설':'빈 타일을 먼저 선택하세요';
  document.querySelectorAll('[data-tower]').forEach(b=>{b.classList.remove('selected');const enough=gold>=TYPES[b.dataset.tower].cost;b.dataset.affordable=String(enough);b.disabled=mode!=='build'||!enough});
- for(const k of Object.keys(skills)){let b=$(k);b.querySelector('span').textContent=skills[k];b.disabled=!skills[k]||!active||phase==='over'||(k==='heal'&&hp>=castleMaxHP())}
+ $('combatToolbar').dataset.christmas=String(christmasEnabled);$('santa').hidden=!christmasEnabled;
+ for(const k of Object.keys(skills)){let b=$(k);b.querySelector('span').textContent=skills[k];b.disabled=!skills[k]||!active||phase==='over'||(k==='heal'&&hp>=castleMaxHP())||(k==='santa'&&(!christmasEnabled||!enemies.some(e=>e.alive)))}
  const box=$('upgrade');
  if(mode==='castle'){
   box.style.display='flex';$('towerDetail').innerHTML=`<span style="color:#ffe0a0">룬의 성채</span> Lv.${castleLevel}<small>내구도 ${hp}/${castleMaxHP()}${castleLevel<3?` → 최대 ${castleMaxHP()+8}`:''}</small><small>${castleLevel<3?'내구도 +8 회복 · 성벽 보강':'최대 강화 완료'}</small>`;
@@ -81,12 +84,13 @@ function shoot(t,e){
 }
 function tick(dt){if(paused||!canPlay())return;if(!active&&phase==='ready'&&autoTimer>0){autoTimer=Math.max(0,autoTimer-dt/speed);if(autoTimer===0){startWave();return}}elapsed+=dt;noticeTimer-=dt;if(noticeTimer<=0)notice=selectedCastle?'성채 강화 또는 선택 해제':selectedTile?'건설할 타워를 선택하세요':selectedTower?'타워 강화 또는 선택 해제':active?'전투 중 · 빈 타일을 눌러 타워 추가':wave===0?'빈 타일을 눌러 타워를 건설하세요':'전투 준비 · 타워를 정비하세요';freezeTimer=Math.max(0,freezeTimer-dt);if(active&&spawnQueue.length){spawnDelay-=dt;if(spawnDelay<=0){makeEnemy(spawnQueue.shift());spawnDelay=Math.max(.34,.75-wave*.025)}}
 for(let e of enemies){if(!e.alive)continue;e.slow=Math.max(0,e.slow-dt);e.hit=Math.max(0,(e.hit||0)-dt/speed);let movement=dt*e.speed*(freezeTimer>0?0:e.slow>0?.49:1);while(movement>0&&e.alive){let a=path[e.segment],b=path[e.segment+1];if(!b){hp=Math.max(0,hp-e.damage);e.alive=false;fx.push({kind:'ring',x:e.x,y:e.y,t:.5,max:.5,color:'#ff7968'});break}let distance=Math.hypot(b.x-a.x,b.y-a.y);let left=distance-e.progress;let adv=Math.min(movement,left);e.progress+=adv;movement-=adv;let ratio=e.progress/distance;e.x=a.x+(b.x-a.x)*ratio;e.y=a.y+(b.y-a.y)*ratio;if(e.progress>=distance-.001){e.segment++;e.progress=0}}}
+if(holiday)advanceChristmas(dt/speed);
 for(let t of towers){t.cooldown=Math.max(0,t.cooldown-dt);if(t.cooldown>0)continue;let near=enemies.filter(e=>e.alive&&Math.hypot(e.x-t.tile.x,e.y-t.tile.y)<=towerRange(t)).sort((a,b)=>b.segment-a.segment||b.progress-a.progress);if(near.length){shoot(t,near[0]);t.cooldown=TYPES[t.type].rate/(1+.16*(t.level-1));}}
 enemies=enemies.filter(e=>e.alive);for(const s of shots){if((s.type==='frost'||s.type==='arrow')&&s.target.alive&&s.max-s.t<(s.type==='frost'?.24:.19)){s.tx=s.target.x;s.ty=s.target.y-targetHeight(s.target);s.gy=s.target.y}}shots=shots.filter(s=>(s.t-=dt/speed)>0);fx=fx.filter(f=>(f.t-=dt/speed)>0);
 if(hp<=0){finish(false);return}if(active&&spawnQueue.length===0&&enemies.length===0){active=false;completed=wave;gold+=22+wave*5;score+=wave*200+survivingHP()*25;waveBonus=22+wave*5;if(wave===MAX_WAVES&&!endless){finish(true);return}phase='ready';autoTimer=3;say(`웨이브 ${wave} 방어 성공 · 골드 +${waveBonus} · 자동 진행`,9);sync()}}
 function finish(win){if(phase==='over')return;active=false;if(win)score+=survivingHP()*300;let record=score>best;if(record){best=score;try{localStorage.setItem('rune-bastion-best',String(best))}catch{}}showResult(win?'win':'loss',record)}
 function showResult(kind,newBest=false){
- resultKind=kind;phase='over';active=false;autoTimer=0;selectedTile=null;selectedTower=null;selectedCastle=false;paused=false;
+ resultKind=kind;phase='over';active=false;autoTimer=0;holiday=null;selectedTile=null;selectedTower=null;selectedCastle=false;paused=false;
  const win=kind==='win',loss=kind==='loss';
  $('resultCard').dataset.kind=kind;$('resultStage').textContent=`${mapIndex+1}단계 · ${MAPS[mapIndex].name}${endless?' · 무한 방어':''}`;
  $('resultEmblem').textContent=loss?'◆':'★'.repeat(survivingHP()>=15?3:survivingHP()>=7?2:1);
@@ -102,7 +106,7 @@ function beginEndless(){if(resultKind!=='win')return;endless=true;resultKind=nul
 function primaryResult(){if(resultKind==='win'){if(mapIndex<MAPS.length-1)reset(mapIndex+1);else beginEndless()}else if(resultKind==='loss')reset()}
 function openStagePicker(){if(!resultKind)return;$('result').style.display='none';$('stagePicker').style.display='flex'}
 function closeStagePicker(){$('stagePicker').style.display='none';if(resultKind)$('result').style.display='flex'}
-function useSkill(which){if(!active||!skills[which])return;if(which==='heal'){if(hp>=castleMaxHP())return;const restored=Math.min(6,castleMaxHP()-hp);hp+=restored;say(`성채 내구도 +${restored}`)}else if(which==='burst'){enemies.forEach(e=>{if(e.alive){damage(e,90+wave*12);fx.push({kind:'ring',x:e.x,y:e.y,t:.5,max:.5,color:'#ffce73'})}});say('룬 충격파 발동!')}else{freezeTimer=5;say('적을 5초 동안 멈춥니다')};skills[which]--;fxSound(which==='burst'?'blast':'reward',.32);sync()}
+function useSkill(which){if(!active||!skills[which])return;if(which==='santa'){if(!christmasEnabled||!enemies.some(e=>e.alive))return;const c=path.at(-1);holiday={time:0,drops:0,gifts:[],rudy:{x:c.x,y:c.y-15,dir:1,cooldown:0,swing:0}};skills.santa--;say('크리스마스 지원군 · 산타와 루돌프!',5);fxSound('reward',.32);sync();return}if(which==='heal'){if(hp>=castleMaxHP())return;const restored=Math.min(6,castleMaxHP()-hp);hp+=restored;say(`성채 내구도 +${restored}`)}else if(which==='burst'){enemies.forEach(e=>{if(e.alive){damage(e,90+wave*12);fx.push({kind:'ring',x:e.x,y:e.y,t:.5,max:.5,color:'#ffce73'})}});say('룬 충격파 발동!')}else{freezeTimer=5;say('적을 5초 동안 멈춥니다')};skills[which]--;fxSound(which==='burst'?'blast':'reward',.32);sync()}
 function poly(points,fill,stroke,width=1){ctx.beginPath();points.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));ctx.closePath();if(fill){ctx.fillStyle=fill;ctx.fill()}if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=width;ctx.stroke()}}
 function hexPts(x,y,s=1){return [[x-RX*s,y],[x-RX*.5*s,y-RY*s],[x+RX*.5*s,y-RY*s],[x+RX*s,y],[x+RX*.5*s,y+RY*s],[x-RX*.5*s,y+RY*s]]}
 function ellipse(x,y,rx,ry,color){ctx.beginPath();ctx.ellipse(x,y,rx,ry,0,0,Math.PI*2);ctx.fillStyle=color;ctx.fill()}
@@ -361,15 +365,63 @@ function drawShot(s){
  }
  ctx.restore();
 }
+// Original Christmas support animation. Real-time pacing keeps both attacks visible at 3x.
+function sleighPosition(t){const q=Math.min(1,t/3);return{x:-100+(W+200)*q,y:50+Math.sin(q*Math.PI)*26}}
+function advanceChristmas(dt){
+ const h=holiday;h.time+=dt;
+ while(h.drops<5&&h.time>=.42+h.drops*.43){
+  const targets=enemies.filter(e=>e.alive).sort((a,b)=>b.segment-a.segment||b.progress-a.progress);
+  const target=targets.length?targets[Math.min(targets.length-1,Math.floor(h.drops*targets.length/5))]:null;
+  const from=sleighPosition(h.time),point=target||path[Math.min(path.length-2,Math.floor(path.length*.18+h.drops*(path.length*.66/4)))];
+  h.gifts.push({x:from.x,y:from.y+9,tx:point.x,ty:point.y,target,age:0,life:.72,color:h.drops%2?'#689a68':'#c4564a'});h.drops++;
+ }
+ for(const g of h.gifts){
+  g.age+=dt;if(g.target?.alive&&g.age<g.life-.14){g.tx=g.target.x;g.ty=g.target.y}
+  if(g.age>=g.life&&!g.hit){g.hit=true;fxSound('blast',.28);fx.push({kind:'holiday',x:g.tx,y:g.ty,t:.9,max:.9,color:'#ffde83'});for(const e of enemies)if(e.alive&&Math.hypot(e.x-g.tx,e.y-g.ty)<78)damage(e,100+wave*21)}
+ }
+ h.gifts=h.gifts.filter(g=>!g.hit);
+ const r=h.rudy;r.cooldown=Math.max(0,r.cooldown-dt);r.swing=Math.max(0,r.swing-dt);
+ if(h.time<6.5){const target=enemies.filter(e=>e.alive).sort((a,b)=>Math.hypot(a.x-r.x,a.y-r.y)-Math.hypot(b.x-r.x,b.y-r.y))[0];
+  if(target){const dx=target.x-r.x,dy=target.y-r.y,dist=Math.hypot(dx,dy);if(Math.abs(dx)>2)r.dir=dx<0?-1:1;
+   if(dist>28){const move=Math.min(dist-26,dt*145);r.x+=dx/dist*move;r.y+=dy/dist*move;}
+   else if(r.cooldown===0){r.cooldown=.43;r.swing=.25;fxSound('arrow',.22);fx.push({kind:'sword',x:target.x,y:target.y-15,t:.25,max:.25,color:'#fff3ce',dir:r.dir});damage(target,46+wave*12)}
+  }
+ }
+ if(h.time>=7.2&&h.gifts.length===0)holiday=null;
+}
+function drawGift(g){const a=Math.min(1,g.age/g.life),x=g.x+(g.tx-g.x)*a,y=g.y+(g.ty-g.y)*a-36*Math.sin(a*Math.PI);ctx.save();ctx.translate(x,y);ctx.rotate(a*7);ctx.fillStyle=g.color;ctx.fillRect(-7,-7,14,14);ctx.strokeStyle='#553e36';ctx.lineWidth=1.2;ctx.strokeRect(-7,-7,14,14);ctx.fillStyle='#f8d77c';ctx.fillRect(-2,-8,4,16);ctx.fillRect(-8,-2,16,4);ellipse(-3,-9,4,2,'#f6d78d');ellipse(3,-9,4,2,'#f6d78d');ctx.restore()}
+function drawReindeer(x,y,scale=1,redNose=false){
+ ctx.save();ctx.translate(x,y);ctx.scale(scale,scale);
+ ellipse(-1,0,18,9,'#9b6344');ellipse(12,-10,6,14,'#ad784d');ellipse(17,-20,9,6,'#c19264');ellipse(24,-19,3.5,3.1,redNose?'#ff4547':'#523b35');ellipse(17,-23,1.7,1.7,'#251d24');
+ for(const k of [-1,1]){line(14+k*2,-24,10+k*4,-34,'#664632',2.5);line(10+k*4,-34,6+k*3,-39,'#664632',2);line(10+k*4,-34,15+k*2,-37,'#664632',2)}
+ for(const dx of [-12,-5,6,12]){line(dx,4,dx+(dx%2?3:-3),16,'#7d503c',3.5);line(dx+(dx%2?3:-3),16,dx+2+(dx%2?3:-3),16,'#493c34',3)}
+ poly([[-17,-2],[-25,-8],[-22,1]],'#be9465');line(8,-2,13,-7,'#e44043',3);ctx.restore()
+}
+function drawSleigh(t){
+ const p=sleighPosition(t);ctx.save();ctx.translate(p.x,p.y);ctx.scale(.9,.9);
+ // Reins, reindeer team and ornate curved runners.
+ line(-3,-8,48,-15,'#ad7851',1.8);drawReindeer(51,-8,.7,false);drawReindeer(88,-13,.7,false);
+ poly([[-45,-8],[-31,11],[11,11],[31,-1],[26,-16],[18,-3],[-18,-4],[-28,-17]],'#ab4140','#6d3436',1.8);
+ line(-42,16,14,17,'#f6cf77',3);line(14,17,30,8,'#f6cf77',3);line(-29,9,-28,16,'#e9c178',2);line(7,10,6,17,'#e9c178',2);
+ ellipse(-25,-13,13,10,'#667e52');ellipse(-1,-9,14,13,'#cf4945');line(-12,0,11,0,'#f8eade',4);
+ ellipse(3,-23,10,11,'#f0c4a4');ellipse(3,-18,11,9,'#f8f2e4');ellipse(7,-25,1.4,1.4,'#343238');
+ poly([[-9,-27],[0,-41],[13,-28],[12,-25]],'#ce4145','#7e3637',1);line(-8,-27,13,-27,'#fff4df',4);ellipse(0,-41,3.5,3.5,'#fff4df');
+ line(12,-8,27,-14,'#c84d45',6);ellipse(28,-14,3,3,'#f4d7c1');ctx.restore();
+}
+function drawRudolph(r,time){ctx.save();ctx.translate(r.x,r.y);ellipse(0,3,20,7,'#172d3566');ctx.scale(r.dir,1);drawReindeer(-4,-11,1.0,true);
+ // Crimson scarf and steel blade: blade sweeps visibly when striking.
+ poly([[4,-15],[11,-13],[1,5],[-7,2]],'#bd4546','#7e3538',1);
+ const angle=r.swing>0?-.9+(1-r.swing/.25)*2.2:-.7;ctx.save();ctx.translate(12,-6);ctx.rotate(angle);line(0,0,4,0,'#d7aa65',5);line(5,-5,5,5,'#f1cc76',3);poly([[7,-3],[31,-2],[37,0],[31,2],[7,3]],'#f4f2e8','#667c89',1);line(8,0,33,0,'#a2b7c2',1.3);ctx.restore();ctx.restore();if(time<6.6)label('루돌프',r.x,r.y+11,9,'#ffe5b0')}
+function drawHolidayFx(f,a){if(f.kind==='holiday'){ctx.strokeStyle='#ffe3a4';ctx.lineWidth=3.5;ctx.beginPath();ctx.ellipse(f.x,f.y,9+a*78,6+a*58,0,0,Math.PI*2);ctx.stroke();for(let i=0;i<12;i++){let q=i*Math.PI/6,rr=13+a*(38+(i%3)*12),xx=f.x+Math.cos(q)*rr,yy=f.y+Math.sin(q)*rr*.7;label(i%2?'✦':'✧',xx,yy,12+(i%3)*2,['#ffe6a0','#f5a09c','#a9e7b6'][i%3])}}else{ctx.strokeStyle='#fff7d7';ctx.lineWidth=5*(1-a)+1;ctx.beginPath();ctx.arc(f.x,f.y,12+a*23,f.dir>0?-1.7:1.4,f.dir>0?.6:3.7);ctx.stroke()}}
 function draw(){ctx.clearRect(0,0,W,H);let m=MAPS[mapIndex];for(let i=0;i<15;i++){let x=(i*113+elapsed*3)%W,y=20+(i*101)%(H-40);ellipse(x,y,12+(i%3)*12,2.5,m.biome==='lava'?'#ff926a25':m.biome==='ice'?'#d5f2ff25':m.biome==='desert'?'#f6dd9e25':'#a1d7d312')};for(let t of tiles)drawTile(t);
 if(selectedTower){const t=selectedTower;ellipse(t.tile.x,t.tile.y,towerRange(t),towerRange(t)*.89,'#e7f5bb1d');ctx.strokeStyle='#f8d78a99';ctx.lineWidth=1.7;ctx.setLineDash([6,5]);ctx.beginPath();ctx.ellipse(t.tile.x,t.tile.y,towerRange(t),towerRange(t)*.89,0,0,Math.PI*2);ctx.stroke();ctx.setLineDash([])}
-let objects=[];for(let t of tiles){if(t.deco||t.castle||t.entry)objects.push({y:t.y,f:()=>t.castle?drawCastle(t):t.entry?drawEntry(t):t.deco==='trees'?drawTrees(t):drawRock(t)})}for(let t of towers)objects.push({y:t.tile.y,f:()=>drawTower(t)});for(let e of enemies)objects.push({y:e.y,f:()=>drawEnemy(e)});objects.sort((a,b)=>a.y-b.y).forEach(a=>a.f());for(const s of shots)drawShot(s);for(let f of fx){let a=1-f.t/f.max;ctx.globalAlpha=1-a;if(f.kind==='ring'){ctx.strokeStyle=f.color;ctx.lineWidth=3;ctx.beginPath();ctx.ellipse(f.x,f.y,8+a*40,4+a*27,0,0,Math.PI*2);ctx.stroke()}else label(f.text,f.x,f.y-a*26,15,f.color);ctx.globalAlpha=1}
+let objects=[];for(let t of tiles){if(t.deco||t.castle||t.entry)objects.push({y:t.y,f:()=>t.castle?drawCastle(t):t.entry?drawEntry(t):t.deco==='trees'?drawTrees(t):drawRock(t)})}for(let t of towers)objects.push({y:t.tile.y,f:()=>drawTower(t)});for(let e of enemies)objects.push({y:e.y,f:()=>drawEnemy(e)});if(holiday&&holiday.time<6.9)objects.push({y:holiday.rudy.y,f:()=>drawRudolph(holiday.rudy,holiday.time)});objects.sort((a,b)=>a.y-b.y).forEach(a=>a.f());for(const s of shots)drawShot(s);if(holiday){for(const gift of holiday.gifts)drawGift(gift);if(holiday.time<3)drawSleigh(holiday.time)}for(let f of fx){let a=1-f.t/f.max;ctx.globalAlpha=1-a;if(f.kind==='holiday'||f.kind==='sword'){drawHolidayFx(f,a)}else if(f.kind==='ring'){ctx.strokeStyle=f.color;ctx.lineWidth=3;ctx.beginPath();ctx.ellipse(f.x,f.y,8+a*40,4+a*27,0,0,Math.PI*2);ctx.stroke()}else label(f.text,f.x,f.y-a*26,15,f.color);ctx.globalAlpha=1}
 if(!active&&wave===0){const e=path[0];label('적의 관문',e.x,Math.max(10,e.y-51),12,'#fce6b6')}
  const c=path.at(-1);ctx.fillStyle=selectedCastle?'#ffe09a':'#193b42';ctx.fillRect(c.x-33,c.y+29,66,17);label(`성채 Lv.${castleLevel}`,c.x,c.y+37.5,11,selectedCastle?'#25383c':'#e8e9d5');
 }
 function clickTile(px,py){const c=path.at(-1),cx=Math.abs(px-c.x),cy=py-c.y;if((cx<=23&&cy>=-105&&cy<=18)||(cx<=40&&cy>=-64&&cy<=18)||(cx<=33&&cy>=29&&cy<=46)){selectCastle();return}for(const t of [...towers].sort((a,b)=>b.tile.y-a.tile.y)){const dx=Math.abs(px-t.tile.x),dy=py-t.tile.y;if(dx<=17&&dy>=-(27+t.level*8+17)&&dy<=7){selectTile(t.tile);return}}let bestTile=null,min=Infinity;for(let t of tiles){let dx=Math.abs(px-t.x),dy=Math.abs(py-t.y);if(dx<=RX&&dy<=RY&&dx/RX+dy/(2*RY)<=1.05){let d=Math.hypot(dx,dy);if(d<min){bestTile=t;min=d}}}if(!bestTile){for(let t of towers){let dx=Math.abs(px-t.tile.x),dy=py-t.tile.y;if(dx<21&&dy<10&&dy>-55){bestTile=t.tile;break}}}if(bestTile)selectTile(bestTile);}
 canvas.addEventListener('pointerup',e=>{if(paused||!canPlay())return;const b=canvas.getBoundingClientRect(),scale=Math.min(b.width/W,b.height/H),offx=(b.width-W*scale)/2,offy=(b.height-H*scale)/2;clickTile((e.clientX-b.left-offx)/scale,(e.clientY-b.top-offy)/scale)});
-document.querySelectorAll('[data-tower]').forEach(b=>b.onclick=()=>{if(selectedTile)build(selectedTile,b.dataset.tower)});$('castleSelect').onclick=selectCastle;$('cancelBuild').onclick=()=>{selectedTile=null;say('건설을 취소했습니다');sync()};$('nextWave').onclick=startWave;$('speed').onclick=()=>{speed=speed===1?2:speed===2?3:1;sync()};$('upgradeBtn').onclick=()=>{if(selectedCastle){upgradeCastle();return}let t=selectedTower;if(!t||t.level>=3)return;let price=costToUpgrade(t);if(gold<price)return;gold-=price;t.level++;fxSound('build',.28);say(`${TYPES[t.type].name} Lv.${t.level} 강화 완료`);sync()};$('closeUpgrade').onclick=()=>{selectedTower=null;selectedCastle=false;say('선택을 해제했습니다');sync()};for(let k of ['heal','burst','freeze'])$(k).onclick=()=>useSkill(k);$('help').onclick=()=>{paused=true;$('helpOverlay').style.display='flex'};$('closeHelp').onclick=()=>{paused=false;$('helpOverlay').style.display='none'};$('restart').onclick=()=>reset();$('resultPrimary').onclick=primaryResult;$('retry').onclick=()=>reset();$('endlessBtn').onclick=beginEndless;$('stagePickerBtn').onclick=openStagePicker;$('closeStagePicker').onclick=closeStagePicker;for(let i=0;i<MAPS.length;i++)$('stage'+i).onclick=()=>reset(i);$('share').onclick=async()=>{let text=`룬의 성채 ${fmt(score)}점 · ${completed}/${endless?'∞':MAX_WAVES} 웨이브 방어! ${location.href}`;try{if(navigator.share){await navigator.share({title:'룬의 성채',text});$('shareStatus').textContent=''}else if(navigator.clipboard){await navigator.clipboard.writeText(text);$('shareStatus').textContent='기록을 복사했습니다'}else{$('shareStatus').textContent=text}}catch{if(!navigator.share)$('shareStatus').textContent=text}};
+document.querySelectorAll('[data-tower]').forEach(b=>b.onclick=()=>{if(selectedTile)build(selectedTile,b.dataset.tower)});$('castleSelect').onclick=selectCastle;$('cancelBuild').onclick=()=>{selectedTile=null;say('건설을 취소했습니다');sync()};$('nextWave').onclick=startWave;$('speed').onclick=()=>{speed=speed===1?2:speed===2?3:1;sync()};$('upgradeBtn').onclick=()=>{if(selectedCastle){upgradeCastle();return}let t=selectedTower;if(!t||t.level>=3)return;let price=costToUpgrade(t);if(gold<price)return;gold-=price;t.level++;fxSound('build',.28);say(`${TYPES[t.type].name} Lv.${t.level} 강화 완료`);sync()};$('closeUpgrade').onclick=()=>{selectedTower=null;selectedCastle=false;say('선택을 해제했습니다');sync()};for(let k of ['heal','burst','freeze','santa'])$(k).onclick=()=>useSkill(k);$('help').onclick=()=>{paused=true;$('helpOverlay').style.display='flex'};$('closeHelp').onclick=()=>{paused=false;$('helpOverlay').style.display='none'};$('restart').onclick=()=>reset();$('resultPrimary').onclick=primaryResult;$('retry').onclick=()=>reset();$('endlessBtn').onclick=beginEndless;$('stagePickerBtn').onclick=openStagePicker;$('closeStagePicker').onclick=closeStagePicker;for(let i=0;i<MAPS.length;i++)$('stage'+i).onclick=()=>reset(i);$('share').onclick=async()=>{let text=`룬의 성채 ${fmt(score)}점 · ${completed}/${endless?'∞':MAX_WAVES} 웨이브 방어! ${location.href}`;try{if(navigator.share){await navigator.share({title:'룬의 성채',text});$('shareStatus').textContent=''}else if(navigator.clipboard){await navigator.clipboard.writeText(text);$('shareStatus').textContent='기록을 복사했습니다'}else{$('shareStatus').textContent=text}}catch{if(!navigator.share)$('shareStatus').textContent=text}};
 let uiTimer=0;function loop(time){let frame=Math.min(.05,Math.max(0,(time-(lastFrame||time))/1000));lastFrame=time;if(!paused){let dt=frame*speed;while(dt>0){let step=Math.min(dt,.033);tick(step);dt-=step}}draw();uiTimer+=frame;if(uiTimer>.12){sync();uiTimer=0}requestAnimationFrame(loop)}
 function renderTowerPreviews(){if(typeof window==='undefined')return;const boardContext=ctx;for(const type of Object.keys(TYPES)){const preview=$('preview-'+type);if(!preview||!preview.getContext)continue;try{ctx=preview.getContext('2d');if(!ctx)continue;ctx.setTransform(2,0,0,2,0,0);ctx.clearRect(0,0,90,90);drawTower({tile:{x:45,y:75},type,level:1,aim:-.4})}catch{}finally{ctx=boardContext}}}
 reset();renderTowerPreviews();requestAnimationFrame(loop);
