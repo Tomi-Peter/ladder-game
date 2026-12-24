@@ -51,7 +51,7 @@ for(const type of ['arrow','cannon','frost','sniper']){
 }
 console.log('PASS: battle/build/upgrade dock state, medieval art, projectile mount alignment');
 
-run('reset(0);clickTile(path.at(-1).x,path.at(-1).y-55)');assert.equal(run('selectedCastle'),true);assert.equal(run('$("controls").dataset.mode'),'castle');
+run('reset(0);clickTile(path.at(-1).x,path.at(-1).y-20)');assert.equal(run('selectedCastle'),true);assert.equal(run('$("controls").dataset.mode'),'castle');
 run('$("upgradeBtn").onclick()');assert.equal(run('castleLevel'),2);assert.equal(run('castleMaxHP()'),28);assert.equal(run('hp'),28);assert.equal(run('gold'),90);
 run('$("upgradeBtn").onclick()');assert.equal(run('castleLevel'),2);assert.equal(run('gold'),90);
 run('gold=200;hp=24;$("upgradeBtn").onclick()');assert.equal(run('castleLevel'),3);assert.equal(run('castleMaxHP()'),36);assert.equal(run('hp'),32);assert.equal(run('gold'),55);
@@ -75,7 +75,7 @@ assert.equal(run('isChristmas(new Date(2026,11,23))'),false);assert.equal(run('i
  assert.ok(tb.includes('id="combatScroll"')||html.indexOf('id="combatScroll"')>html.indexOf('id="combatToolbar"'));
  assert.ok(/\.combat-toolbar\[data-mode=ready\][^{]*\{[^}]*display:none/.test(html)||/\[data-mode=ready\][^{]*\.skill\{display:none/.test(html),'ready state must hide speed/skill buttons');
  assert.ok(/\[data-mode=combat\][^{]*\.wave\{display:none/.test(html),'combat state must hide the wave button');
- assert.ok(html.includes('game.js?v=28'),'cache version must be v=27');
+ assert.ok(html.includes('game.js?v=29'),'cache version must be v=29');
  // HUD: compact group (성채·골드·공격) + larger score box + menu right
  assert.ok(/<div class="hud-group"[^>]*>[\s\S]*?id="castleSelect"[\s\S]*?id="gold"[\s\S]*?id="wave"[\s\S]*?<\/div>\s*<div class="hud-cell score-cell"/.test(html),'HUD must group 성채·골드·공격 and separate score box');
  assert.ok(html.indexOf('id="scoreBox"')<html.indexOf('id="menuToggle"'));
@@ -91,7 +91,7 @@ assert.equal(run('$("santa").hidden'),false);assert.equal(run('$("rudolph").hidd
 run('christmasEnabled=true;reset(0);startWave();makeEnemy("tank");enemies[0].hp=10000;enemies[0].maxHP=10000;enemies[0].x=path.at(-1).x;enemies[0].y=path.at(-1).y-20;useSkill("santa")');
 assert.equal(run('skills.santa'),0);assert.equal(run('skills.rudolph'),1);
 assert.equal(run('santaEvent.time'),0);assert.equal(run('rudolphEvent'),null);
-run('sync()');assert.equal(String(run('$("santa").querySelector(".skill-count").textContent')),'0');assert.equal(String(run('$("rudolph").querySelector(".skill-count").textContent')),'1');assert.equal(run('$("santa").disabled'),true);assert.equal(run('$("rudolph").disabled'),false);
+run('sync()');assert.equal(String(run('$("santa").querySelector(".skill-count").textContent')),'45s');assert.equal(String(run('$("rudolph").querySelector(".skill-count").textContent')),'1');assert.equal(run('$("santa").disabled'),false);assert.equal(run('$("rudolph").disabled'),false);assert.equal(run('$("santa").dataset.cd'),'1');
 run('for(let i=0;i<100;i++){advanceSanta(.03);draw()}');
 assert.equal(run('santaEvent.drops'),5);assert.ok(run('enemies[0].hp<10000'));
 assert.ok(run('santaEvent.gifts.every(g=>g.kind==="gift"||g.kind==="star")'));
@@ -171,7 +171,7 @@ for(let i=0;i<5;i++){
  assert.ok(run('viewPoint(path.at(-1).x,path.at(-1).y).x>viewPoint(path[0].x,path[0].y).x+400'));
  assert.ok(run('tiles.every(t=>{const p=viewPoint(t.x,t.y),q=worldPoint(p.x,p.y);return Math.abs(q.x-t.x)<1e-8&&Math.abs(q.y-t.y)<1e-8&&hexPts(p.x,p.y).every(([x,y])=>x>=0&&x<=viewWidth()&&y>=0&&y<=viewHeight())})'));
  assert.ok(run('shots.every(s=>{const p=projectShot(s);return [p.x,p.y,p.tx,p.ty,p.gy].every(Number.isFinite)&&Math.abs(p.tx-s.gy)<1e-8})'));
- run('var tc=path.at(-1),pc=viewPoint(tc.x,tc.y);clickViewTile(pc.x,pc.y-35)');assert.equal(run('selectedCastle'),true);
+ run('var tc=path.at(-1),pc=viewPoint(tc.x,tc.y);clickViewTile(pc.x,pc.y-14)');assert.equal(run('selectedCastle'),true);
  run('var tt=towers[0].tile,pt=viewPoint(tt.x,tt.y);clickViewTile(pt.x,pt.y-12)');assert.equal(run('selectedTower===towers[0]'),true);
  run('setLandscape(false);draw()');assert.equal(run('canvas.width'),848);assert.equal(run('canvas.height'),1312);assert.equal(run('wave'),1);
 }
@@ -424,7 +424,7 @@ console.log('PASS: collapsed HUD menu opens/closes and holds sound, music and he
  run('reset(0);christmasEnabled=true;startWave();makeEnemy("tank");enemies[0].hp=50000;enemies[0].maxHP=50000;enemies[0].x=path.at(-4).x;enemies[0].y=path.at(-4).y;useSkill("dragon")');
  assert.equal(run('skills.dragon'),0);assert.equal(run('skills.santa'),1);assert.equal(run('skills.rudolph'),1);
  assert.equal(run('dragonEvent!==null'),true);assert.equal(run('santaEvent'),null);assert.equal(run('rudolphEvent'),null);
- run('sync()');assert.equal(run('String($("dragon").querySelector(".skill-count").textContent)'),'0');assert.equal(run('$("dragon").disabled'),true);
+ run('sync()');assert.equal(run('String($("dragon").querySelector(".skill-count").textContent)'),'60s');assert.equal(run('$("dragon").disabled'),false);assert.equal(run('$("dragon").dataset.cd'),'1');
  // Drawing: crystal wings, frost aura, horns, glowing eye, flapping
  const dd=run('drawDragon.toString()'),db=run('drawDragonBreath.toString()'),dw=run('drawDragonWing.toString()');
  const dAll=run('[drawDragon,drawDragonBody,drawDragonHead,drawDragonTail,drawDragonWing].map(f=>f.toString()).join("\\n")');
@@ -962,7 +962,7 @@ console.log('PASS: collapsed HUD menu opens/closes and holds sound, music and he
 // --- v25: 3D tower aim flip, big luminous arrow, tamed walk cycles, Rudolph glide, breath.png burst VFX, cache v=25 ---
 {
  const html=fs.readFileSync('index.html','utf8'),js=fs.readFileSync('game.js','utf8');
- assert.ok(html.includes('game.js?v=28'),'index.html loads game.js?v=28');
+ assert.ok(html.includes('game.js?v=29'),'index.html loads game.js?v=29');
  assert.equal(run('SPRITE_VERSION'),28);assert.equal(run('SPRITE_QUERY'),'?v=28');
  assert.equal(run('SPRITE_PATHS.breath'),'./sprites/breath.png');assert.equal(Object.keys(run('SPRITE_PATHS')).length,50,'50 sprites incl. breath.png + 7 frame-B + 24 frame-F walk sprites + slash');
  assert.ok(fs.existsSync('sprites/breath.png')&&fs.statSync('sprites/breath.png').size>20000,'breath.png present');
@@ -1062,7 +1062,7 @@ console.log('PASS: collapsed HUD menu opens/closes and holds sound, music and he
 // --- v26: 7 frame-B walk sprites, boss-kill slow-mo zoom finisher, on-screen 3rd dragon burst (version bumped to v27 in v27) ---
 {
  const html=fs.readFileSync('index.html','utf8'),js=fs.readFileSync('game.js','utf8');
- assert.ok(html.includes('game.js?v=28'),'index.html loads game.js?v=28');
+ assert.ok(html.includes('game.js?v=29'),'index.html loads game.js?v=29');
  assert.equal(run('SPRITE_VERSION'),28);assert.equal(run('SPRITE_QUERY'),'?v=28');
  const table=run('SPRITE_PATHS');
  assert.equal(Object.keys(table).length,50,'50 sprites in SPRITE_PATHS (18 + 7 frame-B + 24 frame-F + slash)');
@@ -1191,7 +1191,7 @@ console.log('PASS: collapsed HUD menu opens/closes and holds sound, music and he
 // --- v27: 6 walkers × 4-frame full walk cycles (f0→f1→f2→f3), JAEYEONG84 boss stays 2-frame, cache v=27 ---
 {
  const html=fs.readFileSync('index.html','utf8'),js=fs.readFileSync('game.js','utf8');
- assert.ok(html.includes('game.js?v=28'),'index.html loads game.js?v=28');
+ assert.ok(html.includes('game.js?v=29'),'index.html loads game.js?v=29');
  assert.equal(run('SPRITE_VERSION'),28);assert.equal(run('SPRITE_QUERY'),'?v=28');
  const table=run('SPRITE_PATHS');
  assert.equal(Object.keys(table).length,50,'50 sprites in SPRITE_PATHS (18 base + 7 frame-B + 24 frame-F + slash)');
@@ -1290,7 +1290,7 @@ console.log('PASS: collapsed HUD menu opens/closes and holds sound, music and he
 // --- v28: Rudolph slash.png X-slash VFX + 쌍단검 난무! flurry, facing fix, comic boss KO, cache v=28 ---
 {
  const html=fs.readFileSync('index.html','utf8'),js=fs.readFileSync('game.js','utf8');
- assert.ok(html.includes('game.js?v=28'),'index.html loads game.js?v=28');
+ assert.ok(html.includes('game.js?v=29'),'index.html loads game.js?v=29');
  assert.equal(run('SPRITE_VERSION'),28);assert.equal(run('SPRITE_QUERY'),'?v=28');
  const table=run('SPRITE_PATHS');
  assert.equal(Object.keys(table).length,50,'50 sprites in SPRITE_PATHS (incl. slash.png)');
@@ -1304,7 +1304,7 @@ console.log('PASS: collapsed HUD menu opens/closes and holds sound, music and he
  sandbox.__v28ctx=vctx;run('ctx=__v28ctx');
 
  // 1) basic slash VFX: slash.png screen blend + scale pop 0.45→1.18→1.0 + spark burst; fallback when not loaded
- run("reset(0);christmasEnabled=true;startWave();spawnQueue=[];makeEnemy('tank');enemies[0].hp=1e6;enemies[0].maxHP=1e6;enemies[0].x=path.at(-4).x;enemies[0].y=path.at(-4).y;useSkill('rudolph')");
+ run("reset(0);christmasEnabled=true;startWave();spawnQueue=[];makeEnemy('tank');enemies[0].hp=1e6;enemies[0].maxHP=1e6;enemies[0].x=path.at(-4).x;enemies[0].y=path.at(-4).y;useSkill('rudolph');rudolphEvent.hits=3;fx.length=0;triggerRudolphSignature(rudolphEvent,enemies[0])");
  let hitFx=null;
  for(let i=0;i<200;i++){run('advanceRudolph(.03)');const f=run("fx.find(f=>f.kind==='slashHit')||null");if(f){hitFx=f;break}}
  assert.ok(hitFx,'Rudolph wave hit creates a slashHit fx');
@@ -1388,4 +1388,281 @@ console.log('PASS: collapsed HUD menu opens/closes and holds sound, music and he
  console.log('PASS v28-1: slash.png (420×236, v=28, 50 sprites) registered; basic Rudolph hits draw screen-blended slash.png ~110~135px with per-attack tilt, 0.45→1.18→1.0 scale pop, spark burst, micro shake; X-cross/crescent fallback when not loaded');
  console.log('PASS v28-2: every 3rd hit fires 쌍단검 난무! — up to 3 enemies around the target, 3-layer afterimages, 1.35× slash.png bursts, gold/cyan shockwave ring + base×1.6 AoE damage, floating 쌍단검 난무! text + highlighted HUD callout + shakeScreen(2.2,.22)');
  console.log('PASS v28-3: walkers face real movement dx (left -1 / right +1 / |dx|≤0.5 keep), only JAEYEONG84 never flips, golem/lich bosses flip too; Rudolph r.dir follows dx; comic centre boss KO with fixed camera (no zoom)');
+}
+
+// --- v29: hero cooldowns (rudolph 30s / santa 45s / dragon 60s + bottom→top gauge & seconds badge), kill combo, hero synergy combos,
+// Rudolph's 3 rotating signature skills, readable top-layer skill/combo text, nearest-hex tile picking, cache v=29 ---
+{
+ const html=fs.readFileSync('index.html','utf8'),js=fs.readFileSync('game.js','utf8');
+ assert.ok(html.includes('game.js?v=29'),'index.html loads game.js?v=29');
+
+ // 1) hero cooldown table, first use ready, cooldown start, gauge/seconds badge, pause, auto recharge, cap 1
+ assert.deepEqual(JSON.parse(run('JSON.stringify(HERO_COOLDOWN)')),{rudolph:30,santa:45,dragon:60},'rudolph 30s / santa 45s / dragon 60s');
+ run('reset(0);christmasEnabled=true;startWave();spawnQueue=[];makeEnemy("tank");enemies[0].hp=1e6;enemies[0].maxHP=1e6;sync()');
+ assert.equal(run('heroCd.rudolph'),0);assert.equal(run('skills.rudolph'),1,'first use available immediately (cd 0, charge 1)');
+ assert.equal(run('$("rudolph").dataset.cd'),'0');assert.equal(run('$("rudolph").dataset.ready'),'1');assert.equal(run('$("rudolph").disabled'),false);
+ assert.equal(run('String($("rudolph").querySelector(".skill-count").textContent)'),'1');
+ assert.equal(Number(run('$("rudolph").style["--fill"]')),1);
+ run("useSkill('rudolph')");
+ assert.equal(run('skills.rudolph'),0);assert.equal(run('heroCd.rudolph'),30,'rudolph use starts a 30s cooldown');
+ run('sync()');
+ assert.equal(run('$("rudolph").dataset.cd'),'1');assert.equal(run('$("rudolph").dataset.remain'),'30');
+ assert.equal(run('String($("rudolph").querySelector(".skill-count").textContent)'),'30s','badge shows remaining seconds (Math.ceil)');
+ assert.equal(Number(run('$("rudolph").style["--fill"]')),0,'gauge empty at cooldown start');
+ assert.equal(run('$("rudolph").disabled'),false,'cooling button stays clickable to show remaining time');
+ run('tick(1);sync()');
+ assert.equal(run('heroCd.rudolph'),29);assert.equal(run('String($("rudolph").querySelector(".skill-count").textContent)'),'29s');
+ assert.ok(Math.abs(Number(run('$("rudolph").style["--fill"]'))-(1-29/30))<1e-3,'--fill = 1 - cd/max (bottom→top gauge)');
+ run('tick(11);sync()');assert.equal(run('heroCd.rudolph'),18);assert.equal(run('String($("rudolph").querySelector(".skill-count").textContent)'),'18s');
+ assert.ok(Math.abs(Number(run('$("rudolph").style["--fill"]'))-.4)<1e-6,'gauge 40% after 12s of 30s');
+ run('heroCd.rudolph=18.4;sync()');assert.equal(run('String($("rudolph").querySelector(".skill-count").textContent)'),'19s','Math.ceil for fractional seconds');
+ run("rudolphEvent=null;useSkill('rudolph')");
+ assert.equal(run('rudolphEvent'),null,'reuse blocked while on cooldown');
+ assert.equal(run('notice'),'루돌프 쿨타임 19초 남음','status line shows remaining cooldown');
+ assert.equal(run('skills.rudolph'),0);
+ run('paused=true;heroCd.rudolph=10;tick(5)');assert.equal(run('heroCd.rudolph'),10,'paused stops hero cooldown');
+ run('paused=false;tick(5)');assert.equal(run('heroCd.rudolph'),5,'resumes after unpause');
+ run('heroCd.rudolph=2;skills.rudolph=0;tick(2)');assert.equal(run('heroCd.rudolph'),0);assert.equal(run('skills.rudolph'),1,'auto recharge when cooldown reaches 0');
+ run('skills.rudolph=1;heroCd.rudolph=2;tick(3)');assert.equal(run('skills.rudolph'),1,'charges capped at 1');
+ run('sync()');assert.equal(run('$("rudolph").dataset.cd'),'0');assert.equal(run('$("rudolph").dataset.ready'),'1');assert.equal(Number(run('$("rudolph").style["--fill"]')),1);assert.equal(run('String($("rudolph").querySelector(".skill-count").textContent)'),'1');
+ // santa 45s / dragon 60s
+ run('reset(0);christmasEnabled=true;startWave();spawnQueue=[];makeEnemy("tank");enemies[0].hp=1e6;useSkill("santa")');
+ assert.equal(run('heroCd.santa'),45,'santa 45s cooldown');assert.equal(run('skills.santa'),0);
+ run('reset(0);christmasEnabled=true;startWave();spawnQueue=[];makeEnemy("tank");enemies[0].hp=1e6;useSkill("dragon")');
+ assert.equal(run('heroCd.dragon'),60,'dragon 60s cooldown');assert.equal(run('skills.dragon'),0);
+ run('sync()');assert.equal(run('String($("dragon").querySelector(".skill-count").textContent)'),'60s');assert.equal(run('$("dragon").dataset.cd'),'1');
+ run('tick(1)');assert.equal(run('heroCd.dragon'),59,'dragon cooldown ticks with real game time');
+ run("dragonEvent=null;useSkill('dragon')");assert.equal(run('notice'),'얼음 드래곤 쿨타임 59초 남음');assert.equal(run('dragonEvent'),null);
+ run('heroCd.dragon=.4;sync()');assert.equal(run('String($("dragon").querySelector(".skill-count").textContent)'),'1s','sub-second remaining shows 1s');
+
+ // 2) kill combo — combo++ & comboTimer=4 on every kill, comboMult on kill score, decay, paused stop, badge UI
+ assert.equal(run('comboMult(0)'),1);assert.equal(run('comboMult(4)'),1);assert.equal(run('comboMult(5)'),1.2);assert.equal(run('comboMult(9)'),1.2);assert.equal(run('comboMult(10)'),1.5);assert.equal(run('comboMult(19)'),1.5);assert.equal(run('comboMult(20)'),2);assert.equal(run('comboMult(29)'),2);assert.equal(run('comboMult(30)'),2.5);assert.equal(run('comboMult(99)'),2.5);
+ run('reset(0);startWave();spawnQueue=[];makeEnemy("grunt");{const e=enemies[0];e.hp=1e9;e.maxHP=1000;e.gold=10;globalThis.__e=e}');
+ run('damage(__e,1e9)');
+ assert.equal(run('combo'),1);assert.equal(run('comboTimer'),4);assert.equal(run('kills'),1);
+ assert.equal(run('score'),Math.round((1000*2+10*25)*1));
+ run('paused=true;tick(1)');assert.equal(run('comboTimer'),4);assert.equal(run('combo'),1,'paused stops the combo timer');
+ run('paused=false;tick(1.5)');assert.ok(Math.abs(run('comboTimer')-2.5)<1e-9);assert.equal(run('combo'),1);
+ run('tick(2.5)');assert.equal(run('comboTimer'),0);assert.equal(run('combo'),0,'combo resets when timer reaches 0');
+ run('reset(0);startWave();spawnQueue=[];for(let i=0;i<10;i++)makeEnemy("grunt");enemies.forEach(e=>{e.hp=1e9;e.maxHP=1000;e.gold=10})');
+ run('score=0;for(let i=0;i<5;i++)damage(enemies[i],1e9)');
+ assert.equal(run('combo'),5);
+ assert.equal(run('score'),Math.round(2250)*4+Math.round(2250*1.2),'5th kill uses ×1.2');
+ run('for(let i=5;i<10;i++)damage(enemies[i],1e9)');assert.equal(run('combo'),10);
+ assert.equal(run('score'),Math.round(2250)*4+Math.round(2250*1.2)*5+Math.round(2250*1.5),'10th kill uses ×1.5');
+ // overlay badge: hidden below 3, "N COMBO!" + ×mult + timer bar, pops on update
+ run('combo=2;comboTimer=2;sync()');assert.equal(run('$("comboBadge").hidden'),true,'badge hidden below 3 combo');
+ run('combo=3;comboTimer=4;sync()');assert.equal(run('$("comboBadge").hidden'),false);assert.equal(run('$("comboCount").textContent'),'3 COMBO!');assert.equal(run('$("comboMult").textContent'),'×1.0');
+ run('combo=12;comboTimer=3;sync()');
+ assert.equal(run('$("comboCount").textContent'),'12 COMBO!');assert.equal(run('$("comboMult").textContent'),'×1.5');
+ assert.equal(run('$("comboFill").style.width'),'75%');assert.equal(run('$("comboBadge").dataset.mult'),'1.5');
+ run('$("comboBadge").animate=(kf,opt)=>{globalThis.__comboAnim={kf,opt}};comboPopSeq++;sync()');
+ assert.ok(run('__comboAnim&&Array.isArray(__comboAnim.kf)&&JSON.stringify(__comboAnim.kf).includes("scale(1.22)")&&__comboAnim.opt.duration>0'),'pop animation fires on combo update');
+ run('combo=20;comboTimer=2;comboPopSeq++;sync()');assert.equal(run('$("comboMult").textContent'),'×2.0');assert.equal(run('$("comboFill").style.width'),'50%');
+ run('reset(0)');assert.equal(run('combo'),0);assert.equal(run('comboTimer'),0);run('sync()');assert.equal(run('$("comboBadge").hidden'),true,'reset clears combo');
+ assert.ok(/<div class="combo-badge" id="comboBadge"[^>]*hidden/.test(html),'combo badge element in HTML');
+ const ga=html.indexOf('class="game-area"');assert.ok(ga>=0&&html.indexOf('id="comboBadge"')>ga&&html.indexOf('id="comboBadge"')<html.indexOf('</section>',ga),'combo badge lives inside the game area overlay');
+ assert.ok(/\.game-area\{position:relative/.test(html)&&/\.combo-badge\{position:absolute;top:[^;}]*;right:/.test(html)&&/\.combo-badge\{[^}]*pointer-events:none/.test(html)&&/\.combo-badge\[hidden\]\{display:none\}/.test(html),'combo badge is an absolute top-right overlay (no map size change)');
+ assert.ok(/\.combo-badge \.combo-bar em\{[^}]*background:linear-gradient/.test(html)&&/\.combo-badge b\{[^}]*color:#ffe58a/.test(html),'combo badge timer bar + gold text styles');
+
+ // 3) 빙결 분쇄 — rudolph/santa damage ×1.8 on slowed/frozen (e.slowTimer>0) enemies, cyan/gold sparks + '빙결 분쇄!' text (0.6s throttle)
+ run('reset(0);christmasEnabled=true;startWave();spawnQueue=[];makeEnemy("tank");{const e=enemies[0];e.hp=1e6;e.maxHP=1e6;e.x=path[6].x;e.y=path[6].y;globalThis.__e=e}');
+ run('damage(__e,1,1.6);fx.length=0;shatterTextCd=0;globalThis.__hp0=__e.hp');
+ assert.ok(run('__e.slowTimer>0'),'slow sets e.slowTimer (chilled state)');
+ run("heroDamage(__e,100,'rudolph')");
+ assert.equal(run('__hp0-__e.hp'),180,'rudolph damage ×1.8 on chilled enemy');
+ assert.ok(run("fx.some(f=>f.kind==='santaSpark'&&f.color==='#bff4ff')&&fx.some(f=>f.kind==='santaSpark'&&f.color==='#ffe08a')&&fx.some(f=>f.kind==='ring'&&f.color==='#bff4ff')"),'cyan/gold sparks + cyan ring');
+ assert.equal(run("fx.filter(f=>f.kind==='skillText'&&f.text==='빙결 분쇄!').length"),1);
+ assert.equal(run("fx.find(f=>f.kind==='skillText'&&f.text==='빙결 분쇄!').size"),17);assert.equal(run('shatterTextCd'),.6);
+ run('globalThis.__hp1=__e.hp;heroDamage(__e,100,"santa")');
+ assert.ok(Math.abs(run('__hp1-__e.hp')-180)<1e-9,'santa damage ×1.8 on chilled enemy');
+ assert.equal(run("fx.filter(f=>f.kind==='skillText'&&f.text==='빙결 분쇄!').length"),1,'shatter text throttled within 0.6s');
+ run('tick(.6);heroDamage(__e,100,"rudolph")');
+ assert.equal(run("fx.filter(f=>f.kind==='skillText'&&f.text==='빙결 분쇄!').length"),2,'shatter text available again after 0.6s');
+ run('reset(0);startWave();spawnQueue=[];makeEnemy("tank");{const e=enemies[0];e.hp=1e6;e.maxHP=1e6;globalThis.__e2=e};fx.length=0;shatterTextCd=0;globalThis.__n0=__e2.hp;heroDamage(__e2,100,"rudolph")');
+ assert.equal(run('__n0-__e2.hp'),100,'no shatter bonus on a normal enemy');
+ assert.equal(run("fx.some(f=>f.kind==='skillText'&&f.text==='빙결 분쇄!')"),false);
+ run('reset(0);startWave();spawnQueue=[];makeEnemy("tank");{const e=enemies[0];e.hp=1e6;e.maxHP=1e6;globalThis.__e3=e};freezeTimer=5;fx.length=0;shatterTextCd=0;globalThis.__f0=__e3.hp;heroDamage(__e3,100,"rudolph")');
+ assert.equal(run('__f0-__e3.hp'),180,'time-freeze (빙결) also triggers shatter');
+ run('reset(0);startWave();spawnQueue=[];makeEnemy("tank");{const e=enemies[0];e.hp=1e6;e.maxHP=1e6;globalThis.__e4=e};damage(__e4,1,1.6);globalThis.__d0=__e4.hp;heroDamage(__e4,100,"dragon")');
+ assert.equal(run('__d0-__e4.hp'),100,'dragon damage itself is not a shatter source');
+ assert.ok(run('advanceSanta.toString()').includes("heroDamage(e,100+wave*21,'santa')")&&run('advanceRudolph.toString()').includes("heroDamage(e,w.dmg,'rudolph')")&&run('triggerRudolphFlurry.toString()').includes("heroDamage(e,extra,'rudolph')")&&run('triggerRudolphRush.toString()').includes("heroDamage(e,crit,'rudolph')")&&run('triggerRudolphWhirl.toString()').includes("heroDamage(e,aoe,'rudolph')"),'rudolph & santa damage sites route through heroDamage');
+
+ // 4) HERO COMBO! — a different hero skill within 6s of the previous hero use: +500 score, +25G, gold status line
+ run('reset(0);christmasEnabled=true;startWave();spawnQueue=[];makeEnemy("tank");{const e=enemies[0];e.hp=1e6;e.maxHP=1e6}');
+ assert.equal(run('score'),0);assert.equal(run('gold'),180);
+ run("useSkill('rudolph')");assert.equal(run('lastHeroSkill'),'rudolph');assert.equal(run('heroComboTimer'),6);assert.equal(run('score'),0);assert.equal(run('gold'),180);
+ for(let i=0;i<5;i++)run('tick(1)');run('tick(.9)');
+ assert.ok(run('heroComboTimer')>0&&run('heroComboTimer')<.2);
+ run("useSkill('santa')");
+ assert.equal(run('score'),500,'HERO COMBO bonus score +500');
+ assert.equal(run('gold'),205,'HERO COMBO bonus gold +25G');
+ assert.equal(run('notice'),'HERO COMBO! +25G');assert.equal(run('$("notice").dataset.hot'),'1','status line gold highlight');
+ assert.ok(run("fx.some(f=>f.kind==='skillText'&&f.text==='HERO COMBO!'&&f.style==='hero'&&f.size===19)"),'HERO COMBO! top-layer text');
+ assert.equal(run('lastHeroSkill'),'santa');assert.equal(run('heroComboTimer'),6);
+ run("heroCd.santa=0;skills.santa=1;lastHeroSkill='santa';heroComboTimer=6;useSkill('santa')");
+ assert.equal(run('score'),500,'same hero does not trigger HERO COMBO');assert.equal(run('gold'),205);
+ run('reset(0);christmasEnabled=true;startWave();spawnQueue=[];makeEnemy("tank");{const e=enemies[0];e.hp=1e6;e.maxHP=1e6};useSkill("rudolph")');
+ run('for(let i=0;i<7;i++)tick(1)');assert.equal(run('heroComboTimer'),0);
+ run("useSkill('santa')");assert.equal(run('score'),0,'no HERO COMBO after the 6s window');assert.equal(run('gold'),180);assert.equal(run('notice'),'산타 썰매 출격 · 선물과 별똥별 폭격!');
+
+ // 5) Rudolph signature skills rotate every 3rd hit: floor(hits/3 - 1) % 3 → 0 쌍단검 난무! / 1 붉은 코 돌진! / 2 회오리 참격!
+ assert.deepEqual(JSON.parse(run('[3,6,9,12,15,18,21].map(rudolphSkillIndex).join(",").replace(/^/,"[").replace(/$/,"]")')),[0,1,2,0,1,2,0]);
+ assert.deepEqual(JSON.parse(run('JSON.stringify(RUDOLPH_SKILL_NAMES)')),['쌍단검 난무!','붉은 코 돌진!','회오리 참격!']);
+ assert.ok(js.includes('if(r.hits%3===0)triggerRudolphSignature(r,e)')&&js.includes('function triggerRudolphSignature(r,center)')&&js.includes('Math.floor((hits||0)/3-1)%3'),'every 3rd hit dispatches index = floor(hits/3-1)%3');
+ // flurry text size 19 + style flurry
+ run("reset(0);christmasEnabled=true;startWave();spawnQueue=[];makeEnemy('tank');enemies[0].hp=1e6;enemies[0].maxHP=1e6;enemies[0].x=path.at(-4).x;enemies[0].y=path.at(-4).y;useSkill('rudolph');rudolphEvent.hits=3;fx.length=0;triggerRudolphSignature(rudolphEvent,enemies[0])");
+ assert.equal(run('notice'),'루돌프 · 쌍단검 난무!');assert.equal(run('rudolphEvent.skillIdx'),0);
+ assert.ok(run("fx.some(f=>f.kind==='flurryText'&&f.text==='쌍단검 난무!'&&f.style==='flurry'&&f.size===19)"),'flurry top-layer text 19px');
+ // 5a) 붉은 코 돌진! (idx 1): crimson nose flash + straight crimson trail, up to 5 enemies along the line ×2.0 crit + 1.0s stun + micro shake
+ run('reset(0);christmasEnabled=true;startWave();spawnQueue=[];makeEnemy("tank");enemies[0].hp=1e6;enemies[0].maxHP=1e6;useSkill("rudolph")');
+ run(`{const r=rudolphEvent;r.x=40;r.y=320;r.dir=1;r.hits=6;r.flurry=[];fx.length=0;
+   enemies.length=0;for(let i=0;i<6;i++){makeEnemy("tank");const e=enemies[i];e.hp=1e6;e.maxHP=1e6;e.x=r.x+30+i*34;e.y=r.y}
+   makeEnemy("tank");{const far=enemies[6];far.hp=1e6;far.maxHP=1e6;far.x=r.x+30;far.y=r.y+140}
+   makeEnemy("tank");{const back=enemies[7];back.hp=1e6;back.maxHP=1e6;back.x=r.x-60;back.y=r.y}
+   globalThis.__before=enemies.map(e=>e.hp);globalThis.__exp=Math.max(1,Math.round(rudolphWaveDamage()*2.0));triggerRudolphSignature(r,enemies[0])}`);
+ assert.equal(run('rudolphEvent.skillIdx'),1);assert.equal(run('notice'),'루돌프 · 붉은 코 돌진!');assert.equal(run('$("notice").dataset.hot'),'1');
+ assert.ok(run("fx.some(f=>f.kind==='skillText'&&f.text==='붉은 코 돌진!'&&f.style==='rush'&&f.size===18)"),'top-layer 붉은 코 돌진! text 18px');
+ assert.ok(run("fx.some(f=>f.kind==='crimsonTrail')&&fx.some(f=>f.kind==='flash'&&f.color==='#ff3b3b')&&fx.some(f=>f.kind==='ring'&&f.color==='#ff5a4a')"),'crimson nose flash + straight crimson trail');
+ assert.ok(run('screenShake.t>0&&screenShake.amp>0&&screenShake.amp<=1.6'),'micro shake');
+ assert.deepEqual(JSON.parse(run('JSON.stringify(enemies.map((e,i)=>__before[i]-e.hp))')),[run('__exp'),run('__exp'),run('__exp'),run('__exp'),run('__exp'),0,0,0],'first 5 enemies along the line take ×2.0 crit; 6th / off-line / behind untouched');
+ assert.equal(run('__exp'),run('Math.max(1,Math.round(rudolphWaveDamage()*2.0))'));
+ assert.ok(run('enemies.slice(0,5).every(e=>e.stunTimer===1.0)'),'1.0s stun on the pierced enemies');
+ assert.ok(run('enemies.slice(5).every(e=>e.stunTimer===0)'),'others unstunned');
+ // stun stops movement
+ run('enemies.length=0;spawnQueue=[];makeEnemy("grunt");{const e=enemies[0];e.hp=1e6;e.maxHP=1e6;e.segment=2;e.progress=10;e.stunTimer=1.0;e.x=path[2].x;e.y=path[2].y;globalThis.__st=e}');
+ run('active=true;phase="combat";globalThis.__seg0=__st.segment;globalThis.__prog0=__st.progress;tick(.3)');
+ assert.equal(run('__st.segment'),run('__seg0'));assert.equal(run('__st.progress'),run('__prog0'),'stunned enemy stops moving');
+ run('tick(.8)');assert.ok(run('__st.progress>__prog0||__st.segment>__seg0'),'enemy moves again after the stun expires');
+ // 5b) 회오리 참격! (idx 2): 360° spin + 3 swirl rings (gold/cyan/crimson, r=120) + 2 crossed slash bursts + ×1.8 AoE + knockback
+ run('reset(0);christmasEnabled=true;startWave();spawnQueue=[];makeEnemy("tank");enemies[0].hp=1e6;enemies[0].maxHP=1e6;useSkill("rudolph")');
+ run(`{const r=rudolphEvent;r.x=path[4].x;r.y=path[4].y;r.dir=1;r.hits=9;r.flurry=[];fx.length=0;
+   enemies.length=0;
+   const put=(seg,prog)=>{makeEnemy("tank");const e=enemies.at(-1);e.hp=1e6;e.maxHP=1e6;e.segment=seg;e.progress=prog;const a=path[seg],b=path[seg+1];const d=Math.hypot(b.x-a.x,b.y-a.y)||1,k=prog/d;e.x=a.x+(b.x-a.x)*k;e.y=a.y+(b.y-a.y)*k;return e};
+   globalThis.__n=[put(4,8),put(4,20),put(4,34)];globalThis.__p0=__n.map(e=>e.progress);
+   makeEnemy("tank");{const far=enemies.at(-1);far.hp=1e6;far.maxHP=1e6;far.x=r.x+300;far.y=r.y;globalThis.__far=far}
+   globalThis.__pre=__n.map(e=>e.hp);globalThis.__farHp=__far.hp;globalThis.__expW=Math.max(1,Math.round(rudolphWaveDamage()*1.8));triggerRudolphSignature(r,__n[0])}`);
+ assert.equal(run('rudolphEvent.skillIdx'),2);assert.equal(run('notice'),'루돌프 · 회오리 참격!');assert.equal(run('$("notice").dataset.hot'),'1');
+ assert.ok(run("fx.some(f=>f.kind==='skillText'&&f.text==='회오리 참격!'&&f.style==='whirl'&&f.size===19)"),'top-layer 회오리 참격! text 19px');
+ assert.equal(run("fx.filter(f=>f.kind==='whirlRing').length"),3,'3 swirl rings');
+ assert.deepEqual(JSON.parse(run("JSON.stringify(fx.filter(f=>f.kind==='whirlRing').map(f=>f.color))")),['#ffe08a','#bff4ff','#ff6a5a'],'gold / cyan / crimson rings');
+ assert.ok(run("fx.filter(f=>f.kind==='whirlRing').every(f=>f.r===120)"),'radius 120px');
+ assert.equal(run("fx.filter(f=>f.kind==='whirlSlash').length"),2,'two crossed slash.png bursts');
+ assert.ok(run('rudolphEvent.whirl>0'),'360° spin started');
+ assert.ok(run('drawRudolphBiped.toString().includes("r.whirl>0")'),'spin rotation applied to Rudolph sprite');
+ assert.ok(run('__n.every((e,i)=>Math.abs((__pre[i]-e.hp)-__expW)<1e-9)'),'AoE ×1.8 to all nearby enemies');
+ assert.equal(run('__expW'),run('Math.max(1,Math.round(rudolphWaveDamage()*1.8))'));
+ assert.equal(run('__farHp-__far.hp'),0,'enemy outside 120px untouched');
+ assert.ok(run('__n.every((e,i)=>e.segment<4||e.progress<__p0[i])'),'knockback pushes nearby enemies back along the path');
+ assert.ok(run('__n.every(e=>Number.isFinite(e.x)&&Number.isFinite(e.y))'));
+ // 5c) drawing the new VFX (slash.png crossed pair + fallback) with a recording ctx
+ const rCalls=[];const rctx=new Proxy({},{get(t,k){if(typeof k!=='string')return undefined;if(k in t)return t[k];return(...a)=>{rCalls.push([k,...a])}},set(t,k,v){t[k]=v;rCalls.push(['set:'+k,v]);return true}});
+ sandbox.__rctx=rctx;run('ctx=__rctx');
+ run("SPRITES['slash']={complete:true,naturalWidth:420,naturalHeight:236,__tag:'slash'}");
+ rCalls.length=0;run('drawWhirlSlash({x:150,y:300,rot:.3,size:150},.3)');
+ assert.equal(rCalls.filter(c=>c[0]==='drawImage'&&c[1]&&c[1].__tag==='slash').length,2,'whirl slash draws slash.png twice (crossed)');
+ assert.ok(rCalls.some(c=>c[0]==='set:globalCompositeOperation'&&c[1]==='screen'),'whirl slash screen blend');
+ run("delete SPRITES['slash']");
+ rCalls.length=0;run('drawWhirlSlash({x:150,y:300,rot:.3,size:150},.3)');assert.ok(!rCalls.some(c=>c[0]==='drawImage')&&rCalls.filter(c=>c[0]==='stroke').length>=3,'whirl slash canvas fallback kept');
+ rCalls.length=0;run('drawWhirlRing({x:150,y:300,r:120,color:"#ffe08a",spin:1,phase:0},.3)');assert.ok(rCalls.some(c=>c[0]==='ellipse')&&rCalls.some(c=>c[0]==='stroke'),'whirl ring drawn');
+ rCalls.length=0;run('drawCrimsonTrail({x:100,y:300,x1:320,y1:300},.3)');assert.ok(rCalls.some(c=>c[0]==='lineTo'&&Math.abs(c[1]-(100+220*(1-(1-.3)**2)))<0.01&&c[2]===300)&&rCalls.some(c=>c[0]==='set:strokeStyle'&&c[1]==='#ff5a4a'),'crimson trail line drawn');
+ run('ctx=canvas.getContext("2d")');
+
+ // 6) top-layer readable skill/combo text: dark pill + skill-colour border + lineWidth 5 black outline + 17~19px 900 bold
+ assert.deepEqual(JSON.parse(run('JSON.stringify(Object.keys(SKILL_TEXT_STYLES).sort())')),['flurry','hero','rush','shatter','whirl']);
+ assert.equal(run('SKILL_TEXT_STYLES.flurry.color'),'#ffe58a');assert.equal(run('SKILL_TEXT_STYLES.rush.color'),'#ffe2da');assert.equal(run('SKILL_TEXT_STYLES.whirl.color'),'#fff7c2');assert.equal(run('SKILL_TEXT_STYLES.shatter.color'),'#d9fbff');assert.equal(run('SKILL_TEXT_STYLES.hero.color'),'#ffe58a');
+ assert.equal(run('SKILL_TEXT_STYLES.rush.border'),'#ff5a4a');assert.equal(run('SKILL_TEXT_STYLES.whirl.border'),'#7fe0ff');assert.equal(run('SKILL_TEXT_STYLES.shatter.border'),'#7fe0ff');assert.equal(run('SKILL_TEXT_STYLES.hero.border'),'#ffd45e');
+ const tCalls=[];const tctx=new Proxy({},{get(t,k){if(typeof k!=='string')return undefined;if(k in t)return t[k];return(...a)=>{tCalls.push([k,...a])}},set(t,k,v){t[k]=v;tCalls.push(['set:'+k,v]);return true}});
+ sandbox.__tctx=tctx;run('ctx=__tctx');
+ tCalls.length=0;run("drawSkillText({x:150,y:300,text:'붉은 코 돌진!',style:'rush',size:18},.3)");
+ assert.ok(tCalls.some(c=>c[0]==='set:font'&&/^900 18px/.test(c[1])),'900 bold 18px font');
+ assert.ok(tCalls.some(c=>c[0]==='roundRect'),'rounded dark pill background');
+ assert.ok(tCalls.some(c=>c[0]==='set:fillStyle'&&c[1]==='#0a1620e0')&&tCalls.some(c=>c[0]==='set:strokeStyle'&&c[1]==='#ff5a4a'),'dark translucent pill + skill-colour border');
+ const stIdx=tCalls.findIndex(c=>c[0]==='strokeText'&&c[1]==='붉은 코 돌진!');
+ const lastStrokeStyle=tCalls.slice(0,stIdx).map(c=>c[0]).lastIndexOf('set:strokeStyle');
+ const lastLineWidth=tCalls.slice(0,stIdx).map(c=>c[0]).lastIndexOf('set:lineWidth');
+ assert.ok(stIdx>=0&&tCalls[lastStrokeStyle][1]==='#000000'&&tCalls[lastLineWidth][1]===5,'thick black outline lineWidth 5 before strokeText');
+ assert.ok(tCalls.some(c=>c[0]==='strokeText'&&c[1]==='붉은 코 돌진!'),'outlined strokeText');
+ assert.ok(tCalls.some(c=>c[0]==='set:fillStyle'&&c[1]==='#ffe2da')&&tCalls.some(c=>c[0]==='fillText'&&c[1]==='붉은 코 돌진!'),'bright skill-colour fillText');
+ // sizes stay inside 17~19px for every skill/combo text
+ for(const [k,style,size] of [['flurry','flurry',19],['rush','rush',18],['whirl','whirl',19],['shatter','shatter',17],['hero','hero',19]]){
+  assert.ok(size>=17&&size<=19);assert.ok(run(`SKILL_TEXT_STYLES['${style}']`));
+  tCalls.length=0;run(`drawSkillText({x:150,y:300,text:'X',style:'${style}',size:${size}},.3)`);
+  assert.ok(tCalls.some(c=>c[0]==='set:font'&&c[1].includes('900 '+size+'px')),'font 900 '+size+'px for '+k);
+ }
+ // drawn on the very top layer after slash.png / explosions / particles / rings, and only once
+ run("ctx=canvas.getContext('2d')");
+ run("reset(0);christmasEnabled=true;startWave();spawnQueue=[];makeEnemy('tank');fx.length=0;fx.push({kind:'flurrySlash',x:150,y:300,t:.3,max:.3,rot:0,size:150,dir:1});fx.push({kind:'flash',x:150,y:300,t:.3,max:.3,r:80,color:'#fff'});fx.push({kind:'whirlRing',x:150,y:300,r:120,color:'#ffe08a',spin:1,phase:0,t:.4,max:.4});fx.push({kind:'skillText',text:'회오리 참격!',style:'whirl',size:19,x:150,y:300,t:.5,max:.5})");
+ run("SPRITES['slash']={complete:true,naturalWidth:420,naturalHeight:236,__tag:'slash'};canvas.getContext('2d')");
+ sandbox.__dctx=rctx;run('ctx=__dctx');rCalls.length=0;run('draw()');
+ const iDraw=rCalls.findIndex(c=>c[0]==='drawImage'&&c[1]&&c[1].__tag==='slash');
+ const iText=rCalls.findIndex(c=>c[0]==='fillText'&&c[1]==='회오리 참격!');
+ assert.ok(iDraw>=0&&iText>iDraw,'skill text drawn after slash.png VFX (top layer): draw@'+iDraw+' text@'+iText);
+ assert.equal(rCalls.filter(c=>c[0]==='fillText'&&c[1]==='회오리 참격!').length,1,'skill text drawn once on the top layer (not in the main fx loop)');
+ run("delete SPRITES['slash'];ctx=canvas.getContext('2d')");
+ const dsrc=run('draw.toString()');
+ assert.ok(dsrc.includes("if(original.kind!=='flurryText'&&original.kind!=='skillText')continue")&&dsrc.indexOf('drawSkillText(f,a)')>dsrc.indexOf('drawWhirlSlash(f,a)')&&dsrc.indexOf('drawSkillText(f,a)')>dsrc.indexOf('drawFlurrySlash(f,a)'),'top-layer text loop sits after every fx drawer');
+ assert.ok(dsrc.includes("else if(f.kind==='flurryText'||f.kind==='skillText'){}"),'main fx loop skips skill texts');
+
+ // 7) nearest-hex tile picking — castle only answers inside its own tile; the empty tile right above/beside the castle is selectable
+ assert.ok(js.includes('function nearestHexTile(px,py)')&&js.includes('const hex=nearestHexTile(px,py);if(hex){selectTile(hex);return}')&&!js.includes('cy>=-105'),'old oversized castle hit box removed; nearest hex centre decides first');
+ let aboveEmpty=0,castleChecks=0;
+ const tileSel=(t)=>`(selectedTile&&selectedTile.c===${t.c}&&selectedTile.r===${t.r})||(selectedDeco&&selectedDeco.c===${t.c}&&selectedDeco.r===${t.r})`;
+ for(let i=0;i<5;i++){
+  for(let rep=0;rep<8;rep++){
+   run(`reset(${i})`);
+   const c=run('({x:path.at(-1).x,y:path.at(-1).y})');
+   const up=run('(()=>{const c=path.at(-1);const t=tiles.find(t=>Math.abs(t.x-c.x)<1&&Math.abs(t.y-(c.y-64))<1);return t?{x:t.x,y:t.y,road:t.road,deco:t.deco,c:t.c,r:t.r}:null})()');
+   const neighbors=run('(()=>{const c=path.at(-1);return tiles.filter(t=>t!==c&&Math.hypot(t.x-c.x,t.y-c.y)<80).map(t=>({x:t.x,y:t.y,road:t.road,c:t.c,r:t.r}))})()');
+   // a tap inside the castle tile selects the castle
+   run(`clickTile(${c.x},${c.y-20})`);assert.equal(run('selectedCastle'),true,`map ${i}: tap inside the castle tile selects the castle`);
+   assert.equal(run('$("controls").dataset.mode'),'castle');
+   run(`clickTile(${c.x},${c.y})`);assert.equal(run('selectedCastle'),true,`map ${i}: castle tile centre selects the castle`);
+   // the tile directly above the castle (the reported bug) — empty, deco or road — never opens the castle, even while the castle panel is open
+   if(up){
+    castleChecks++;
+    run(`clickTile(${up.x},${up.y})`);
+    assert.equal(run('selectedCastle'),false,`map ${i}: castle must not steal the tap on the tile right above it (${up.c},${up.r})`);
+    if(!up.road){aboveEmpty++;assert.ok(run(tileSel(up)),`map ${i}: tile right above the castle (${up.c},${up.r}) is selected`);assert.ok(run('$("controls").dataset.mode')==='build'||run('$("controls").dataset.mode')==='deco',`map ${i}: the build/deco panel opens for the upper tile`)}
+    else assert.ok(run('notice').includes('길'),'road tile above the castle shows the no-build message');
+    run(`clickTile(${up.x},${up.y+12})`);
+    assert.equal(run('selectedCastle'),false,`map ${i}: tap on the lower edge of the upper tile still picks that tile`);
+    if(!up.road)assert.ok(run(tileSel(up)),`map ${i}: lower edge of the upper tile still selects it`);
+   }
+   // every adjacent tile must be selected itself instead of opening the castle
+   for(const n of neighbors){
+    if(up&&n.x===up.x&&n.y===up.y)continue;
+    run(`clickTile(${n.x},${n.y})`);
+    assert.equal(run('selectedCastle'),false,`map ${i}: neighbor (${n.c},${n.r}) must not open the castle`);
+    if(!n.road)assert.ok(run(tileSel(n)),`map ${i}: neighbor tile (${n.c},${n.r}) selected on a tap`);
+   }
+  }
+ }
+ assert.ok(aboveEmpty>=5&&castleChecks>=20,'maps/routes with an empty or deco tile directly above the castle: '+aboveEmpty+' / '+castleChecks);
+ // landscape hit test uses the same nearest-hex world mapping
+ let landReady=false;
+ for(let t=0;t<40&&!landReady;t++){
+  run('reset(2)');
+  const upOk=run('(()=>{const c=path.at(-1);const t=tiles.find(t=>Math.abs(t.x-c.x)<1&&Math.abs(t.y-(c.y-64))<1);return !!t&&!t.road})()');
+  if(upOk)landReady=true;
+ }
+ assert.ok(landReady,'found a map-2 route with an empty tile above the castle');
+ run('setLandscape(true);var __c=path.at(-1);var __up=tiles.find(t=>Math.abs(t.x-__c.x)<1&&Math.abs(t.y-(__c.y-64))<1);var __cp=viewPoint(__c.x,__c.y),__np=viewPoint(__up.x,__up.y);clickViewTile(__np.x,__np.y)');
+ assert.equal(run('selectedCastle'),false,'landscape: empty tile above castle must not open the castle');
+ assert.equal(run('selectedTile===__up'),true,'landscape: empty tile above castle selected');
+ run('clickViewTile(__cp.x,__cp.y-10)');assert.equal(run('selectedCastle'),true,'landscape: castle selected inside its own tile');
+ run('setLandscape(false);reset(0)');
+
+ // 8) cooldown UI markup: bottom→top --fill gauge + seconds badge + ready pulse
+ assert.ok(/\.combat-toolbar \.skill\[data-cd="1"\]\{[^}]*left bottom\/100% calc\(var\(--fill\)\*100%\)/.test(html),'cooldown gauge fills bottom→top from --fill');
+ assert.ok(/@property --fill\{syntax:'<number>'/.test(html),'@property --fill registered for smooth animation');
+ assert.ok(html.includes('.combat-toolbar .skill[data-ready="1"] .skill-count{animation:skillReadyPulse'),'ready badge pulses');
+ assert.ok(js.includes('Math.ceil(cd)')&&js.includes('1-cd/HERO_COOLDOWN[k]'),'badge seconds (ceil) + fill = 1 - cd/max in game.js');
+
+ console.log('PASS v29-1: hero cooldowns rudolph 30s / santa 45s / dragon 60s — start on use, real-time tick (paused stops), auto recharge at 0, charges capped at 1, reuse blocked with "루돌프 쿨타임 N초 남음", button bottom→top --fill gauge + ceil seconds badge, ready pulse, cache v=29');
+ console.log('PASS v29-2: kill combo — combo++/comboTimer=4 per kill, comboMult 1.0/1.2/1.5/2.0/2.5 on kill score, 4s decay (paused stops), "12 COMBO! ×1.5" top-right overlay badge with timer bar + pop animation (hidden <3)');
+ console.log('PASS v29-3: 빙결 분쇄! — rudolph/santa ×1.8 on e.slowTimer>0 (or frozen) + cyan/gold sparks + floating text throttled 0.6s; HERO COMBO! — different hero within 6s: +500 score, +25G, gold status line + top text');
+ console.log('PASS v29-4: Rudolph 3 signature skills every 3rd hit — 0 쌍단검 난무! / 1 붉은 코 돌진! (crimson flash+trail, up to 5 along line ×2.0 crit, 1.0s stun, micro shake) / 2 회오리 참격! (spin, 3 swirl rings r120 gold/cyan/crimson, 2 crossed slash.png, ×1.8 AoE + knockback)');
+ console.log('PASS v29-5: top-layer skill/combo text — dark pill + skill-colour border + lineWidth 5 black outline, 17~19px 900 bold, drawn once after slash/fx/particles/rings');
+ console.log('PASS v29-6: nearest-hex tile picking — castle only answers inside its own tile; empty/road tiles above and beside the castle (portrait + landscape) are always selected instead of opening the castle panel');
 }
