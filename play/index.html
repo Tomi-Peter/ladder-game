@@ -7,12 +7,12 @@
 <meta property="og:title" content="룬의 성채">
 <meta property="og:description" content="6개 전장 · 단계별 10~20웨이브! 타워와 스킬(산타·루돌프·얼음 드래곤), 오토로 룬의 성채를 지켜라! 내 점수 기록에 도전해 보세요.">
 <meta property="og:url" content="https://tomi-peter.github.io/ladder-game/play/">
-<meta property="og:image" content="https://tomi-peter.github.io/ladder-game/play/og-preview.png?v=40">
+<meta property="og:image" content="https://tomi-peter.github.io/ladder-game/play/og-preview.png?v=41">
 <meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="룬의 성채">
 <meta name="twitter:description" content="6개 전장 · 단계별 10~20웨이브! 타워와 스킬(산타·루돌프·얼음 드래곤), 오토로 룬의 성채를 지켜라! 내 점수 기록에 도전해 보세요.">
-<meta name="twitter:image" content="https://tomi-peter.github.io/ladder-game/play/og-preview.png?v=40">
+<meta name="twitter:image" content="https://tomi-peter.github.io/ladder-game/play/og-preview.png?v=41">
 <style>
 *{box-sizing:border-box}
 @property --fill{syntax:'<number>';inherits:true;initial-value:0}
@@ -200,7 +200,8 @@ button:focus-visible{outline:3px solid #ffcf71;outline-offset:2px}
 .map-float.map-auto[data-auto="1"]{background:radial-gradient(circle at 32% 26%,rgba(47,124,143,.8),rgba(18,60,78,.8) 74%);border-color:#ffe08a;color:#fff8d8;opacity:.8;box-shadow:0 0 0 2px #ffe08a55,0 0 10px #ffd97a99,inset 0 0 0 1px #9eeaff99;animation:autoGlow 1.6s ease-in-out infinite}
 .map-float.map-auto[data-auto="1"] small{color:#bff4ff}
 .map-float.map-auto[data-auto="1"]:active,.map-float.map-auto[data-auto="1"]:hover{opacity:1}
-.map-float.map-mute{right:8px;top:8px;bottom:auto;width:36px;height:36px;min-width:36px}
+/* v41: restore the master mute to the top-right corner — position:absolute (it is a direct child of .game-area, not inside a .map-stack), left:auto so it never drifts over the top-left region chip */
+.map-float.map-mute{position:absolute;top:8px;right:8px;left:auto;bottom:auto;width:36px;height:36px;min-width:36px;z-index:7}
 .map-float.map-mute b{font-size:16px}
 .map-float.map-mute[data-muted="1"]{color:#ffb0a2;border-color:#ff9c8a80}
 /* v40: ⬆ batch-upgrade 44px circle with the price tucked INSIDE (no outside label) */
@@ -557,7 +558,7 @@ button:focus-visible{outline:3px solid #ffcf71;outline-offset:2px}
 <button class="skill" id="freeze" aria-label="빙결"><i class="skill-symbol" aria-hidden="true">❄</i><em class="skill-label"><span class="long">빙결</span><span class="short">빙결</span></em><span class="skill-price" id="price-freeze">30G</span><span class="skill-count" hidden></span></button>
 <button class="skill rudolph-skill" id="rudolph" hidden aria-label="루돌프 출격: 두 발로 달려가 쌍검과 검기 난무"><i class="skill-symbol" aria-hidden="true">🦌</i><em class="skill-label">루돌프</em><span class="skill-price" id="price-rudolph">40G</span><span class="skill-count" hidden></span></button>
 <button class="skill santa-skill" id="santa" hidden aria-label="산타 공격: 썰매와 선물·별똥별 폭격"><i class="skill-symbol" aria-hidden="true">🎅</i><em class="skill-label">산타</em><span class="skill-price" id="price-santa">70G</span><span class="skill-count" hidden></span></button>
-<button class="skill dragon-skill" id="dragon" aria-label="얼음 드래곤 소환: 비행하며 얼음 브레스 광역 냉기 공격"><i class="skill-symbol skill-icon" aria-hidden="true"><img class="skill-img" src="sprites/icon-dragon.png?v=40" alt="" width="26" height="26" draggable="false"></i><em class="skill-label"><span class="long">얼음 드래곤</span><span class="short">드래곤</span></em><span class="skill-price" id="price-dragon">100G</span><span class="skill-count" hidden></span></button>
+<button class="skill dragon-skill" id="dragon" aria-label="얼음 드래곤 소환: 비행하며 얼음 브레스 광역 냉기 공격"><i class="skill-symbol skill-icon" aria-hidden="true"><img class="skill-img" src="sprites/icon-dragon.png?v=41" alt="" width="26" height="26" draggable="false"></i><em class="skill-label"><span class="long">얼음 드래곤</span><span class="short">드래곤</span></em><span class="skill-price" id="price-dragon">100G</span><span class="skill-count" hidden></span></button>
 </div>
 </section>
 <section class="controls" id="controls" data-mode="battle">
@@ -588,4 +589,4 @@ button:focus-visible{outline:3px solid #ffcf71;outline-offset:2px}
 <div class="overlay" id="historyOverlay" role="dialog" aria-modal="true" aria-labelledby="historyTitle"><div class="modal history-card"><button class="modal-x" id="closeHistoryX" aria-label="기록 닫기">×</button><h1 id="historyTitle">🏆 내 기록</h1><p>최근 30판 · 날짜 · 맵 · 도달 웨이브 · 점수</p><div class="ach-section"><h2>🏆 업적 <span class="ach-count" id="achCount">0/6</span></h2><div class="ach-list" id="achList"></div></div><div class="history-list" id="historyList"></div><p class="history-share-status" id="historyStatus" aria-live="polite"></p><button id="closeHistory" class="modalbtn secondary">닫기</button></div></div>
 <div class="overlay" id="heroOverlay" role="dialog" aria-modal="true" aria-labelledby="heroTitle"><div class="modal hero-card"><button class="modal-x" id="closeHeroX" aria-label="영웅 강화 닫기">×</button><h1 id="heroTitle">⭐ 영웅 강화</h1><p>레벨당 공격력 +35% · 쿨타임 30/45/60초 고정</p><div class="hero-list" id="heroList"></div><div class="hero-toast" id="heroToast" hidden aria-live="polite"></div><button id="closeHero" class="modalbtn secondary">닫기</button></div></div>
 <canvas id="fxOverlay" aria-hidden="true"></canvas>
-<audio id="bgmAudio" src="audio/bgm.mp3" preload="none" loop></audio><script src="game.js?v=40"></script></body></html>
+<audio id="bgmAudio" src="audio/bgm.mp3" preload="none" loop></audio><script src="game.js?v=41"></script></body></html>
