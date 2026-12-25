@@ -7,12 +7,12 @@
 <meta property="og:title" content="룬의 성채">
 <meta property="og:description" content="6개 전장 · 단계별 10~20웨이브! 타워와 스킬(산타·루돌프·얼음 드래곤), 오토로 룬의 성채를 지켜라! 내 점수 기록에 도전해 보세요.">
 <meta property="og:url" content="https://tomi-peter.github.io/ladder-game/play/">
-<meta property="og:image" content="https://tomi-peter.github.io/ladder-game/play/og-preview.png?v=43">
+<meta property="og:image" content="https://tomi-peter.github.io/ladder-game/play/og-preview.png?v=44">
 <meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="룬의 성채">
 <meta name="twitter:description" content="6개 전장 · 단계별 10~20웨이브! 타워와 스킬(산타·루돌프·얼음 드래곤), 오토로 룬의 성채를 지켜라! 내 점수 기록에 도전해 보세요.">
-<meta name="twitter:image" content="https://tomi-peter.github.io/ladder-game/play/og-preview.png?v=43">
+<meta name="twitter:image" content="https://tomi-peter.github.io/ladder-game/play/og-preview.png?v=44">
 <style>
 *{box-sizing:border-box}
 @property --fill{syntax:'<number>';inherits:true;initial-value:0}
@@ -549,6 +549,33 @@ button:focus-visible{outline:3px solid #ffcf71;outline-offset:2px}
  .hud-group .hud-cell.score-cell .combo-badge b{font-size:7.5px}
  .score-cell .combo-badge .combo-bar{display:none}
 }
+/* v44: compact translucent stage picker — slim 2×3 grid card over the live 3D map (no full-screen dim) */
+#stagePicker.overlay{background:rgba(7,12,24,.42);backdrop-filter:none;-webkit-backdrop-filter:none;align-items:center;justify-content:center;padding:10px 10px 96px}
+#stagePicker .stage-card{max-width:366px;width:100%;max-height:none;background:rgba(14,22,40,.82);border:1px solid rgba(255,214,122,.42);border-radius:18px;box-shadow:0 10px 30px rgba(2,8,16,.55),inset 0 1px 0 rgba(160,230,255,.12);padding:10px 10px 11px;overflow:visible;backdrop-filter:blur(7px);-webkit-backdrop-filter:blur(7px);text-align:left}
+#stagePicker .stage-head{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:0 30px 0 2px;margin:0 0 7px;min-height:24px}
+#stagePicker .stage-head h1{margin:0;font-size:14.5px;font-weight:900;letter-spacing:-.55px;line-height:1.15;color:#f4f8ef;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+#stagePicker .stage-total{display:inline-block;margin:0;padding:3px 8px;border-radius:99px;background:rgba(58,45,16,.82);border:1px solid rgba(241,207,130,.65);color:#ffe39a;font-size:10px;font-weight:850;letter-spacing:-.25px;font-variant-numeric:tabular-nums;white-space:nowrap;flex:0 0 auto}
+#stagePicker .stage-x{top:7px;right:7px;width:26px;height:26px;font-size:16px;background:rgba(36,71,79,.92);border:1px solid rgba(158,198,199,.65);color:#ffe8a6}
+#stagePicker .stage-daily{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;margin:0 0 7px;padding:7px 10px;border-radius:11px;background:linear-gradient(135deg,rgba(90,53,15,.92),rgba(42,53,80,.92));border:1px solid rgba(255,217,122,.85);box-shadow:0 0 12px rgba(255,210,77,.22);color:#fff2cf}
+#stagePicker .stage-daily .stage-daily-label{font-size:12.5px;font-weight:900;letter-spacing:-.3px;white-space:nowrap;line-height:1.2}
+#stagePicker .stage-daily .stage-best{margin:0;padding:2px 7px;border-radius:99px;background:rgba(10,22,34,.55);border:1px solid rgba(255,223,138,.45);color:#ffe08a;font-style:normal;font-size:10.5px;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+#stagePicker .stage-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+#stagePicker .stage-tile{display:flex;flex-direction:column;align-items:stretch;gap:4px;width:100%;min-height:54px;padding:8px 8px 7px;border-radius:12px;background:rgba(17,33,54,.78);border:1px solid rgba(128,190,214,.3);color:#f4faee;text-align:left}
+#stagePicker .stage-tile:active{filter:brightness(1.15)}
+#stagePicker .stage-tile-head{display:flex;align-items:center;gap:5px;min-width:0}
+#stagePicker .stage-tile b{display:block;flex:1 1 auto;min-width:0;font-size:12.5px;font-weight:900;letter-spacing:-.35px;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#stagePicker .stage-tile .stage-swatch{height:10px;width:10px;flex:0 0 10px;border-radius:50%;border:1px solid rgba(234,248,234,.6)}
+#stagePicker .stage-tile-meta{display:flex;align-items:center;gap:5px;min-width:0}
+#stagePicker .stage-badge{flex:0 0 auto;padding:1px 6px;border-radius:99px;font-size:9.5px;font-weight:900;letter-spacing:-.1px;line-height:1.35;white-space:nowrap;background:rgba(12,49,64,.85);border:1px solid rgba(127,216,255,.45);color:#9fe8ff}
+#stagePicker .stage-tile[data-dual="1"]{border-color:rgba(255,178,122,.42)}
+#stagePicker .stage-tile[data-dual="1"] .stage-badge{background:rgba(58,26,32,.85);border-color:rgba(255,178,122,.6);color:#ffd08a}
+#stagePicker .stage-tile .stage-best{margin:0;font-size:10px;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+#stagePicker .stage-choice .stage-best[data-empty="1"]{display:none}
+@media (orientation:landscape) and (max-height:600px){
+ #stagePicker.overlay{padding:6px}
+ #stagePicker .stage-card{max-width:560px;padding:8px 10px 9px}
+ #stagePicker .stage-list{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
 </style></head><body>
 <main class="app" id="app">
 <header class="hud">
@@ -575,7 +602,7 @@ button:focus-visible{outline:3px solid #ffcf71;outline-offset:2px}
 <button class="skill" id="freeze" aria-label="빙결"><i class="skill-symbol" aria-hidden="true">❄</i><em class="skill-label"><span class="long">빙결</span><span class="short">빙결</span></em><span class="skill-price" id="price-freeze">30G</span><span class="skill-count" hidden></span></button>
 <button class="skill rudolph-skill" id="rudolph" hidden aria-label="루돌프 출격: 두 발로 달려가 쌍검과 검기 난무"><i class="skill-symbol" aria-hidden="true">🦌</i><em class="skill-label">루돌프</em><span class="skill-price" id="price-rudolph">40G</span><span class="skill-count" hidden></span></button>
 <button class="skill santa-skill" id="santa" hidden aria-label="산타 공격: 썰매와 선물·별똥별 폭격"><i class="skill-symbol" aria-hidden="true">🎅</i><em class="skill-label">산타</em><span class="skill-price" id="price-santa">70G</span><span class="skill-count" hidden></span></button>
-<button class="skill dragon-skill" id="dragon" aria-label="얼음 드래곤 소환: 비행하며 얼음 브레스 광역 냉기 공격"><i class="skill-symbol skill-icon" aria-hidden="true"><img class="skill-img" src="sprites/icon-dragon.png?v=43" alt="" width="26" height="26" draggable="false"></i><em class="skill-label"><span class="long">얼음 드래곤</span><span class="short">드래곤</span></em><span class="skill-price" id="price-dragon">100G</span><span class="skill-count" hidden></span></button>
+<button class="skill dragon-skill" id="dragon" aria-label="얼음 드래곤 소환: 비행하며 얼음 브레스 광역 냉기 공격"><i class="skill-symbol skill-icon" aria-hidden="true"><img class="skill-img" src="sprites/icon-dragon.png?v=44" alt="" width="26" height="26" draggable="false"></i><em class="skill-label"><span class="long">얼음 드래곤</span><span class="short">드래곤</span></em><span class="skill-price" id="price-dragon">100G</span><span class="skill-count" hidden></span></button>
 </div>
 </section>
 <section class="controls" id="controls" data-mode="battle">
@@ -594,16 +621,16 @@ button:focus-visible{outline:3px solid #ffcf71;outline-offset:2px}
 <button id="resultPrimary" class="modalbtn result-primary">다음 단계</button><div class="next-countdown" id="nextCountdown" hidden aria-live="polite"></div>
 <div class="result-actions"><button id="retry" class="modalbtn secondary">다시 하기</button><button id="endlessBtn" class="modalbtn secondary">무한 방어</button><button id="stagePickerBtn" class="modalbtn secondary">단계 고르기</button></div>
 <button id="share" class="modalbtn result-share">기록 공유</button><p class="smallnote" id="shareStatus"></p></div></div>
-<div class="overlay" id="stagePicker" role="dialog" aria-modal="true" aria-labelledby="stageTitle"><div class="modal stage-card"><h1 id="stageTitle">단계 선택</h1><p>선택한 전장을 처음부터 시작합니다.</p><button class="stage-choice stage-daily" id="stageDaily"><span class="stage-swatch daily">📅</span><span><b>📅 오늘의 챌린지</b><small>오늘 모두 같은 맵 · 같은 길 · 같은 장식</small><em class="stage-best" id="stageDailyBest">기록 없음</em></span><span>›</span></button><div class="stage-total" id="stageTotalBest">🏆 6단계 합산 총점 0점</div><div class="stage-list">
-<button class="stage-choice" id="stage0"><span class="stage-swatch valley"></span><span><b>1단계 · 녹빛 협곡</b><small>초록 들판과 굽이치는 길</small><em class="stage-best" id="stageBest0">기록 없음</em></span><span>›</span></button>
-<button class="stage-choice" id="stage1"><span class="stage-swatch ice"></span><span><b>2단계 · 서리 고원</b><small>빙하와 눈 덮인 바위</small><em class="stage-best" id="stageBest1">기록 없음</em></span><span>›</span></button>
-<button class="stage-choice" id="stage2"><span class="stage-swatch forest"></span><span><b>3단계 · 황혼 숲</b><small>어두운 숲길과 돌출 지형</small><em class="stage-best" id="stageBest2">기록 없음</em></span><span>›</span></button>
-<button class="stage-choice" id="stage3"><span class="stage-swatch lava"></span><span><b>4단계 · 불꽃 균열</b><small>용암과 검붉은 암석</small><em class="stage-best" id="stageBest3">기록 없음</em></span><span>›</span></button>
-<button class="stage-choice" id="stage4"><span class="stage-swatch desert"></span><span><b>5단계 · 태양의 유적</b><small>쌍관문 · Lv.5 해금</small><em class="stage-best" id="stageBest4">기록 없음</em></span><span>›</span></button>
-<button class="stage-choice" id="stage5"><span class="stage-swatch abyss"></span><span><b>6단계 · 심연의 왕좌</b><small>붉은 심연 · 쌍관문 · Lv.5</small><em class="stage-best" id="stageBest5">기록 없음</em></span><span>›</span></button></div><button id="closeStagePicker" class="modalbtn secondary">돌아가기</button></div></div>
+<div class="overlay stage-overlay" id="stagePicker" role="dialog" aria-modal="true" aria-labelledby="stageTitle"><div class="modal stage-card"><button class="modal-x stage-x" id="closeStagePicker" aria-label="닫고 둘러보기">×</button><div class="stage-head"><h1 id="stageTitle">룬의 성채 · 단계 선택</h1><div class="stage-total" id="stageTotalBest">🏆 6단계 합산 총점 0점</div></div><button class="stage-choice stage-daily" id="stageDaily"><span class="stage-daily-label">📅 오늘의 챌린지</span><em class="stage-best" id="stageDailyBest">기록 없음</em></button><div class="stage-list">
+<button class="stage-choice stage-tile" id="stage0" data-waves="10" data-dual="0"><span class="stage-tile-head"><span class="stage-swatch valley"></span><b>01 · 녹빛 협곡</b></span><span class="stage-tile-meta"><span class="stage-badge">10W</span><em class="stage-best" id="stageBest0">기록 없음</em></span></button>
+<button class="stage-choice stage-tile" id="stage1" data-waves="12" data-dual="0"><span class="stage-tile-head"><span class="stage-swatch ice"></span><b>02 · 서리 고원</b></span><span class="stage-tile-meta"><span class="stage-badge">12W</span><em class="stage-best" id="stageBest1">기록 없음</em></span></button>
+<button class="stage-choice stage-tile" id="stage2" data-waves="14" data-dual="0"><span class="stage-tile-head"><span class="stage-swatch forest"></span><b>03 · 황혼 숲</b></span><span class="stage-tile-meta"><span class="stage-badge">14W</span><em class="stage-best" id="stageBest2">기록 없음</em></span></button>
+<button class="stage-choice stage-tile" id="stage3" data-waves="16" data-dual="0"><span class="stage-tile-head"><span class="stage-swatch lava"></span><b>04 · 불꽃 균열</b></span><span class="stage-tile-meta"><span class="stage-badge">16W</span><em class="stage-best" id="stageBest3">기록 없음</em></span></button>
+<button class="stage-choice stage-tile" id="stage4" data-waves="18" data-dual="1"><span class="stage-tile-head"><span class="stage-swatch desert"></span><b>05 · 태양의 유적</b></span><span class="stage-tile-meta"><span class="stage-badge">쌍관문</span><em class="stage-best" id="stageBest4">기록 없음</em></span></button>
+<button class="stage-choice stage-tile" id="stage5" data-waves="20" data-dual="1"><span class="stage-tile-head"><span class="stage-swatch abyss"></span><b>06 · 심연의 왕좌</b></span><span class="stage-tile-meta"><span class="stage-badge">쌍관문</span><em class="stage-best" id="stageBest5">기록 없음</em></span></button></div></div></div>
 <div class="overlay" id="helpOverlay"><div class="modal"><h1>성채를 지켜라</h1><p>6개 전장 · 단계별 10~20웨이브를 막아 성채를 지켜라!</p><ol class="help-list"><li><b>건설·강화</b> — 빈 타일에 타워를 세우고 강화(1~4단계 Lv.3 MAX, 5~6단계 Lv.5 해금).</li><li><b>스킬·오토</b> — 충격파·빙결·루돌프·산타·드래곤은 골드를 쓰고, 건설 오토·스킬 오토로 자동 방어!</li><li><b>보물상자·해골 무덤</b> — 상자는 무료로 열면 50~100G(10% 대박 150G)! 무덤은 방치하면 12초마다 적이 나와 45G로 봉인!</li><li><b>콤보 보너스</b> — 연속 처치로 점수·골드가 커지고, 4웨이브마다 보스 출현!</li><li><b>쌍관문</b> — 5~6단계는 적의 문이 2개, 성채·타워 Lv.5 왕관 강화 해금!</li></ol><button id="closeHelp" class="modalbtn">전투로 돌아가기</button><button id="restart" class="modalbtn secondary">현재 전장 다시 시작</button></div></div></div>
 </main>
 <div class="overlay" id="historyOverlay" role="dialog" aria-modal="true" aria-labelledby="historyTitle"><div class="modal history-card"><button class="modal-x" id="closeHistoryX" aria-label="기록 닫기">×</button><h1 id="historyTitle">🏆 내 기록</h1><p>최근 30판 · 날짜 · 맵 · 도달 웨이브 · 점수</p><div class="ach-section"><h2>🏆 업적 <span class="ach-count" id="achCount">0/6</span></h2><div class="ach-list" id="achList"></div></div><div class="history-list" id="historyList"></div><p class="history-share-status" id="historyStatus" aria-live="polite"></p><button id="closeHistory" class="modalbtn secondary">닫기</button></div></div>
 <div class="overlay" id="heroOverlay" role="dialog" aria-modal="true" aria-labelledby="heroTitle"><div class="modal hero-card"><button class="modal-x" id="closeHeroX" aria-label="영웅 강화 닫기">×</button><h1 id="heroTitle">⭐ 영웅 강화</h1><p>레벨당 공격력 +35% · 쿨타임 30/45/60초 고정</p><div class="hero-list" id="heroList"></div><div class="hero-toast" id="heroToast" hidden aria-live="polite"></div><button id="closeHero" class="modalbtn secondary">닫기</button></div></div>
 <canvas id="fxOverlay" aria-hidden="true"></canvas>
-<audio id="bgmAudio" src="audio/bgm.mp3" preload="none" loop></audio><script src="game.js?v=43"></script></body></html>
+<audio id="bgmAudio" src="audio/bgm.mp3" preload="none" loop></audio><script src="game.js?v=44"></script></body></html>
