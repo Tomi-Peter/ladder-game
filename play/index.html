@@ -7,12 +7,12 @@
 <meta property="og:title" content="룬의 성채">
 <meta property="og:description" content="6개 전장 · 단계별 10~20웨이브! 타워와 스킬(산타·루돌프·얼음 드래곤), 오토로 룬의 성채를 지켜라! 내 점수 기록에 도전해 보세요.">
 <meta property="og:url" content="https://tomi-peter.github.io/ladder-game/play/">
-<meta property="og:image" content="https://tomi-peter.github.io/ladder-game/play/og-preview.png?v=42">
+<meta property="og:image" content="https://tomi-peter.github.io/ladder-game/play/og-preview.png?v=43">
 <meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="룬의 성채">
 <meta name="twitter:description" content="6개 전장 · 단계별 10~20웨이브! 타워와 스킬(산타·루돌프·얼음 드래곤), 오토로 룬의 성채를 지켜라! 내 점수 기록에 도전해 보세요.">
-<meta name="twitter:image" content="https://tomi-peter.github.io/ladder-game/play/og-preview.png?v=42">
+<meta name="twitter:image" content="https://tomi-peter.github.io/ladder-game/play/og-preview.png?v=43">
 <style>
 *{box-sizing:border-box}
 @property --fill{syntax:'<number>';inherits:true;initial-value:0}
@@ -370,9 +370,13 @@ button:focus-visible{outline:3px solid #ffcf71;outline-offset:2px}
 .stage-swatch{height:34px;width:34px;flex:0 0 34px;border-radius:9px;border:1px solid #eaf8ea80;background:#7eaa79}
 .stage-swatch.ice{background:#aad4e3}.stage-swatch.forest{background:#716c8a}.stage-swatch.lava{background:#b9644f}.stage-swatch.desert{background:#d5b98a}.stage-swatch.abyss{background:linear-gradient(135deg,#a2366b,#3a1c42)}.stage-swatch.old-desert{background:#d5bb80}
 /* v30: per-map best + 5-stage total best chips (result card + stage picker; map layout untouched) */
+.score-label{font-size:11px;font-weight:800;letter-spacing:.2px;color:#a9c9c7;margin-top:8px}
 .best-summary{display:flex;justify-content:center;align-items:center;gap:6px;flex-wrap:wrap;margin-top:9px}
 .best-pill{display:inline-block;padding:5px 10px;border-radius:99px;background:#0d2733cc;border:1px solid #7fa9a666;color:#cfe6df;font-size:11.5px;font-weight:800;letter-spacing:-.2px;white-space:nowrap;font-variant-numeric:tabular-nums}
-.best-pill.total{background:#3a2d10cc;border-color:#f1cf82a6;color:#ffe39a}
+.best-pill.total{flex:1 0 100%;padding:9px 12px;border-radius:12px;background:#3a2d10e6;border:1px solid #f1cf82cc;color:#ffe39a;font-size:clamp(15px,4.5vw,18px);font-weight:950;letter-spacing:-.4px;text-align:center;box-shadow:0 0 12px #f1cf8240}
+.best-pill.run{background:#0d2733cc;border-color:#7fa9a6aa;color:#dff3ed}
+.best-pill.delta{background:#1c3a22cc;border-color:#8fe0a0aa;color:#b8f5c2;font-weight:900}
+.best-pill[hidden]{display:none!important}
 .stage-total{display:inline-block;margin:0 0 11px;padding:6px 13px;border-radius:99px;background:#3a2d10cc;border:1px solid #f1cf82a6;color:#ffe39a;font-size:12.5px;font-weight:850;letter-spacing:-.2px;font-variant-numeric:tabular-nums}
 .stage-choice .stage-best{display:block;margin-top:3px;font-style:normal;font-size:10.5px;font-weight:800;color:#ffdf8a;letter-spacing:-.2px;font-variant-numeric:tabular-nums}
 .stage-choice .stage-best[data-empty="1"]{color:#8fb0ae;font-weight:700}
@@ -571,7 +575,7 @@ button:focus-visible{outline:3px solid #ffcf71;outline-offset:2px}
 <button class="skill" id="freeze" aria-label="빙결"><i class="skill-symbol" aria-hidden="true">❄</i><em class="skill-label"><span class="long">빙결</span><span class="short">빙결</span></em><span class="skill-price" id="price-freeze">30G</span><span class="skill-count" hidden></span></button>
 <button class="skill rudolph-skill" id="rudolph" hidden aria-label="루돌프 출격: 두 발로 달려가 쌍검과 검기 난무"><i class="skill-symbol" aria-hidden="true">🦌</i><em class="skill-label">루돌프</em><span class="skill-price" id="price-rudolph">40G</span><span class="skill-count" hidden></span></button>
 <button class="skill santa-skill" id="santa" hidden aria-label="산타 공격: 썰매와 선물·별똥별 폭격"><i class="skill-symbol" aria-hidden="true">🎅</i><em class="skill-label">산타</em><span class="skill-price" id="price-santa">70G</span><span class="skill-count" hidden></span></button>
-<button class="skill dragon-skill" id="dragon" aria-label="얼음 드래곤 소환: 비행하며 얼음 브레스 광역 냉기 공격"><i class="skill-symbol skill-icon" aria-hidden="true"><img class="skill-img" src="sprites/icon-dragon.png?v=42" alt="" width="26" height="26" draggable="false"></i><em class="skill-label"><span class="long">얼음 드래곤</span><span class="short">드래곤</span></em><span class="skill-price" id="price-dragon">100G</span><span class="skill-count" hidden></span></button>
+<button class="skill dragon-skill" id="dragon" aria-label="얼음 드래곤 소환: 비행하며 얼음 브레스 광역 냉기 공격"><i class="skill-symbol skill-icon" aria-hidden="true"><img class="skill-img" src="sprites/icon-dragon.png?v=43" alt="" width="26" height="26" draggable="false"></i><em class="skill-label"><span class="long">얼음 드래곤</span><span class="short">드래곤</span></em><span class="skill-price" id="price-dragon">100G</span><span class="skill-count" hidden></span></button>
 </div>
 </section>
 <section class="controls" id="controls" data-mode="battle">
@@ -583,7 +587,7 @@ button:focus-visible{outline:3px solid #ffcf71;outline-offset:2px}
 </section>
 <div class="overlay" id="result" role="dialog" aria-modal="true" aria-labelledby="resultTitle"><div class="modal result-card" id="resultCard">
 <div class="result-stage" id="resultStage">1단계 · 녹빛 협곡</div>
-<div class="result-emblem" id="resultEmblem" aria-hidden="true">★★★</div><h1 id="resultTitle">단계 방어 성공!</h1><div class="score" id="finalScore">0</div><div class="record" id="record"></div><div class="best-summary"><span class="best-pill" id="resultMapBest">맵 최고점 0점</span><span class="best-pill total" id="resultTotalBest">🏆 6단계 합산 총점 0점</span></div>
+<div class="result-emblem" id="resultEmblem" aria-hidden="true">★★★</div><h1 id="resultTitle">단계 방어 성공!</h1><div class="score-label" id="resultRunLabel">이번 판 점수</div><div class="score" id="finalScore">0</div><div class="record" id="record"></div><div class="best-summary"><span class="best-pill total" id="resultTotalBest">🏆 6단계 합산 총점 0점</span><span class="best-pill" id="resultMapBest">맵 최고점 0점</span><span class="best-pill run" id="resultRunScore">이번 판 점수 0점</span><span class="best-pill delta" id="resultTotalDelta" hidden></span></div>
 <div class="modalstats"><div><span>방어한 웨이브</span><b id="finalWaves">0/10</b></div><div><span>처치한 적</span><b id="finalKills">0</b></div><div><span>남은 내구도</span><b id="finalHP">0/20</b></div></div>
 <div class="result-summary" id="resultSummary"><div><span>물리친 적군 수</span><b id="resultKills">0마리</b></div><div><span>MVP 타워 1위</span><b id="resultMvp">—</b></div><div><span>콤보 보너스 골드</span><b id="resultComboGold">+0 G</b></div></div>
 <div class="reward-row" id="rewardRow"><span>남은 골드</span><b id="rewardAmount">0 G</b></div>
@@ -597,9 +601,9 @@ button:focus-visible{outline:3px solid #ffcf71;outline-offset:2px}
 <button class="stage-choice" id="stage3"><span class="stage-swatch lava"></span><span><b>4단계 · 불꽃 균열</b><small>용암과 검붉은 암석</small><em class="stage-best" id="stageBest3">기록 없음</em></span><span>›</span></button>
 <button class="stage-choice" id="stage4"><span class="stage-swatch desert"></span><span><b>5단계 · 태양의 유적</b><small>쌍관문 · Lv.5 해금</small><em class="stage-best" id="stageBest4">기록 없음</em></span><span>›</span></button>
 <button class="stage-choice" id="stage5"><span class="stage-swatch abyss"></span><span><b>6단계 · 심연의 왕좌</b><small>붉은 심연 · 쌍관문 · Lv.5</small><em class="stage-best" id="stageBest5">기록 없음</em></span><span>›</span></button></div><button id="closeStagePicker" class="modalbtn secondary">돌아가기</button></div></div>
-<div class="overlay" id="helpOverlay"><div class="modal"><h1>성채를 지켜라</h1><p>6개 전장 · 단계별 10~20웨이브를 막아 성채를 지켜라!</p><ol class="help-list"><li><b>건설·강화</b> — 빈 타일에 타워를 세우고 강화(1~4단계 Lv.3 MAX, 5~6단계 Lv.5 해금).</li><li><b>스킬·오토</b> — 충격파·빙결·루돌프·산타·드래곤은 골드를 쓰고, 건설 오토·스킬 오토로 자동 방어!</li><li><b>보물상자·해골 무덤</b> — 상자는 40G로 열면 80~150G 잭팟! 무덤은 방치하면 12초마다 적이 나와 45G로 봉인!</li><li><b>콤보 보너스</b> — 연속 처치로 점수·골드가 커지고, 4웨이브마다 보스 출현!</li><li><b>쌍관문</b> — 5~6단계는 적의 문이 2개, 성채·타워 Lv.5 왕관 강화 해금!</li></ol><button id="closeHelp" class="modalbtn">전투로 돌아가기</button><button id="restart" class="modalbtn secondary">현재 전장 다시 시작</button></div></div></div>
+<div class="overlay" id="helpOverlay"><div class="modal"><h1>성채를 지켜라</h1><p>6개 전장 · 단계별 10~20웨이브를 막아 성채를 지켜라!</p><ol class="help-list"><li><b>건설·강화</b> — 빈 타일에 타워를 세우고 강화(1~4단계 Lv.3 MAX, 5~6단계 Lv.5 해금).</li><li><b>스킬·오토</b> — 충격파·빙결·루돌프·산타·드래곤은 골드를 쓰고, 건설 오토·스킬 오토로 자동 방어!</li><li><b>보물상자·해골 무덤</b> — 상자는 무료로 열면 50~100G(10% 대박 150G)! 무덤은 방치하면 12초마다 적이 나와 45G로 봉인!</li><li><b>콤보 보너스</b> — 연속 처치로 점수·골드가 커지고, 4웨이브마다 보스 출현!</li><li><b>쌍관문</b> — 5~6단계는 적의 문이 2개, 성채·타워 Lv.5 왕관 강화 해금!</li></ol><button id="closeHelp" class="modalbtn">전투로 돌아가기</button><button id="restart" class="modalbtn secondary">현재 전장 다시 시작</button></div></div></div>
 </main>
 <div class="overlay" id="historyOverlay" role="dialog" aria-modal="true" aria-labelledby="historyTitle"><div class="modal history-card"><button class="modal-x" id="closeHistoryX" aria-label="기록 닫기">×</button><h1 id="historyTitle">🏆 내 기록</h1><p>최근 30판 · 날짜 · 맵 · 도달 웨이브 · 점수</p><div class="ach-section"><h2>🏆 업적 <span class="ach-count" id="achCount">0/6</span></h2><div class="ach-list" id="achList"></div></div><div class="history-list" id="historyList"></div><p class="history-share-status" id="historyStatus" aria-live="polite"></p><button id="closeHistory" class="modalbtn secondary">닫기</button></div></div>
 <div class="overlay" id="heroOverlay" role="dialog" aria-modal="true" aria-labelledby="heroTitle"><div class="modal hero-card"><button class="modal-x" id="closeHeroX" aria-label="영웅 강화 닫기">×</button><h1 id="heroTitle">⭐ 영웅 강화</h1><p>레벨당 공격력 +35% · 쿨타임 30/45/60초 고정</p><div class="hero-list" id="heroList"></div><div class="hero-toast" id="heroToast" hidden aria-live="polite"></div><button id="closeHero" class="modalbtn secondary">닫기</button></div></div>
 <canvas id="fxOverlay" aria-hidden="true"></canvas>
-<audio id="bgmAudio" src="audio/bgm.mp3" preload="none" loop></audio><script src="game.js?v=42"></script></body></html>
+<audio id="bgmAudio" src="audio/bgm.mp3" preload="none" loop></audio><script src="game.js?v=43"></script></body></html>

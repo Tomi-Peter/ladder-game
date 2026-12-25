@@ -89,7 +89,7 @@ assert.equal(run('isChristmas(new Date(2026,11,23))'),false);assert.equal(run('i
  assert.ok(tb.includes('id="combatScroll"')||html.indexOf('id="combatScroll"')>html.indexOf('id="combatToolbar"'));
  assert.ok(/\.combat-toolbar\[data-mode=ready\][^{]*\{[^}]*display:none/.test(html)||/\[data-mode=ready\][^{]*\.skill\{display:none/.test(html),'ready state must hide skill buttons');
  assert.ok(/\[data-mode=combat\][^{]*\.wave\{display:none/.test(html),'combat state must hide the wave button');
- assert.ok(html.includes('game.js?v=42'),'cache version must be v=38');
+ assert.ok(html.includes('game.js?v=43'),'cache version must be v=38');
  // v34 HUD: left group 성채·공격 | right group 골드·점수 (inline +% / ×N chips + 🔥 N연속 combo bar) + menu right
  const hl=html.slice(html.indexOf('class="hud-group hud-left"'),html.indexOf('class="hud-group hud-right"'));
  const hr=html.slice(html.indexOf('class="hud-group hud-right"'),html.indexOf('id="menuToggle"'));
@@ -554,8 +554,8 @@ console.log('PASS: collapsed HUD menu opens/closes and holds sound, music and he
  const html=fs.readFileSync('index.html','utf8');
  for(const m of ['og:type','og:title','og:description','og:url','og:image'])assert.ok(html.includes(`property="${m}"`),`missing meta ${m}`);
  for(const m of ['twitter:card','twitter:title','twitter:description','twitter:image'])assert.ok(html.includes(`name="${m}"`),`missing meta ${m}`);
- assert.ok(html.includes('content="https://tomi-peter.github.io/ladder-game/play/og-preview.png?v=42"'),'og:image must point to deployed og-preview.png with v=34 cache busting');
- assert.ok(html.includes('name="twitter:image" content="https://tomi-peter.github.io/ladder-game/play/og-preview.png?v=42"'),'twitter:image must use the same v=34 thumbnail URL');
+ assert.ok(html.includes('content="https://tomi-peter.github.io/ladder-game/play/og-preview.png?v=43"'),'og:image must point to deployed og-preview.png with v=34 cache busting');
+ assert.ok(html.includes('name="twitter:image" content="https://tomi-peter.github.io/ladder-game/play/og-preview.png?v=43"'),'twitter:image must use the same v=34 thumbnail URL');
  assert.ok(html.includes('content="summary_large_image"'));
  assert.ok(html.includes('산타·루돌프·얼음 드래곤'));
  assert.equal(run('challengeScore'),0);assert.equal(run('challengeMap'),null);assert.equal(run('$("challengeTag").hidden'),true);
@@ -707,7 +707,7 @@ console.log('PASS: collapsed HUD menu opens/closes and holds sound, music and he
  const table=run('SPRITE_PATHS');
  assert.deepEqual(Object.keys(table).sort(),paths.slice().sort(),'SPRITE_PATHS must list exactly the 57 v40 sprites (55 v39 + chest + tomb)');
  for(const k of paths){assert.equal(table[k],`./sprites/${fileOf(k)}.png`);assert.ok(fs.existsSync(`sprites/${fileOf(k)}.png`),`missing sprite file sprites/${fileOf(k)}.png`);assert.ok(fs.statSync(`sprites/${fileOf(k)}.png`).size>20000,`sprite ${fileOf(k)}.png too small`)}
- assert.equal(run('SPRITE_VERSION'),42);assert.equal(run('SPRITE_QUERY'),'?v=42');
+ assert.equal(run('SPRITE_VERSION'),43);assert.equal(run('SPRITE_QUERY'),'?v=43');
  assert.equal(run('typeof preloadSprites'),'function');assert.equal(run('typeof spriteReady'),'function');assert.equal(run('typeof drawGroundSprite'),'function');assert.equal(run('typeof spriteTint'),'function');
  assert.equal(run('spriteReady("grunt")'),false,'Node fallback: no image loaded → canvas art');
  assert.equal(run('drawGroundSprite("grunt",10,10,50)'),false,'drawGroundSprite is a safe no-op without an image');
@@ -758,7 +758,7 @@ console.log('PASS: collapsed HUD menu opens/closes and holds sound, music and he
  // 15 sprites registered: 12 + trees/rock/gate, files present
  const table=run('SPRITE_PATHS');assert.equal(Object.keys(table).length,57,'55 sprites in SPRITE_PATHS (incl. boss-abyss)');
  for(const k of ['trees','rock','gate','boss-golem','boss-lich','breath']){assert.equal(table[k],`./sprites/${k}.png`);assert.ok(fs.existsSync(`sprites/${k}.png`)&&fs.statSync(`sprites/${k}.png`).size>50000,`sprite ${k}.png missing/too small`)}
- assert.equal(run('SPRITE_VERSION'),42);assert.equal(run('SPRITE_QUERY'),'?v=42');
+ assert.equal(run('SPRITE_VERSION'),43);assert.equal(run('SPRITE_QUERY'),'?v=43');
  // trees: 3D sprite + soft elliptical shadow, biome canvas fallback kept
  assert.ok(dt.includes("spriteReady('trees')")&&dt.includes("drawGroundSprite('trees'")&&dt.includes('ellipse('),'drawTrees: 3D pine forest + soft elliptical shadow');
  assert.ok(dt.includes('drawPine(')&&dt.includes("b==='desert'")&&dt.includes("b==='ice'")&&dt.includes("b==='lava'"),'drawTrees keeps per-biome canvas fallback');
@@ -1006,8 +1006,8 @@ console.log('PASS: collapsed HUD menu opens/closes and holds sound, music and he
 // --- v25: 3D tower aim flip, big luminous arrow, tamed walk cycles, Rudolph glide, breath.png burst VFX, cache v=25 ---
 {
  const html=fs.readFileSync('index.html','utf8'),js=fs.readFileSync('game.js','utf8');
- assert.ok(html.includes('game.js?v=42'),'index.html loads game.js?v=42');
- assert.equal(run('SPRITE_VERSION'),42);assert.equal(run('SPRITE_QUERY'),'?v=42');
+ assert.ok(html.includes('game.js?v=43'),'index.html loads game.js?v=43');
+ assert.equal(run('SPRITE_VERSION'),43);assert.equal(run('SPRITE_QUERY'),'?v=43');
  assert.equal(run('SPRITE_PATHS.breath'),'./sprites/breath.png');assert.equal(Object.keys(run('SPRITE_PATHS')).length,57,'55 sprites incl. breath.png + 7 frame-B + 24 frame-F walk sprites + slash + boss-abyss');
  assert.ok(fs.existsSync('sprites/breath.png')&&fs.statSync('sprites/breath.png').size>20000,'breath.png present');
 
@@ -1104,8 +1104,8 @@ console.log('PASS: collapsed HUD menu opens/closes and holds sound, music and he
 // --- v26: 7 frame-B walk sprites, boss-kill slow-mo zoom finisher, on-screen 3rd dragon burst (version bumped to v27 in v27) ---
 {
  const html=fs.readFileSync('index.html','utf8'),js=fs.readFileSync('game.js','utf8');
- assert.ok(html.includes('game.js?v=42'),'index.html loads game.js?v=42');
- assert.equal(run('SPRITE_VERSION'),42);assert.equal(run('SPRITE_QUERY'),'?v=42');
+ assert.ok(html.includes('game.js?v=43'),'index.html loads game.js?v=43');
+ assert.equal(run('SPRITE_VERSION'),43);assert.equal(run('SPRITE_QUERY'),'?v=43');
  const table=run('SPRITE_PATHS');
  assert.equal(Object.keys(table).length,57,'55 sprites in SPRITE_PATHS (19 + 7 frame-B + 24 frame-F + slash + extras)');
  const bKeys=['grunt-b','runner-b','tank-b','boss-b','boss-golem-b','boss-lich-b','rudolph-b'];
@@ -1233,8 +1233,8 @@ console.log('PASS: collapsed HUD menu opens/closes and holds sound, music and he
 // --- v27: 6 walkers × 4-frame full walk cycles (f0→f1→f2→f3), JAEYEONG84 boss stays 2-frame, cache v=27 ---
 {
  const html=fs.readFileSync('index.html','utf8'),js=fs.readFileSync('game.js','utf8');
- assert.ok(html.includes('game.js?v=42'),'index.html loads game.js?v=42');
- assert.equal(run('SPRITE_VERSION'),42);assert.equal(run('SPRITE_QUERY'),'?v=42');
+ assert.ok(html.includes('game.js?v=43'),'index.html loads game.js?v=43');
+ assert.equal(run('SPRITE_VERSION'),43);assert.equal(run('SPRITE_QUERY'),'?v=43');
  const table=run('SPRITE_PATHS');
  assert.equal(Object.keys(table).length,57,'55 sprites in SPRITE_PATHS (19 base + 7 frame-B + 24 frame-F + slash + extras)');
  const walkers=['rudolph','grunt','runner','tank','boss-golem','boss-lich'];
@@ -1332,8 +1332,8 @@ console.log('PASS: collapsed HUD menu opens/closes and holds sound, music and he
 // --- v28: Rudolph slash.png X-slash VFX + 쌍단검 난무! flurry, facing fix, comic boss KO, cache v=28 ---
 {
  const html=fs.readFileSync('index.html','utf8'),js=fs.readFileSync('game.js','utf8');
- assert.ok(html.includes('game.js?v=42'),'index.html loads game.js?v=42');
- assert.equal(run('SPRITE_VERSION'),42);assert.equal(run('SPRITE_QUERY'),'?v=42');
+ assert.ok(html.includes('game.js?v=43'),'index.html loads game.js?v=43');
+ assert.equal(run('SPRITE_VERSION'),43);assert.equal(run('SPRITE_QUERY'),'?v=43');
  const table=run('SPRITE_PATHS');
  assert.equal(Object.keys(table).length,57,'55 sprites in SPRITE_PATHS (incl. slash.png + boss-abyss)');
  assert.equal(table.slash,'./sprites/slash.png','slash registered');
@@ -1436,7 +1436,7 @@ console.log('PASS: collapsed HUD menu opens/closes and holds sound, music and he
 // Rudolph's 3 rotating signature skills, readable top-layer skill/combo text, nearest-hex tile picking, cache v=29 ---
 {
  const html=fs.readFileSync('index.html','utf8'),js=fs.readFileSync('game.js','utf8');
- assert.ok(html.includes('game.js?v=42'),'index.html loads game.js?v=42');
+ assert.ok(html.includes('game.js?v=43'),'index.html loads game.js?v=43');
 
  // 1) hero cooldown table, first use ready, cooldown start, gauge/seconds badge, pause, auto recharge, cap 1
  assert.deepEqual(JSON.parse(run('JSON.stringify(HERO_COOLDOWN)')),{burst:60,freeze:60,rudolph:30,santa:45,dragon:60},'burst 60s / freeze 60s / rudolph 30s / santa 45s / dragon 60s');
@@ -1758,7 +1758,7 @@ console.log('PASS: collapsed HUD menu opens/closes and holds sound, music and he
 // --- v30: hex-tile range (hexDist), per-tile range highlight, map best + 5-stage total best, cache v=30 ---
 {
  const html=fs.readFileSync('index.html','utf8'),js=fs.readFileSync('game.js','utf8');
- assert.ok(html.includes('game.js?v=42'),'index.html loads game.js?v=42');
+ assert.ok(html.includes('game.js?v=43'),'index.html loads game.js?v=43');
 
  // 1) hexDist — axial hex distance on the odd-q offset grid (tile objects or [c,r] pairs)
  run('reset(0)');
@@ -1936,7 +1936,7 @@ console.log('PASS: collapsed HUD menu opens/closes and holds sound, music and he
 // burst/freeze 60s cooldowns, combo badge top-centre, tower range -1 tile + strong range highlight, enemy path flow, cache v=31 ---
 {
  const html=fs.readFileSync('index.html','utf8'),js=fs.readFileSync('game.js','utf8');
- assert.ok(html.includes('game.js?v=42'),'index.html loads game.js?v=42');
+ assert.ok(html.includes('game.js?v=43'),'index.html loads game.js?v=43');
 
  // 1) hero active lock — only one hero on the field; other hero buttons show data-busy="1" and click answers with the waiting message (no cooldown/charge spent)
  assert.ok(js.includes('function activeHero()')&&js.includes("say('다른 영웅 출격 중 · 잠시 후 사용',1.6)"),'activeHero() guard + waiting status text');
@@ -2043,7 +2043,7 @@ console.log('PASS: collapsed HUD menu opens/closes and holds sound, music and he
 // HERO COMBO! +1,000/+35G, wave clear +300×wave, perfect wave +500 (waveHit), stage clear hp×250, badge subtitle, cache v=32 ---
 {
  const html=fs.readFileSync('index.html','utf8'),js=fs.readFileSync('game.js','utf8');
- assert.ok(html.includes('game.js?v=42'),'index.html loads game.js?v=42');
+ assert.ok(html.includes('game.js?v=43'),'index.html loads game.js?v=43');
  assert.ok(html.includes('<em class="mult-chip gold-chip" id="goldChip" hidden></em>')&&html.includes('<em class="mult-chip score-chip" id="scoreChip" hidden></em>'),'v34: inline multiplier chips on gold (+N%) and score (×N)');
  assert.ok(html.includes('<b id="comboCount">🔥 3연속</b>'),'v34: short 🔥 N연속 combo label');
  assert.ok(js.includes('KILL_SCORE={grunt:100,runner:120,tank:250,shield:300,healer:350,knight:400,goblin:500,boss:2000}')&&js.includes('WAVE_CLEAR_SCORE=300,PERFECT_WAVE_SCORE=500,STAGE_HP_SCORE=250'),'v32 score/gold constants');
@@ -2116,7 +2116,7 @@ console.log('PASS: collapsed HUD menu opens/closes and holds sound, music and he
 // skill bar order 루돌프 → 산타 → 드래곤, combo badge moved inside #scoreBox, cache v=33 ---
 {
  const html=fs.readFileSync('index.html','utf8'),js=fs.readFileSync('game.js','utf8');
- assert.ok(html.includes('game.js?v=42'),'index.html loads game.js?v=42');
+ assert.ok(html.includes('game.js?v=43'),'index.html loads game.js?v=43');
  assert.ok(!html.includes('game.js?v=33'),'old v=33 cache string removed');
 
  // 1) clean road separation — no moving arrows / flowing dashes / centre line; road colour contrast + pale road edge
@@ -2236,8 +2236,8 @@ console.log('PASS: collapsed HUD menu opens/closes and holds sound, music and he
 // HUD 성채·공격 | 골드·점수 groups with +N% / ×N combo chips + 🔥 N연속 bar, skill reuse +10% cost, new OG thumbnail ?v=34 ---
 {
  const html=fs.readFileSync('index.html','utf8'),js=fs.readFileSync('game.js','utf8');
- assert.ok(html.includes('game.js?v=42'),'index.html loads game.js?v=42');
- assert.ok(html.includes('og:image" content="https://tomi-peter.github.io/ladder-game/play/og-preview.png?v=42"')&&html.includes('twitter:image" content="https://tomi-peter.github.io/ladder-game/play/og-preview.png?v=42"'),'v34: og:image + twitter:image cache-busted to ?v=34');
+ assert.ok(html.includes('game.js?v=43'),'index.html loads game.js?v=43');
+ assert.ok(html.includes('og:image" content="https://tomi-peter.github.io/ladder-game/play/og-preview.png?v=43"')&&html.includes('twitter:image" content="https://tomi-peter.github.io/ladder-game/play/og-preview.png?v=43"'),'v34: og:image + twitter:image cache-busted to ?v=34');
  const og=fs.readFileSync('og-preview.png');assert.equal(og.readUInt32BE(16),1200);assert.equal(og.readUInt32BE(20),630);assert.ok(og.length>150000,'v34: og-preview.png is a fresh 1200×630 thumbnail');
 
  // 1) Rudolph 3 signature skills — 1.8× flurry slash + platinum flash + 4 afterimages, comet rush beam + star burst per pierced enemy, 180px whirl + 3 slash bursts
@@ -2431,9 +2431,9 @@ console.log('PASS: collapsed HUD menu opens/closes and holds sound, music and he
 // #notice status line keeps the skill name highlight, all VFX/spark/shard/damage logic untouched, cache v=35 ---
 {
  const html=fs.readFileSync('index.html','utf8'),js=fs.readFileSync('game.js','utf8');
- assert.ok(html.includes('game.js?v=42'),'v35: index.html loads game.js?v=42');
+ assert.ok(html.includes('game.js?v=43'),'v35: index.html loads game.js?v=43');
  assert.ok(!html.includes('v=34'),'v35: no v=34 cache reference left in index.html');
- assert.ok(html.includes('og:image" content="https://tomi-peter.github.io/ladder-game/play/og-preview.png?v=42"')&&html.includes('twitter:image" content="https://tomi-peter.github.io/ladder-game/play/og-preview.png?v=42"'),'v35: og:image + twitter:image cache-busted to ?v=35');
+ assert.ok(html.includes('og:image" content="https://tomi-peter.github.io/ladder-game/play/og-preview.png?v=43"')&&html.includes('twitter:image" content="https://tomi-peter.github.io/ladder-game/play/og-preview.png?v=43"'),'v35: og:image + twitter:image cache-busted to ?v=35');
  // 1) drawSkillText / drawFlurryText make zero canvas calls for every skill name (pill is gone)
  const sc=[];const sctx=new Proxy({},{get(t,k){if(typeof k!=='string')return undefined;if(k in t)return t[k];return(...a)=>{sc.push([k,...a])}},set(t,k,v){t[k]=v;sc.push(['set:'+k,v]);return true}});
  const savedCtx=run('ctx');sandbox.__savedCtx=savedCtx;sandbox.__v35ctx=sctx;run('ctx=__v35ctx');
@@ -2473,16 +2473,16 @@ console.log('PASS: collapsed HUD menu opens/closes and holds sound, music and he
  // 4) HERO COMBO! still awards score/gold + gold #notice highlight (only the pill is gone)
  run("reset(0);christmasEnabled=true;startWave();spawnQueue=[];makeEnemy('tank');enemies[0].hp=1e7;enemies[0].maxHP=1e7;gold=100000;useSkill('rudolph');rudolphEvent=null;heroCd.rudolph=0;skills.rudolph=1;skills.santa=1;useSkill('santa')");
  assert.ok(run('notice').startsWith('HERO COMBO!'),'v35: HERO COMBO! #notice kept');assert.equal(run('$("notice").dataset.hot'),'1');assert.ok(run('score>=1000&&gold>=35'),'v35: HERO COMBO! score/gold reward kept');
- console.log('PASS v35-1: on-map skill name pill removed — drawSkillText/drawFlurryText draw nothing (zero canvas calls); Rudolph 쌍단검 난무!/붉은 코 돌진!/회오리 참격! VFX (rings, crimson comet beam + star sparks, 180px 3-ring whirl + 3 slash bursts, slash.png) and #notice hot highlight + HERO COMBO! reward all kept; cache game.js?v=42');
+ console.log('PASS v35-1: on-map skill name pill removed — drawSkillText/drawFlurryText draw nothing (zero canvas calls); Rudolph 쌍단검 난무!/붉은 코 돌진!/회오리 참격! VFX (rings, crimson comet beam + star sparks, 180px 3-ring whirl + 3 slash bursts, slash.png) and #notice hot highlight + HERO COMBO! reward all kept; cache game.js?v=43');
  console.log('PASS v35-2: red wave countdown badge names the wave — 웨이브 3 · 3초 후 → 웨이브 3 · 2초 후 → 웨이브 3 · 1초 후 (wave+1, 24px bold red plate unchanged, centered on the gate line); status line 다음 공격까지 N초 후 unchanged');
 }
 
 // --- v37: 전체 오토모드 적극 가동(0.3초 주기·ON 즉시 실행·웨이브 0 0.8초 내 시작·스킬 즉시) + 순수 스킬 바 좌우 스크롤 + 맵 위 원형 배속/오토 플로팅 + 5초 자동 다음 단계 + COMBO! 팝업 ---
 {
  const html=fs.readFileSync('index.html','utf8');const gameSrc=fs.readFileSync('game.js','utf8');
- assert.ok(html.includes('game.js?v=42'),'v37: index.html loads game.js?v=42');
+ assert.ok(html.includes('game.js?v=43'),'v37: index.html loads game.js?v=43');
  assert.ok(!html.includes('v=36'),'v37: no v=36 cache reference left in index.html');
- assert.ok(html.includes('og:image" content="https://tomi-peter.github.io/ladder-game/play/og-preview.png?v=42"')&&html.includes('twitter:image" content="https://tomi-peter.github.io/ladder-game/play/og-preview.png?v=42"'),'v37: og:image + twitter:image cache-busted to ?v=38');
+ assert.ok(html.includes('og:image" content="https://tomi-peter.github.io/ladder-game/play/og-preview.png?v=43"')&&html.includes('twitter:image" content="https://tomi-peter.github.io/ladder-game/play/og-preview.png?v=43"'),'v37: og:image + twitter:image cache-busted to ?v=38');
 
  // 1) 오토 상수 — 0.3초 주기, 영웅 2마리/45%, freeze·burst 6마리/55%, 웨이브 0 0.8초
  assert.equal(run('AUTO_INTERVAL'),.3,'v37: auto tick every 0.3s');
@@ -2771,12 +2771,17 @@ console.log('PASS: collapsed HUD menu opens/closes and holds sound, music and he
  run('reset(0);christmasEnabled=true;autoMode=false;sync();hp=20;finish(true)');
  assert.equal(__timers.size,1);
  run('$("historyBtn").onclick()');assert.equal(__timers.size,0,'v37: 기록 보기 cancels the countdown');run('$("closeHistory").onclick()');
- // 패배 화면 → 자동 전환 없음
+ // 패배 화면 → 다음 단계 자동 전환 없음 + v43 3초 자동 다시 도전
  run('reset(0);christmasEnabled=true;autoMode=false;sync();finish(false)');
  assert.equal(run('resultKind'),'loss');
- assert.equal(run('nextStageTimer'),null);assert.equal(__timers.size,0,'v37: loss screen has no auto-advance countdown');
+ assert.equal(run('nextStageTimer'),null,'v37: loss screen has no next-stage countdown');
+ assert.equal(run('retryTimer')!==null,true,'v43: loss screen schedules the 3s auto-retry countdown');
+ assert.equal(__timers.size,1,'v43: only the retry countdown is scheduled on a loss');
  assert.equal(run('$("nextCountdown").hidden'),true);
- advanceTimers(6000);assert.equal(run('resultKind'),'loss');assert.equal(run('mapIndex'),0);
+ assert.equal(run('$("resultPrimary").textContent'),'다시 도전 (3초)');
+ advanceTimers(1000);assert.equal(run('$("resultPrimary").textContent'),'다시 도전 (2초)');
+ advanceTimers(1000);assert.equal(run('$("resultPrimary").textContent'),'다시 도전 (1초)');
+ advanceTimers(1000);assert.equal(run('resultKind'),null,'v43: after 3s the loss screen auto-restarts');assert.equal(run('phase'),'ready');assert.equal(run('mapIndex'),0);assert.equal(run('wave'),0);assert.equal(run('hp'),20);assert.equal(__timers.size,0);
  // 마지막 단계(6단계) 승리 → 자동 전환 없음
  run('reset(5);christmasEnabled=true;autoMode=false;sync();hp=20;finish(true)');
  assert.equal(run('resultKind'),'win');assert.equal(run('mapIndex'),5);
@@ -3077,7 +3082,7 @@ for n,minT in [('slash',20),('breath',15),('enemy-shield',25),('enemy-healer',25
  assert.equal((html.match(/class="tower-name"/g)||[]).length,4,'v40: 4 tower name lines (role pills removed)');
  assert.ok(html.includes('<span class="tower-name"><b>수정 궁수</b></span><small class="tower-price">45 G</small>')&&!html.includes('<em>단일</em>'),'v40: tower card = big preview + name-only 1 line + price badge');
  // dragon icon <img>
- assert.ok(html.includes('src="sprites/icon-dragon.png?v=42"')&&html.includes('class="skill-img"'),'v38: #dragon skill button uses <img src="sprites/icon-dragon.png">');
+ assert.ok(html.includes('src="sprites/icon-dragon.png?v=43"')&&html.includes('class="skill-img"'),'v38: #dragon skill button uses <img src="sprites/icon-dragon.png">');
  assert.equal(run('SPRITE_PATHS["icon-dragon"]'),'./sprites/icon-dragon.png');
  // gear settings icon
  assert.ok(html.includes('id="menuToggle" aria-label="설정"')&&html.includes('class="menu-gear"')&&!html.includes('aria-expanded="false">⋯</button>'),'v38: ⋯ replaced by a gear SVG (aria-label 설정)');
@@ -3126,7 +3131,7 @@ for n,minT in [('slash',20),('breath',15),('enemy-shield',25),('enemy-healer',25
  console.log('PASS v38-9: translucent float buttons + tap highlight fix + castle label shift + 5-skill one-row fit + ‹ › scroll arrows + arcade COMBO! overflow & HUD zoom punch + tower card redesign + gear icon + region chip + compact help + cooldown-only badges (60s→59s) + dragon face icon + per-record history share (share→clipboard)');
 }
  console.log('ALL v38 TESTS PASSED');
-})().then(()=>__v39Tests()).then(()=>__v40Tests()).then(()=>__v41Tests()).then(()=>__v42Tests()).catch(e=>{console.error(e);process.exit(1)});
+})().then(()=>__v39Tests()).then(()=>__v40Tests()).then(()=>__v41Tests()).then(()=>__v42Tests()).then(()=>__v43Tests()).catch(e=>{console.error(e);process.exit(1)});
 
 // ================= v39 — 끝판왕 업데이트 tests =================
 async function __v39Tests(){
@@ -3374,8 +3379,8 @@ async function __v39Tests(){
   const c=run('path.at(-1).y');
   assert.ok(c<=599,'map '+mi+': castle row keeps its bottom spot ('+c+')');
  }
- assert.ok(html.includes('class="skill-img" src="sprites/icon-dragon.png?v=42"'),'v39: dragon icon cache v=40');
- assert.ok(html.includes('og-preview.png?v=42')&&js.includes('SPRITE_VERSION=42'),'v39: cache busting v=40');
+ assert.ok(html.includes('class="skill-img" src="sprites/icon-dragon.png?v=43"'),'v39: dragon icon cache v=40');
+ assert.ok(html.includes('og-preview.png?v=43')&&js.includes('SPRITE_VERSION=43'),'v39: cache busting v=40');
  console.log('PASS v39-10: v40 boxless countdown & boss bar share the top 1-line centre (region/mute line), COMBO! centred over #hudRight (no top clipping), 48px top pad keeps gate tops clear');
 }
 
@@ -3515,14 +3520,19 @@ async function __v40Tests(){
  assert.equal(run('SPRITE_PATHS.chest'),'./sprites/chest.png');assert.equal(run('SPRITE_PATHS.tomb'),'./sprites/tomb.png');
  const fs2=require('node:fs');for(const f of ['sprites/chest.png','sprites/tomb.png']){const b=fs2.readFileSync(f);assert.equal(b.readUInt32BE(16),210);assert.equal(b.readUInt32BE(20),220);assert.ok(fs2.statSync(f).size>50000)}
  for(let mi=0;mi<6;mi++){run('reset('+mi+')');assert.equal(run('tiles.filter(t=>t.deco==="chest").length'),1,'v40: exactly 1 treasure chest on stage '+(mi+1));const tombs=run('tiles.filter(t=>t.deco==="tomb").length');if(mi===0)assert.equal(tombs,0,'v40: no tomb on stage 1');else assert.ok(tombs>=1&&tombs<=2,'v40: 1~2 tombs on stage '+(mi+1)+' ('+tombs+')')}
- assert.equal(run('decoCost({deco:"chest"})'),40);assert.equal(run('decoCost({deco:"tomb"})'),45);
- // chest jackpot
- runRnd(0,'reset(0);gold=200;const tile=tiles.find(t=>t.deco==="chest");globalThis.__ch=tile;selectedDeco=tile;removeDeco(tile)');
- assert.equal(run('gold'),200-40+80,'v40: chest 40G → min jackpot 80G');
- assert.equal(run('__ch.deco'),'','v40: chest tile cleared after opening');
- assert.ok(run('fx.some(f=>f.kind==="gemRing"&&f.color==="#ffe066")&&fx.some(f=>f.kind==="fireworkShard")&&fx.some(f=>f.kind==="pop"&&f.text.includes("잭팟"))'),'v40: chest jackpot → gem ring + golden fireworks + popup');
- assert.ok(run('notice').includes('보물상자')&&run('notice').includes('잭팟'),'v40: chest notice');
- runRnd(.999,'reset(0);gold=200;removeDeco(tiles.find(t=>t.deco==="chest"))');assert.equal(run('gold'),200-40+150,'v40: chest max jackpot 150G');
+ assert.equal(run('decoCost({deco:"chest"})'),0,'v43: chest is free (0G)');assert.equal(run('decoCost({deco:"tomb"})'),45);
+ // v43: chest — free (0G) instant open on tap, 50~100G (5G step), 10% jackpot 150G
+ runRnd(0.05,'reset(0);gold=200;const tile=tiles.find(t=>t.deco==="chest");globalThis.__ch=tile;selectTile(tile)');
+ assert.equal(run('gold'),200+150,'v43: free chest, r=0.05 (<0.1 jackpot) → +150G');
+ assert.equal(run('__ch.deco'),'','v43: chest tile cleared immediately on tap');
+ assert.equal(run('selectedDeco'),null,'v43: chest never waits in the confirm panel');
+ assert.ok(run('fx.some(f=>f.kind==="gemRing"&&f.color==="#ffe066")&&fx.some(f=>f.kind==="fireworkShard")&&fx.some(f=>f.kind==="pop"&&f.text.includes("대박"))'),'v43: jackpot → gem ring + golden fireworks + 대박 popup');
+ assert.equal(run('notice'),'🎁 대박! 보물상자에서 +150G 발견!','v43: jackpot notice');
+ runRnd(0.1,'reset(0);gold=200;removeDeco(tiles.find(t=>t.deco==="chest"))');assert.equal(run('gold'),200+50,'v43: r=0.1 → min 50G (no cost deducted)');
+ assert.equal(run('notice'),'🎁 보물상자에서 +50G 발견!','v43: normal notice (min)');
+ runRnd(.5,'reset(0);gold=200;removeDeco(tiles.find(t=>t.deco==="chest"))');assert.equal(run('gold'),200+70,'v43: r=0.5 → 70G (5G step)');
+ runRnd(.999,'reset(0);gold=200;removeDeco(tiles.find(t=>t.deco==="chest"))');assert.equal(run('gold'),200+100,'v43: r=0.999 → max 100G');
+ assert.equal(run('notice'),'🎁 보물상자에서 +100G 발견!','v43: normal notice (max)');
  // tomb seal
  run('reset(1);gold=200;const tile=tiles.find(t=>t.deco==="tomb");globalThis.__tb=tile;selectedDeco=tile;removeDeco(tile)');
  assert.equal(run('gold'),200-45+60,'v40: tomb 45G → +60G reward');
@@ -3530,7 +3540,8 @@ async function __v40Tests(){
  assert.ok(run('fx.some(f=>f.kind==="pop"&&f.text.includes("영구 봉인"))'),'v40: permanent seal popup');
  assert.ok(run('notice').includes('영구 봉인'),'v40: tomb seal notice');
  // deco panel texts
- run('reset(1);sync();selectTile(tiles.find(t=>t.deco==="chest"));');assert.ok(run('$("towerDetail").innerHTML').includes('보물상자')&&run('$("upgradeBtn").textContent')==='열기 40 G','v40: chest panel');
+ run('reset(1);sync();selectedDeco=tiles.find(t=>t.deco==="chest");sync();');assert.ok(run('$("towerDetail").innerHTML').includes('보물상자')&&run('$("upgradeBtn").textContent')==='무료로 열기','v43: chest panel reads free');
+ run('selectedDeco=tiles.find(t=>t.deco==="chest");gold=10;$("upgradeBtn").onclick()');assert.ok(run('gold')>=60,'v43: panel button opens the chest for 0G even with 10G');
  run('selectTile(tiles.find(t=>t.deco==="tomb"));');assert.ok(run('$("towerDetail").innerHTML').includes('해골 무덤')&&run('$("upgradeBtn").textContent')==='봉인 45 G','v40: tomb panel');
  // tomb spawn: every 12s of an active wave, 1 small enemy per unsealed tomb
  run('reset(1);startWave();spawnQueue=[];enemies=[];makeEnemy("tank");enemies[0].hp=1e9;enemies[0].maxHP=1e9;enemies[0].speed=0;globalThis.__before=enemies.length;tombTimer=0');
@@ -3551,7 +3562,7 @@ async function __v40Tests(){
  run('reset(1);gold=1000;build(emptyBuildTiles()[0],"arrow");saveRun();const deco=JSON.stringify(tiles.filter(t=>t.deco).map(t=>t.k+"="+t.deco))');
  run('reset(1,{keepSave:true});continueGame()');
  assert.equal(run('JSON.stringify(tiles.filter(t=>t.deco).map(t=>t.k+"="+t.deco))'),run('deco'),'v40: continue restores chest/tomb decor');
- console.log('PASS v40-5: treasure chest (40G → 80~150G jackpot, gem ring + golden fireworks) & skeleton tomb (stage 2+ 1~2, 12s spawn grunt/runner, 45G → +60G permanent seal), sprites + save/continue');
+ console.log('PASS v40-5/v43: treasure chest free (0G) instant open on tap → 50~100G (5G step) or 10% 150G jackpot, gem ring + golden fireworks, panel 무료로 열기 & skeleton tomb (stage 2+ 1~2, 12s spawn grunt/runner, 45G → +60G permanent seal), sprites + save/continue');
 }
 
  // 6) 플로팅 원형 버튼 재배치 — 왼쪽 ⬆강화(가격 인사이드)/배속 · 오른쪽 건설 오토/스킬 오토
@@ -3778,9 +3789,9 @@ async function __v41Tests(){
  assert.ok(html.includes('.region-chip{position:absolute;top:8px;left:8px'),'v41: region chip stays top-left; mute moved to the opposite corner');
  // the other floating buttons stay untouched
  assert.ok(html.includes('.map-stack{position:absolute;bottom:8px')&&html.includes('.map-stack-left{left:8px}.map-stack-right{right:8px}'),'v41: left/right bottom stacks unchanged');
- assert.ok(html.includes('game.js?v=42')&&html.includes('og-preview.png?v=42')&&html.includes('icon-dragon.png?v=42'),'v41: index cache busting v=42');
- assert.ok(js.includes('SPRITE_VERSION=42,')&&js.includes('SAVE_VERSION=40'),'v41: SPRITE_VERSION 41, SAVE_VERSION stays 40 (save compatible)');
- console.log('PASS v41-1: #mapMute pinned top-right (position:absolute; top:8px; right:8px; left:auto) clear of the top-left region chip; bottom stacks unchanged; cache v=42, SAVE_VERSION 40 kept');
+ assert.ok(html.includes('game.js?v=43')&&html.includes('og-preview.png?v=43')&&html.includes('icon-dragon.png?v=43'),'v41: index cache busting v=42');
+ assert.ok(js.includes('SPRITE_VERSION=43,')&&js.includes('SAVE_VERSION=40'),'v41: SPRITE_VERSION 41, SAVE_VERSION stays 40 (save compatible)');
+ console.log('PASS v41-1: #mapMute pinned top-right (position:absolute; top:8px; right:8px; left:auto) clear of the top-left region chip; bottom stacks unchanged; cache v=43, SAVE_VERSION 40 kept');
  console.log('ALL v41 TESTS PASSED');
 }
 
@@ -3918,7 +3929,7 @@ async function __v42Tests(){
   assert.equal(run('showHeroCutin("rudolph")'),true,'v42: first sortie shows the cut-in');
   assert.equal(run('heroCutinT'),.65);
   assert.equal(run('$("heroCutin").hidden'),false);
-  assert.ok(run('$("heroCutinImg").src').includes('sprites/rudolph.png?v=42'),'v42: 3D rudolph sprite in the cut-in');
+  assert.ok(run('$("heroCutinImg").src').includes('sprites/rudolph.png?v=43'),'v42: 3D rudolph sprite in the cut-in');
   assert.equal(run('$("heroCutinName").textContent'),'루돌프');assert.ok(run('$("heroCutinLine").textContent').length>0,'v42: one-line quote');
   assert.equal(run('showHeroCutin("rudolph")'),false,'v42: only once per run');
   run('tickHeroCutin(.65)');assert.equal(run('$("heroCutin").hidden'),true,'v42: hides after 0.65s');
@@ -3964,10 +3975,177 @@ async function __v42Tests(){
  }
  // 7) 캐시 버스팅 · 버전
  {
-  assert.ok(html.includes('game.js?v=42')&&html.includes('og-preview.png?v=42')&&html.includes('icon-dragon.png?v=42'),'v42: index cache busting v=42');
-  assert.ok(js.includes('SPRITE_VERSION=42,')&&js.includes('SAVE_VERSION=40'),'v42: SPRITE_VERSION 42, SAVE_VERSION stays 40');
-  assert.equal(run('SPRITE_VERSION'),42);
-  console.log('PASS v42-7: cache v=42 (game.js, og-preview, icon-dragon), SPRITE_VERSION 42, SAVE_VERSION 40 kept');
+  assert.ok(html.includes('game.js?v=43')&&html.includes('og-preview.png?v=43')&&html.includes('icon-dragon.png?v=43'),'v42: index cache busting v=42');
+  assert.ok(js.includes('SPRITE_VERSION=43,')&&js.includes('SAVE_VERSION=40'),'v42: SPRITE_VERSION 43, SAVE_VERSION stays 40');
+  assert.equal(run('SPRITE_VERSION'),43);
+  console.log('PASS v42-7: cache v=43 (game.js, og-preview, icon-dragon), SPRITE_VERSION 43, SAVE_VERSION 40 kept');
   console.log('ALL v42 TESTS PASSED');
  }
+}
+
+// ================= v43 — 보물상자 무료 즉시 열기 · 패배 3초 자동 다시 도전 · 결과 팝업 총 점수 합산 tests =================
+async function __v43Tests(){
+ const html=fs.readFileSync('index.html','utf8'),js=fs.readFileSync('game.js','utf8'),rd=fs.readFileSync('README.md','utf8');
+ run('reset(0)');assert.equal(__timers.size,0,'v43: no leftover timers before v43 tests');
+ // 1) 보물상자 무료(0G) 즉시 열기 + 보상 범위
+ {
+  assert.equal(run('CHEST_COST'),0);assert.equal(run('CHEST_MIN'),50);assert.equal(run('CHEST_MAX'),100);assert.equal(run('CHEST_STEP'),5);assert.equal(run('CHEST_JACKPOT'),150);assert.equal(run('CHEST_JACKPOT_CHANCE'),0.1);
+  assert.equal(run('decoCost({deco:"chest"})'),0,'v43: chest cost 0G');assert.equal(run('decoCost({deco:"tomb"})'),45,'v43: tomb cost still 45G');
+  // reward roll ranges: r<0.1 → 150 jackpot; otherwise 50..100 in 5G steps
+  runRnd(0,'reset(0);globalThis.__r=chestRewardRoll(tiles.find(t=>t.deco==="chest"))');assert.equal(run('__r.amount'),150);assert.equal(run('__r.jackpot'),true);
+  runRnd(0.0999,'reset(0);globalThis.__r=chestRewardRoll(tiles.find(t=>t.deco==="chest"))');assert.equal(run('__r.amount'),150);assert.equal(run('__r.jackpot'),true);
+  runRnd(0.1,'reset(0);globalThis.__r=chestRewardRoll(tiles.find(t=>t.deco==="chest"))');assert.equal(run('__r.amount'),50);assert.equal(run('__r.jackpot'),false);
+  runRnd(0.9999,'reset(0);globalThis.__r=chestRewardRoll(tiles.find(t=>t.deco==="chest"))');assert.equal(run('__r.amount'),100);assert.equal(run('__r.jackpot'),false);
+  const seen=new Set();
+  for(let k=0;k<200;k++){const r=0.1+k*(0.9/200);runRnd(r,'reset(0);globalThis.__r=chestRewardRoll(tiles.find(t=>t.deco==="chest"))');const amt=run('__r.amount');assert.equal(run('__r.jackpot'),false);assert.ok(amt>=50&&amt<=100&&amt%5===0,'v43: normal reward 50..100 in 5G steps ('+amt+')');seen.add(amt)}
+  assert.ok(seen.has(50)&&seen.has(100)&&seen.size>=10,'v43: spread covers 50..100 (5G step), got '+seen.size+' values');
+  // tap opens immediately (no confirm panel)
+  runRnd(0.5,'reset(2);gold=100;const c=tiles.find(t=>t.deco==="chest");globalThis.__c43=c;selectTile(c)');
+  assert.equal(run('gold'),170,'v43: tap opens instantly — 0G cost, +70G reward');
+  assert.equal(run('__c43.deco'),'','v43: chest tile cleared on the same tap');
+  assert.equal(run('selectedDeco'),null,'v43: never parked in the confirm bar');
+  assert.ok(run('fx.some(f=>f.kind==="gemRing")&&fx.some(f=>f.kind==="santaSpark")&&fx.some(f=>f.kind==="pop"&&f.text==="🎁 +70G")'),'v43: gemRing + santaSpark + floating 🎁 +70G');
+  assert.equal(run('notice'),'🎁 보물상자에서 +70G 발견!','v43: status line notice');
+  // jackpot tap
+  runRnd(0.05,'reset(0);gold=100;selectTile(tiles.find(t=>t.deco==="chest"))');
+  assert.equal(run('gold'),250,'v43: free jackpot tap +150G');
+  assert.equal(run('notice'),'🎁 대박! 보물상자에서 +150G 발견!','v43: jackpot notice');
+  assert.ok(run('fx.some(f=>f.kind==="pop"&&f.text==="🎁 대박! +150G")'),'v43: jackpot floating text');
+  // autoBuild never eats the chest
+  run('reset(0);gold=500;autoBuild=true;autoSkill=false;for(let i=0;i<8;i++)autoPlayTick();autoBuild=false;sync()');
+  assert.equal(run('tiles.filter(t=>t.deco==="chest").length'),1,'v43: autoBuild does not open or remove the chest');
+  // daily challenge: deterministic reward independent of Math.random
+  run('enterDaily("2026-12-25");gold=100;selectTile(tiles.find(t=>t.deco==="chest"));globalThis.__dg1=gold-100');
+  runRnd(0,'enterDaily("2026-12-25");gold=100;selectTile(tiles.find(t=>t.deco==="chest"));globalThis.__dg2=gold-100');
+  run('reset(0);enterDaily("2026-12-25");gold=100;selectTile(tiles.find(t=>t.deco==="chest"));globalThis.__dg3=gold-100');
+  assert.equal(run('__dg1'),run('__dg2'),'v43: daily chest reward is deterministic (seeded PRNG, ignores Math.random)');
+  assert.equal(run('__dg1'),run('__dg3'),'v43: daily chest reward repeats on the same date');
+  assert.ok(run('__dg1')>=50&&run('__dg1')<=150,'v43: daily reward within range ('+run('__dg1')+')');
+  run('reset(0)');
+  // tomb untouched
+  run('reset(1);gold=200;removeDeco(tiles.find(t=>t.deco==="tomb"))');assert.equal(run('gold'),200-45+60,'v43: tomb seal still 45G → +60G');
+  // wording
+  assert.ok(html.includes('상자는 무료로 열면 50~100G(10% 대박 150G)!'),'v43: help text updated');
+  assert.ok(!/보물상자[^<]{0,20}40G/.test(html)&&!js.includes('열기 ${cost} G')&&!js.includes('80G~150G'),'v43: no old 40G chest wording left');
+  console.log('PASS v43-1: treasure chest free (0G) instant open on tap → 50~100G (5G step) or 10% 150G jackpot, gemRing/santaSpark/floating +XXG/notice, deterministic in daily, tomb untouched, wording updated');
+ }
+ // 2) 패배 3초 자동 다시 도전
+ {
+  run('reset(0);christmasEnabled=true;autoMode=false;sync();finish(false)');
+  assert.equal(run('resultKind'),'loss');assert.equal(run('retryTimer')!==null,true,'v43: loss schedules the retry timer');assert.equal(__timers.size,1);
+  assert.equal(run('$("resultPrimary").textContent'),'다시 도전 (3초)');
+  assert.equal(run('$("resultPrimary").dataset.retry'),'3');
+  advanceTimers(1000);assert.equal(run('$("resultPrimary").textContent'),'다시 도전 (2초)');
+  advanceTimers(1000);assert.equal(run('$("resultPrimary").textContent'),'다시 도전 (1초)');
+  advanceTimers(1000);
+  assert.equal(run('resultKind'),null,'v43: after 3s the loss screen auto-restarts');
+  assert.equal(run('phase'),'ready');assert.equal(run('wave'),0);assert.equal(run('gold'),180);assert.equal(run('hp'),20);assert.equal(run('mapIndex'),0);
+  assert.equal(run('retryTimer'),null);assert.equal(__timers.size,0);assert.equal(run('$("result").style.display'),'none');
+  assert.equal(run('$("resultPrimary").textContent'),'다시 도전');
+  // same stage + auto flags kept
+  run('reset(3);christmasEnabled=true;autoMode=false;autoBuild=true;autoSkill=false;sync();finish(false)');
+  assert.equal(run('resultKind'),'loss');assert.equal(__timers.size,1);
+  advanceTimers(3000);
+  assert.equal(run('mapIndex'),3,'v43: auto-retry restarts the same stage');
+  assert.equal(run('gold'),180+150*3);assert.equal(run('autoBuild'),true,'v43: build auto stays ON across the retry');
+  run('autoBuild=false;autoSkill=false;sync()');
+  // manual 다시 도전 — immediate + timer cleared
+  run('reset(0);christmasEnabled=true;autoMode=false;sync();finish(false)');
+  assert.equal(__timers.size,1);
+  run('$("resultPrimary").onclick()');
+  assert.equal(run('resultKind'),null);assert.equal(run('phase'),'ready');assert.equal(run('retryTimer'),null);assert.equal(__timers.size,0,'v43: manual 다시 도전 clears the countdown');
+  advanceTimers(5000);assert.equal(run('phase'),'ready');assert.equal(run('wave'),0);
+  // 단계 고르기 cancels; closing the picker never restarts it
+  run('reset(0);christmasEnabled=true;autoMode=false;sync();finish(false)');
+  run('$("stagePickerBtn").onclick()');
+  assert.equal(run('$("stagePicker").style.display'),'flex');assert.equal(run('retryTimer'),null);assert.equal(__timers.size,0,'v43: 단계 고르기 cancels auto-retry');
+  advanceTimers(5000);assert.equal(run('resultKind'),'loss');assert.equal(run('mapIndex'),0);
+  run('$("closeStagePicker").onclick()');advanceTimers(5000);assert.equal(run('resultKind'),'loss');
+  // 공유 cancels
+  run('reset(0);christmasEnabled=true;autoMode=false;sync();finish(false)');
+  assert.equal(__timers.size,1);
+  await run('$("share").onclick()');
+  assert.equal(run('retryTimer'),null);assert.equal(__timers.size,0,'v43: 공유 cancels auto-retry');
+  advanceTimers(5000);assert.equal(run('resultKind'),'loss');
+  // 기록 보기 · 도움말 · 메뉴 cancels
+  run('reset(0);christmasEnabled=true;autoMode=false;sync();finish(false)');
+  run('$("historyBtn").onclick()');assert.equal(__timers.size,0,'v43: 기록 보기 cancels auto-retry');run('$("closeHistory").onclick()');
+  advanceTimers(5000);assert.equal(run('resultKind'),'loss');
+  run('reset(0);christmasEnabled=true;autoMode=false;sync();finish(false)');
+  run('$("help").onclick()');assert.equal(__timers.size,0,'v43: 도움말 cancels auto-retry');run('$("closeHelp").onclick()');
+  advanceTimers(5000);assert.equal(run('resultKind'),'loss');
+  run('reset(0);christmasEnabled=true;autoMode=false;sync();finish(false)');
+  run('$("menuToggle").onclick()');assert.equal(__timers.size,0,'v43: 메뉴 열기 cancels auto-retry');
+  run('$("menuToggle").onclick()');
+  advanceTimers(5000);assert.equal(run('resultKind'),'loss');
+  run('$("resultPrimary").onclick()');
+  // intermediate win keeps the 5s next-stage countdown; no retry timer on a win
+  run('reset(0);christmasEnabled=true;autoMode=false;sync();hp=20;finish(true)');
+  assert.equal(run('nextStageTimer')!==null,true,'v43: intermediate win keeps the 5s next-stage countdown');
+  assert.equal(run('retryTimer'),null,'v43: no retry timer on a win');assert.equal(__timers.size,1);
+  advanceTimers(5000);assert.equal(run('mapIndex'),1);assert.equal(__timers.size,0);
+  // final stage (6) win → no auto retry
+  run('reset(5);christmasEnabled=true;autoMode=false;sync();hp=20;finish(true)');
+  assert.equal(run('resultKind'),'win');assert.equal(run('nextStageTimer'),null);assert.equal(run('retryTimer'),null);assert.equal(__timers.size,0,'v43: final stage win has no auto-retry');
+  advanceTimers(5000);assert.equal(run('mapIndex'),5);assert.equal(run('resultKind'),'win');
+  run('$("resultPrimary").onclick()');assert.equal(run('endless'),true);assert.equal(__timers.size,0);
+  run('reset(0);endless=false;autoMode=false;christmasEnabled=isChristmas()');
+  console.log('PASS v43-2: defeat screen auto-retries after 3s (다시 도전 (3초)→(2초)→(1초) → same-stage reset, auto flags kept), manual click immediate, stage picker/share/history/help/menu cancel the timer, intermediate-win 5s next-stage kept, final-stage win never auto-retries');
+ }
+ // 3) 결과 팝업 총 점수 합산
+ {
+  delete store['rune-bastion-best-map'];delete store['rune-bastion-best'];
+  run('best=0;bestByMap=loadBestByMap(0);reset(0);');
+  assert.equal(run('MAPS.length'),6);
+  assert.equal(run('totalBestScore()'),0);
+  assert.ok(html.includes('id="resultTotalBest"')&&html.includes('id="resultRunScore"')&&html.includes('id="resultTotalDelta"')&&html.includes('id="resultRunLabel"'),'v43: result popup has total sum + run score + delta elements');
+  assert.ok(!html.includes('5단계 합산')&&!js.includes('5단계 합산'),'v43: no stale 5단계 합산 label');
+  assert.ok(run('renderBestUi.toString()').includes('totalBestScore()')&&run('renderBestUi.toString()').includes('${MAPS.length}단계 합산 총점'),'v43: label uses the real stage count (MAPS.length = 6)');
+  run('reset(0);score=3000;hp=20;finish(true)');
+  assert.equal(run('score'),8000);
+  assert.equal(run('bestByMap[0]'),8000);
+  assert.equal(run('$("finalScore").textContent'),'8,000');
+  assert.equal(run('$("resultRunScore").textContent'),'이번 판 점수 8,000점','v43: run score stat');
+  assert.equal(run('$("resultTotalBest").textContent'),'🏆 6단계 합산 총점 8,000점','v43: total updated immediately with the new best');
+  assert.equal(run('$("resultTotalDelta").hidden'),false,'v43: delta shown when the map best rose');
+  assert.equal(run('$("resultTotalDelta").textContent'),'이번 판에서 +8,000점');
+  assert.ok(html.includes('id="resultRunLabel">이번 판 점수<'),'v43: score caption reads 이번 판 점수');
+  // all six maps counted
+  run('bestByMap=[100,200,300,400,500,600];sync()');
+  assert.equal(run('totalBestScore()'),2100);
+  assert.equal(run('$("resultTotalBest").textContent'),'🏆 6단계 합산 총점 2,100점');
+  // finish on map 3 (index 2, best 300) with 1500+5000 → 6,500: total = 8300, gain +6,200
+  run('reset(2);score=1500;hp=20;finish(true)');
+  assert.equal(run('bestByMap[2]'),6500);
+  assert.equal(run('totalBestScore()'),100+200+6500+400+500+600);
+  assert.equal(run('$("resultTotalBest").textContent'),'🏆 6단계 합산 총점 8,300점');
+  assert.equal(run('$("resultTotalDelta").textContent'),'이번 판에서 +6,200점');
+  assert.equal(run('$("resultRunScore").textContent'),'이번 판 점수 6,500점');
+  // lower score keeps the best total and hides the delta
+  run('reset(2);score=100;finish(false)');
+  assert.equal(run('$("resultTotalBest").textContent'),'🏆 6단계 합산 총점 8,300점','v43: total keeps the updated best');
+  assert.equal(run('$("resultTotalDelta").hidden'),true,'v43: no delta when the best did not change');
+  assert.equal(run('$("resultRunScore").textContent'),'이번 판 점수 100점');
+  assert.equal(run('$("resultMapBest").textContent'),'맵 최고점 6,500점');
+  run('$("resultPrimary").onclick()');assert.equal(__timers.size,0);
+  // daily run: total stays the regular 6-map sum, no delta
+  run('enterDaily("2026-12-25");score=9999;hp=20;finish(true)');
+  assert.equal(run('$("resultTotalBest").textContent'),'🏆 6단계 합산 총점 8,300점');
+  assert.equal(run('$("resultTotalDelta").hidden'),true);
+  assert.equal(run('$("resultRunScore").textContent'),'이번 판 점수 14,999점');
+  run('reset(0)');assert.equal(run('lastTotalGain'),0);
+  assert.ok(/\.best-pill\.total\{[^}]*flex:1 0 100%[^}]*font-size:clamp\(15px,4\.5vw,18px\)/.test(html),'v43: total sum is a full-width large gold badge');
+  assert.ok(html.includes('.best-pill[hidden]{display:none!important}'),'v43: hidden delta chip stays hidden');
+  console.log('PASS v43-3: result popup total sum — 🏆 6단계 합산 총점 = totalBestScore() over all 6 maps, immediately reflects a new map best (recordBest → renderBestUi), plus 이번 판 점수 / 맵 최고점 / 이번 판에서 +N점 chips, daily keeps the regular total');
+ }
+ // 4) 버전 · 문서
+ {
+  assert.ok(html.includes('game.js?v=43')&&html.includes('og-preview.png?v=43')&&html.includes('icon-dragon.png?v=43'),'v43: index cache busting v=43');
+  assert.ok(js.includes('SPRITE_VERSION=43,')&&js.includes('SAVE_VERSION=40'),'v43: SPRITE_VERSION 43, SAVE_VERSION stays 40');
+  assert.equal(run('SPRITE_VERSION'),43);
+  assert.ok(rd.includes('- **v43**')&&rd.includes('보물상자 무료(0G)'),'v43: README changelog line');
+  console.log('PASS v43-4: cache v=43 (game.js, og-preview, icon-dragon), SPRITE_VERSION 43, SAVE_VERSION 40 kept, README v43 line');
+ }
+ run('reset(0)');
+ console.log('ALL v43 TESTS PASSED');
 }
