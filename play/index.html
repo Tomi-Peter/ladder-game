@@ -125,8 +125,10 @@ button:focus-visible{outline:3px solid #ffcf71;outline-offset:2px}
 .statusline .notice[data-warn="1"]{color:#ffe066;text-shadow:0 0 12px #ff9a3d,0 0 4px #ff6a2f,0 1px 2px #031217;letter-spacing:.2px}
 
 /* ── Contextual upgrade strip (only while a tower/castle is selected) ── */
-.upgrade{position:absolute;inset:0;z-index:5;display:none;align-items:center;gap:6px;padding:7px;border:1px solid #e1c0808c;border-radius:10px;background:#173941;box-shadow:0 8px 22px #04141fc4}
-.upgrade .desc{flex:1;min-width:0;font-size:12.5px;font-weight:850;line-height:1.25;letter-spacing:-.3px;overflow:hidden}
+.upgrade{position:absolute;inset:0;z-index:5;display:none;flex-wrap:wrap;align-items:center;align-content:center;justify-content:center;column-gap:6px;row-gap:4px;padding:6px 7px;border:1px solid #e1c0808c;border-radius:10px;background:#173941;box-shadow:0 8px 22px #04141fc4}
+.upgrade .desc{flex:1 1 100%;min-width:0;font-size:12.5px;font-weight:850;line-height:1.2;letter-spacing:-.3px;overflow:hidden;text-align:center}
+.upgrade .desc small{display:inline;margin-left:4px}
+.upgrade .desc small:last-child{display:block;margin-left:0}
 .upgrade .desc small{display:block;color:#9dc5c5;font-size:10px;font-weight:500;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .mini{border-radius:8px;background:#3d6866;padding:8px 9px;font-weight:800;font-size:12px;white-space:nowrap}
 .upgrade .mini{min-height:38px}
