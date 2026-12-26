@@ -3,20 +3,20 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover"><meta name="theme-color" content="#102e38"><title>룬의 성채 | Rune Bastion</title>
 <meta name="description" content="화염·얼음·번개 3속성 드래곤 순환 · 7개 전장(최대 8×11) · 3~10웨이브 · 🔮 저주 토템 · 쌍관문 곡선 차선(5·6단계 Y 합류 · 7단계 두 갈래) · 🕳️ 싱크홀 재해! 타워와 스킬, 💎 보석 영웅 강화로 룬의 성채를 지켜라!">
-<link rel="icon" type="image/png" href="sprites/castle.png?v=57"><link rel="apple-touch-icon" href="sprites/castle.png?v=57">
-<link rel="preload" as="image" href="sprites/icon-dragon.png?v=57">
-<link rel="preload" as="image" href="sprites/icon-dragon-fire.png?v=57">
-<link rel="preload" as="image" href="sprites/icon-dragon-lightning.png?v=57">
+<link rel="icon" type="image/png" href="sprites/castle.png?v=58"><link rel="apple-touch-icon" href="sprites/castle.png?v=58">
+<link rel="preload" as="image" href="sprites/icon-dragon.png?v=58">
+<link rel="preload" as="image" href="sprites/icon-dragon-fire.png?v=58">
+<link rel="preload" as="image" href="sprites/icon-dragon-lightning.png?v=58">
 <meta property="og:type" content="website">
 <meta property="og:title" content="룬의 성채">
 <meta property="og:description" content="화염·얼음·번개 3속성 드래곤 순환 · 7개 전장(최대 8×11) · 3~10웨이브 · 🔮 저주 토템 · 쌍관문 곡선 차선(5·6단계 Y 합류 · 7단계 두 갈래) · 🕳️ 싱크홀 재해! 타워와 스킬, 💎 보석 영웅 강화로 룬의 성채를 지켜라! 내 점수 기록에 도전해 보세요.">
 <meta property="og:url" content="https://tomi-peter.github.io/ladder-game/play/">
-<meta property="og:image" content="https://tomi-peter.github.io/ladder-game/play/og-preview.png?v=57">
+<meta property="og:image" content="https://tomi-peter.github.io/ladder-game/play/og-preview.png?v=58">
 <meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="룬의 성채">
 <meta name="twitter:description" content="화염·얼음·번개 3속성 드래곤 순환 · 7개 전장(최대 8×11) · 3~10웨이브 · 🔮 저주 토템 · 쌍관문 곡선 차선(5·6단계 Y 합류 · 7단계 두 갈래) · 🕳️ 싱크홀 재해! 타워와 스킬, 💎 보석 영웅 강화로 룬의 성채를 지켜라! 내 점수 기록에 도전해 보세요.">
-<meta name="twitter:image" content="https://tomi-peter.github.io/ladder-game/play/og-preview.png?v=57">
+<meta name="twitter:image" content="https://tomi-peter.github.io/ladder-game/play/og-preview.png?v=58">
 <style>
 *{box-sizing:border-box}
 @property --fill{syntax:'<number>';inherits:true;initial-value:0}
@@ -849,6 +849,24 @@ button:focus-visible{outline:3px solid #ffcf71;outline-offset:2px}
 .hud-right .gold-cell{flex:1.05}.hud-right .gem-cell{flex:.55}.hud-right .score-cell{flex:1.15}
 .combo-banner{top:calc(100% + 118px)}
 .sinkhole-ico{display:inline-block;width:.95em;height:.95em;border-radius:50%;vertical-align:-.12em;background:radial-gradient(circle at 50% 50%,#000 0 42%,#5a3a2a 58%,#c98a5a 78%,#0000 82%);box-shadow:inset 0 0 0 1.5px #8a5a3a}/* v57: 🕳️ 글리프가 납작한 타원으로 렌더링돼 CSS 원으로 교체 *//* v56: 대박 배너(맵 상단 10%)와 세로 분리 */
+
+/* v58: 텍스트 정리 · HUD 칸 비율 · 점수 폰트 고정 · 도움말 하단 버튼 */
+.hud{grid-template-columns:minmax(0,.56fr) minmax(0,1.9fr) 34px}
+.hud-left .castle-cell{flex:1.05}.hud-left .wave-cell{flex:.62}
+.hud-right .gold-cell{flex:1.12}.hud-right .gem-cell{flex:.5}.hud-right .score-cell{flex:1.22}
+#gemBox{min-width:46px;flex:0 0 46px}
+#gemBox[data-locked="1"]{opacity:.45}
+.hud-cell.gold-cell .gold-lbl{flex:0 0 auto;white-space:nowrap}
+.hud-group .hud-cell.score-cell .hud-val b#score,.hud-group .hud-cell.score-cell[data-combo="1"] .hud-val b#score{font-size:clamp(19px,5.6vw,24px);letter-spacing:-1px}
+.hud-group .hud-cell.score-cell[data-combo="1"] .hud-label{font-size:clamp(8px,2.25vw,9px);letter-spacing:-.2px}
+.score-cell[data-combo="1"]{justify-content:center;padding-top:0}
+.notice-toast{display:none!important}
+.statusline .notice{font-size:13px}
+#helpOverlay .modal{max-height:96dvh;overflow-y:auto;padding:14px 16px 12px;font-size:13.5px;line-height:1.45}
+#helpOverlay .modal h1{font-size:22px;margin:2px 0 6px}
+#helpOverlay .help-list li{margin:6px 0}
+#helpOverlay .modal .modalbtn{margin-top:6px}
+@media (max-height:700px){.hud-group .hud-cell.score-cell .hud-val b#score,.hud-group .hud-cell.score-cell[data-combo="1"] .hud-val b#score{font-size:20px}}
 </style></head><body>
 <main class="app" id="app">
 <header class="hud">
@@ -880,10 +898,10 @@ button:focus-visible{outline:3px solid #ffcf71;outline-offset:2px}
 <div class="combat-scroll" id="combatScroll">
 <button class="wave" id="nextWave">전투 시작</button>
 <button class="skill" id="burst" aria-label="충격파"><i class="skill-symbol" aria-hidden="true">✦</i><em class="skill-label">충격파</em><span class="skill-price" id="price-burst">30G</span><span class="skill-count" hidden></span></button>
-<button class="skill" id="freeze" aria-label="빙결"><i class="skill-symbol" aria-hidden="true">❄</i><em class="skill-label"><span class="long">빙결</span><span class="short">빙결</span></em><span class="skill-price" id="price-freeze">30G</span><span class="skill-count" hidden></span></button>
+<button class="skill" id="freeze" aria-label="빙결"><i class="skill-symbol" aria-hidden="true">❄</i><em class="skill-label">빙결</em><span class="skill-price" id="price-freeze">30G</span><span class="skill-count" hidden></span></button>
 <button class="skill rudolph-skill" id="rudolph" hidden aria-label="루돌프 출격: 두 발로 달려가 쌍검과 검기 난무"><i class="skill-symbol" aria-hidden="true">🦌</i><em class="skill-label">루돌프</em><span class="skill-price" id="price-rudolph">40G</span><span class="skill-count" hidden></span></button>
 <button class="skill santa-skill" id="santa" hidden aria-label="산타 공격: 썰매와 선물·별똥별 폭격"><i class="skill-symbol" aria-hidden="true">🎅</i><em class="skill-label">산타</em><span class="skill-price" id="price-santa">70G</span><span class="skill-count" hidden></span></button>
-<button class="skill dragon-skill" id="dragon" data-element="fire" aria-label="화염 드래곤 소환: 비행하며 화염 브레스 광역 공격"><i class="skill-symbol skill-icon" aria-hidden="true"><img class="skill-img" src="sprites/icon-dragon-fire.png?v=57" alt="" width="26" height="26" draggable="false"></i><em class="skill-label"><span class="long">화염용</span><span class="short">화염용</span></em><span class="skill-price" id="price-dragon">100G</span><span class="skill-count" hidden></span></button>
+<button class="skill dragon-skill" id="dragon" data-element="fire" aria-label="화염 드래곤 소환: 비행하며 화염 브레스 광역 공격"><i class="skill-symbol skill-icon" aria-hidden="true"><img class="skill-img" src="sprites/icon-dragon-fire.png?v=58" alt="" width="26" height="26" draggable="false"></i><em class="skill-label"><span class="long">화염용</span></em><span class="skill-price" id="price-dragon">100G</span><span class="skill-count" hidden></span></button>
 </div>
 </section>
 <div class="overlay" id="result" role="dialog" aria-modal="true" aria-labelledby="resultTitle"><div class="modal result-card" id="resultCard">
@@ -911,4 +929,4 @@ button:focus-visible{outline:3px solid #ffcf71;outline-offset:2px}
 <div class="overlay" id="heroOverlay" role="dialog" aria-modal="true" aria-labelledby="heroTitle"><div class="modal hero-card"><button class="modal-x" id="closeHeroX" aria-label="영웅 강화 닫기">×</button><h1 id="heroTitle">⭐ 영웅 강화</h1><p>💎 보석 전용 · 레벨당 공격력 +35% · 쿨타임 30/45초 <b class="hero-gems" id="heroGems">보유 💎 0</b></p><div class="hero-list" id="heroList"></div><div class="hero-toast" id="heroToast" hidden aria-live="polite"></div><button id="closeHero" class="modalbtn secondary">닫기</button></div></div>
 <div class="overlay" id="changelogOverlay" role="dialog" aria-modal="true" aria-labelledby="changelogTitle"><div class="modal history-card changelog-card"><button class="modal-x" id="closeChangelogX" aria-label="업데이트 내역 닫기">×</button><h1 id="changelogTitle">📜 업데이트 내역</h1><p>최신 버전부터 · 주요 패치노트</p><div class="changelog-list" id="changelogList"></div><button id="closeChangelog" class="modalbtn secondary">닫기</button></div></div>
 <canvas id="fxOverlay" aria-hidden="true"></canvas>
-<audio id="bgmAudio" src="audio/bgm.mp3" preload="none" loop></audio><script src="game.js?v=57"></script></body></html>
+<audio id="bgmAudio" src="audio/bgm.mp3" preload="none" loop></audio><script src="game.js?v=58"></script></body></html>
