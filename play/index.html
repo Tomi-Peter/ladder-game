@@ -3,19 +3,19 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover"><meta name="theme-color" content="#102e38"><title>룬의 성채 | Rune Bastion</title>
 <meta name="description" content="화염·얼음·번개 3속성 드래곤 순환 · 7개 전장(최대 8×11) · 3~10웨이브 · 🔮 저주 토템 · 쌍관문 곡선 차선(5·6단계 Y 합류 · 7단계 두 갈래) · 🕳️ 싱크홀 재해! 타워와 스킬, 💎 보석 영웅 강화로 룬의 성채를 지켜라!">
-<link rel="preload" as="image" href="sprites/icon-dragon.png?v=55">
-<link rel="preload" as="image" href="sprites/icon-dragon-fire.png?v=55">
-<link rel="preload" as="image" href="sprites/icon-dragon-lightning.png?v=55">
+<link rel="preload" as="image" href="sprites/icon-dragon.png?v=56">
+<link rel="preload" as="image" href="sprites/icon-dragon-fire.png?v=56">
+<link rel="preload" as="image" href="sprites/icon-dragon-lightning.png?v=56">
 <meta property="og:type" content="website">
 <meta property="og:title" content="룬의 성채">
 <meta property="og:description" content="화염·얼음·번개 3속성 드래곤 순환 · 7개 전장(최대 8×11) · 3~10웨이브 · 🔮 저주 토템 · 쌍관문 곡선 차선(5·6단계 Y 합류 · 7단계 두 갈래) · 🕳️ 싱크홀 재해! 타워와 스킬, 💎 보석 영웅 강화로 룬의 성채를 지켜라! 내 점수 기록에 도전해 보세요.">
 <meta property="og:url" content="https://tomi-peter.github.io/ladder-game/play/">
-<meta property="og:image" content="https://tomi-peter.github.io/ladder-game/play/og-preview.png?v=55">
+<meta property="og:image" content="https://tomi-peter.github.io/ladder-game/play/og-preview.png?v=56">
 <meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="룬의 성채">
 <meta name="twitter:description" content="화염·얼음·번개 3속성 드래곤 순환 · 7개 전장(최대 8×11) · 3~10웨이브 · 🔮 저주 토템 · 쌍관문 곡선 차선(5·6단계 Y 합류 · 7단계 두 갈래) · 🕳️ 싱크홀 재해! 타워와 스킬, 💎 보석 영웅 강화로 룬의 성채를 지켜라! 내 점수 기록에 도전해 보세요.">
-<meta name="twitter:image" content="https://tomi-peter.github.io/ladder-game/play/og-preview.png?v=55">
+<meta name="twitter:image" content="https://tomi-peter.github.io/ladder-game/play/og-preview.png?v=56">
 <style>
 *{box-sizing:border-box}
 @property --fill{syntax:'<number>';inherits:true;initial-value:0}
@@ -32,10 +32,10 @@ button:focus-visible{outline:3px solid #ffcf71;outline-offset:2px}
 .app[data-biome=void]{background:radial-gradient(ellipse at 50% 42%,#3d4a8c,#221f4a 64%,#0e0c24)}
 
 /* ── Single-row HUD ─────────────────────────────── */
-.hud{position:relative;display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.56fr) 34px;gap:4px;align-items:stretch;flex:0 0 auto;padding:2px 0 2px;z-index:30;overflow:visible}
+.hud{position:relative;display:grid;grid-template-columns:minmax(0,.72fr) minmax(0,1.74fr) 34px;gap:4px;align-items:stretch;flex:0 0 auto;padding:2px 0 2px;z-index:30;overflow:visible}
 /* v34: left group 성채·공격 (compact) | right group 골드·점수 with inline combo chips + 🔥 N연속 bar */
 .hud-group{display:grid;min-width:0;min-height:34px;background:#0e2b38ee;border:1px solid #719b9a75;border-radius:9px;overflow:visible;align-items:stretch;transform-origin:center}
-.hud-group.hud-left{grid-template-columns:1.35fr .88fr}
+.hud-group.hud-left{grid-template-columns:1.15fr .8fr}
 .hud-group.hud-right{position:relative;grid-template-columns:1.16fr 1fr;background:linear-gradient(#17414d,#102e3b);border-color:#f1cf82a6;box-shadow:inset 0 0 0 1px #f1cf8226}
 .hud-group.hud-right[data-gems="1"]{grid-template-columns:1.02fr .52fr 1.1fr}
 .hud-group.hud-right[data-combo="1"]{border-color:#ffe08ae6;box-shadow:0 0 10px #ffd97a66,inset 0 0 12px #ffd97a2e}
@@ -838,6 +838,15 @@ button:focus-visible{outline:3px solid #ffcf71;outline-offset:2px}
 .menu-pop{width:min(212px,64vw)}
 .menu-pop .menu-item{padding:7px 10px;font-size:12.5px}
 .combo-banner{top:calc(100% + 20px)}
+
+/* v56: 콤보 칩은 HUD 아래 고정 줄로 분리 — 골드·점수 숫자 가림 금지 */
+.hud-group.hud-right .gold-cell,.hud-group.hud-right .score-cell{position:relative;overflow:visible}
+.mult-chip{position:absolute;left:50%;top:calc(100% + 3px);transform:translateX(-50%);z-index:31;pointer-events:none;box-shadow:0 2px 6px #0009}
+.score-cell .combo-badge{top:calc(100% + 25px);bottom:auto;left:50%;transform:translateX(-50%)}/* v56: 배지는 HUD 아래 둘째 줄 */
+.hud-group{display:flex}
+.hud-left .castle-cell{flex:1.15}.hud-left .wave-cell{flex:.8}
+.hud-right .gold-cell{flex:1.05}.hud-right .gem-cell{flex:.55}.hud-right .score-cell{flex:1.15}
+.combo-banner{top:calc(100% + 118px)}/* v56: 대박 배너(맵 상단 10%)와 세로 분리 */
 </style></head><body>
 <main class="app" id="app">
 <header class="hud">
@@ -872,7 +881,7 @@ button:focus-visible{outline:3px solid #ffcf71;outline-offset:2px}
 <button class="skill" id="freeze" aria-label="빙결"><i class="skill-symbol" aria-hidden="true">❄</i><em class="skill-label"><span class="long">빙결</span><span class="short">빙결</span></em><span class="skill-price" id="price-freeze">30G</span><span class="skill-count" hidden></span></button>
 <button class="skill rudolph-skill" id="rudolph" hidden aria-label="루돌프 출격: 두 발로 달려가 쌍검과 검기 난무"><i class="skill-symbol" aria-hidden="true">🦌</i><em class="skill-label">루돌프</em><span class="skill-price" id="price-rudolph">40G</span><span class="skill-count" hidden></span></button>
 <button class="skill santa-skill" id="santa" hidden aria-label="산타 공격: 썰매와 선물·별똥별 폭격"><i class="skill-symbol" aria-hidden="true">🎅</i><em class="skill-label">산타</em><span class="skill-price" id="price-santa">70G</span><span class="skill-count" hidden></span></button>
-<button class="skill dragon-skill" id="dragon" data-element="fire" aria-label="화염 드래곤 소환: 비행하며 화염 브레스 광역 공격"><i class="skill-symbol skill-icon" aria-hidden="true"><img class="skill-img" src="sprites/icon-dragon-fire.png?v=55" alt="" width="26" height="26" draggable="false"></i><em class="skill-label"><span class="long">화염용</span><span class="short">화염용</span></em><span class="skill-price" id="price-dragon">100G</span><span class="skill-count" hidden></span></button>
+<button class="skill dragon-skill" id="dragon" data-element="fire" aria-label="화염 드래곤 소환: 비행하며 화염 브레스 광역 공격"><i class="skill-symbol skill-icon" aria-hidden="true"><img class="skill-img" src="sprites/icon-dragon-fire.png?v=56" alt="" width="26" height="26" draggable="false"></i><em class="skill-label"><span class="long">화염용</span><span class="short">화염용</span></em><span class="skill-price" id="price-dragon">100G</span><span class="skill-count" hidden></span></button>
 </div>
 </section>
 <div class="overlay" id="result" role="dialog" aria-modal="true" aria-labelledby="resultTitle"><div class="modal result-card" id="resultCard">
@@ -900,4 +909,4 @@ button:focus-visible{outline:3px solid #ffcf71;outline-offset:2px}
 <div class="overlay" id="heroOverlay" role="dialog" aria-modal="true" aria-labelledby="heroTitle"><div class="modal hero-card"><button class="modal-x" id="closeHeroX" aria-label="영웅 강화 닫기">×</button><h1 id="heroTitle">⭐ 영웅 강화</h1><p>💎 보석 전용 · 레벨당 공격력 +35% · 쿨타임 30/45/60초 고정 <b class="hero-gems" id="heroGems">보유 💎 0</b></p><div class="hero-list" id="heroList"></div><div class="hero-toast" id="heroToast" hidden aria-live="polite"></div><button id="closeHero" class="modalbtn secondary">닫기</button></div></div>
 <div class="overlay" id="changelogOverlay" role="dialog" aria-modal="true" aria-labelledby="changelogTitle"><div class="modal history-card changelog-card"><button class="modal-x" id="closeChangelogX" aria-label="업데이트 내역 닫기">×</button><h1 id="changelogTitle">📜 업데이트 내역</h1><p>최신 버전부터 · 주요 패치노트</p><div class="changelog-list" id="changelogList"></div><button id="closeChangelog" class="modalbtn secondary">닫기</button></div></div>
 <canvas id="fxOverlay" aria-hidden="true"></canvas>
-<audio id="bgmAudio" src="audio/bgm.mp3" preload="none" loop></audio><script src="game.js?v=55"></script></body></html>
+<audio id="bgmAudio" src="audio/bgm.mp3" preload="none" loop></audio><script src="game.js?v=56"></script></body></html>

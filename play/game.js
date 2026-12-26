@@ -96,7 +96,7 @@ const STAGE_COST_FROM=4,STAGE_COST_MULT=1.2,STAGE_OBSTACLE_MULT=1.5;
 const roundCost5=v=>Math.round(Number(v||0)/COST_ROUND)*COST_ROUND;
 // v40: gold income boost — kill gold ×1.3 (round, min +1G), wave clear +40×wave extra, golden goblin 220G
 const KILL_GOLD_MULT=.9,WAVE_GOLD_EXTRA=40,GOLD_CLEAR_MULT=.7; // v53 #21: 1~4단계 적 처치 골드 ×0.9 · 웨이브 보너스 ×0.7 (약 -30%) — 5~7단계는 쌍관문·보스 타격으로 원래 타이트해 기존 수입 유지(자동 클리어 승률 보존)
-const killGoldMultFor=(i=mapIndex)=>i<DUAL_GATE_FROM?KILL_GOLD_MULT:1.3,clearGoldMultFor=(i=mapIndex)=>i<DUAL_GATE_FROM?GOLD_CLEAR_MULT:1;
+const killGoldMultFor=(i=mapIndex)=>i<DUAL_GATE_FROM?KILL_GOLD_MULT:1.3,clearGoldMultFor=(i=mapIndex)=>i<DUAL_GATE_FROM?GOLD_CLEAR_MULT:.75;
 // ── v47: 6·7단계 골드 수급 상향 — 시작 골드 +80/+150, 처치 골드 ×1.15/×1.30, 웨이브 클리어 추가 +60/+100 ──
 const STAGE_GOLD_EXTRA=[0,0,0,0,0,80,150],STAGE_KILL_GOLD_MULT=[1,1,1,1,1,1.15,1.30],STAGE_WAVE_GOLD_EXTRA=[0,0,0,0,0,60,100];
 const stageGoldExtra=(i=mapIndex)=>STAGE_GOLD_EXTRA[Math.min(STAGE_GOLD_EXTRA.length-1,i)]||0;
@@ -163,6 +163,7 @@ function renderAchievements(){const list=$('achList');if(!list)return;achievemen
 function renderAch(){renderAchievements()}
 // ── v46: 📜 업데이트 내역 모달(최신순) + 기록/업데이트 내역 스크롤 잠금 ──
 const CHANGELOG=[
+ {v:56,title:'골드 조정 · 오토 계속 건설 · HUD 정리',desc:'• 5~7단계 웨이브 보너스 -25% · 최종 웨이브 보너스 상한 150G<br>• 오토는 골드 남으면 빈 명당에 계속 건설(웨이브당 2기·강화 수동 유지)<br>• 콤보 칩 HUD 아래 분리 · 토스트 중복 제거 · 발리스타 활 오버레이 제거'},
  {v:55,title:'수정 발리스타 · 오토 약화 · 수동 결과 전환',desc:'• 수정 발리스타 스프라이트 교체 · 성채 레벨 다음 단계 계승<br>• 오토 웨이브당 최대 2기 건설 · 강화는 수동 전용 · 결과 화면 수동 클릭 전환<br>• 단계 전환 초기화·골드 안내 · 일일 챌린지 표기 동기화 · UI 정렬 폴리시'},
  {v:54,title:'7단계 가운데 열 S자 두 갈래 · 오토 건설 우선',desc:'• 7단계 쌍관문 — 가운데 열(성채 열 col 3~4) 금지 해제: 전장을 가로지르는 랜덤 S자 두 갈래(center 우선 샘플링)<br>• 오토 건설 우선(단계별 목표 6·8·15·6·7기 채운 뒤 업그레이드) · 명당 최대 사거리 확대 · 상자 자동 열기 유지<br>• 캐시 v=54'},
  {v:53,title:'대규모 밸런스·가독성·이펙트 완성',desc:'• 1~4단계 골드 -30% · 스킬 비용 단계 비례 · 쿨타임 45초 · 영웅 강화 💎 30/60/120/200<br>• 드래곤 -27%·체공 8.4초 · 산타 -12% · 적 +22%·얇은 체력바 · 궁수 활 실루엣 · 대비 강화<br>• 팝업 합산·상한 12·2×/3× 생략 · 보스/성채 피해 경고 분리 · 일시정지 건설 · 보스 자동 1배속'},
@@ -301,7 +302,7 @@ const fmt=n=>Math.floor(n).toLocaleString('ko-KR');
 // JAEYEONG84 (boss) keeps its boss.png ↔ boss-b.png 2-frame pair.
 // Browser-only preloading; every renderer keeps its canvas art as an automatic fallback
 // when an image is missing, still loading, offline or running under Node (test.cjs).
-const SPRITE_VERSION=55,SPRITE_QUERY='?v='+SPRITE_VERSION;
+const SPRITE_VERSION=56,SPRITE_QUERY='?v='+SPRITE_VERSION;
 const SPRITE_PATHS={grunt:'./sprites/grunt.png',runner:'./sprites/runner.png',tank:'./sprites/tank.png',boss:'./sprites/boss.png','boss-golem':'./sprites/boss-golem.png','boss-lich':'./sprites/boss-lich.png',castle:'./sprites/castle.png',dragon:'./sprites/dragon.png','dragon-fire':'./sprites/dragon-fire.png','dragon-lightning':'./sprites/dragon-lightning.png',breath:'./sprites/breath.png',santa:'./sprites/santa.png',rudolph:'./sprites/rudolph.png','tower-arrow':'./sprites/tower-ballista-v55.png','tower-cannon':'./sprites/tower-cannon.png','tower-frost':'./sprites/tower-frost.png','tower-sniper':'./sprites/tower-sniper.png',trees:'./sprites/trees.png',rock:'./sprites/rock.png',gate:'./sprites/gate.png','grunt-b':'./sprites/grunt-b.png','runner-b':'./sprites/runner-b.png','tank-b':'./sprites/tank-b.png','boss-b':'./sprites/boss-b.png','boss-golem-b':'./sprites/boss-golem-b.png','boss-lich-b':'./sprites/boss-lich-b.png','rudolph-b':'./sprites/rudolph-b.png','grunt-f0':'./sprites/grunt-f0.png','grunt-f1':'./sprites/grunt-f1.png','grunt-f2':'./sprites/grunt-f2.png','grunt-f3':'./sprites/grunt-f3.png','runner-f0':'./sprites/runner-f0.png','runner-f1':'./sprites/runner-f1.png','runner-f2':'./sprites/runner-f2.png','runner-f3':'./sprites/runner-f3.png','tank-f0':'./sprites/tank-f0.png','tank-f1':'./sprites/tank-f1.png','tank-f2':'./sprites/tank-f2.png','tank-f3':'./sprites/tank-f3.png','boss-golem-f0':'./sprites/boss-golem-f0.png','boss-golem-f1':'./sprites/boss-golem-f1.png','boss-golem-f2':'./sprites/boss-golem-f2.png','boss-golem-f3':'./sprites/boss-golem-f3.png','boss-lich-f0':'./sprites/boss-lich-f0.png','boss-lich-f1':'./sprites/boss-lich-f1.png','boss-lich-f2':'./sprites/boss-lich-f2.png','boss-lich-f3':'./sprites/boss-lich-f3.png','rudolph-f0':'./sprites/rudolph-f0.png','rudolph-f1':'./sprites/rudolph-f1.png','rudolph-f2':'./sprites/rudolph-f2.png','rudolph-f3':'./sprites/rudolph-f3.png',slash:'./sprites/slash.png',shield:'./sprites/enemy-shield.png',healer:'./sprites/enemy-healer.png',knight:'./sprites/enemy-knight.png',"icon-dragon":'./sprites/icon-dragon.png','icon-dragon-fire':'./sprites/icon-dragon-fire.png','icon-dragon-lightning':'./sprites/icon-dragon-lightning.png','boss-abyss':'./sprites/boss-abyss.png',chest:'./sprites/chest.png',tomb:'./sprites/tomb.png',goblin:'./sprites/goblin.png',totem:'./sprites/totem.png'};
 const SPRITES={},SPRITE_TINTS={};
 const SPRITE_ENEMY_H={grunt:68,runner:58,tank:96,shield:80,healer:76,knight:104,boss:128,'boss-golem':138,'boss-lich':140,'boss-abyss':160,goblin:60} /* v53 #11: 적 본체 +21~25% 확대 */;
@@ -751,7 +752,7 @@ const NOTICE_MIN_IMPORTANT=3.2,NOTICE_MIN_ROUTINE=1.5,NOTICE_MIN_USER=1.8;
 let noticePunchKind='',noticePunchT=0,noticeImportant=false,noticeRoutinePending=null;
 function punchNotice(kind='gold'){const el=$('notice');if(!el||!el.dataset)return;const k=kind==='cyan'?'cyan':'gold';el.dataset.punch=k;noticePunchKind=k;noticePunchT=.62;if(typeof el.animate==='function'){try{el.animate([{transform:'translateY(-50%) scale(.88)'},{transform:'translateY(-50%) scale(1.16)',offset:.28},{transform:'translateY(-50%) scale(1)',offset:.7}],{duration:520,easing:'cubic-bezier(.2,1.4,.4,1)'})}catch{}}}
 function tickNoticePunch(dt){if(noticePunchT<=0)return;noticePunchT=Math.max(0,noticePunchT-dt);if(noticePunchT===0){const el=$('notice');if(el&&el.dataset&&el.dataset.punch===noticePunchKind)el.dataset.punch=''}}
-function noticePaint(s,hot,punch){const el=$('notice');if(!el)return;el.textContent=s;{const tt=$('noticeToast');if(tt){tt.hidden=!hot;if(hot)tt.textContent=s}}if(el.dataset){el.dataset.hot=hot?'1':'';if(punch||hot)punchNotice(punch||'gold');else el.dataset.punch=''}}
+function noticePaint(s,hot,punch){const el=$('notice');if(!el)return;if(!hot)el.textContent=s;/* v56: hot 문구는 토스트에만 — 하단 안내 제목과 중복 표시 금지 */{const tt=$('noticeToast');if(tt){tt.hidden=!hot;if(hot)tt.textContent=s}}if(el.dataset){el.dataset.hot=hot?'1':'';if(punch||hot)punchNotice(punch||'gold');else el.dataset.punch=''}}
 function applyNotice(s,sec=2.4,hot=false,punch=null,important=false,minHold){notice=s;const dur=Math.max(Number(sec)||0,minHold!==undefined?minHold:(important?NOTICE_MIN_IMPORTANT:NOTICE_MIN_ROUTINE));noticeTimer=dur;noticeImportant=!!important;noticeRoutinePending=null;noticePaint(s,hot,punch)}
 function say(s,sec=2.4,hot=false,punch=null,force=false){const important=!!(hot||punch||force);if(!important&&noticeTimer>0&&noticeImportant){noticeRoutinePending={s,sec,hot,punch};return}applyNotice(s,sec,hot,punch,important)}
 // 수동 오류(골드 부족 등)는 즉시 표시하되 1.8초만 보호(중요 이벤트 3.2초보다 짧아 UI 반응성 유지)
@@ -820,7 +821,7 @@ function sync(){
  const muteBtn=$('mapMute');if(muteBtn){muteBtn.setAttribute?.('aria-pressed',String(soundOn));if(muteBtn.dataset)muteBtn.dataset.muted=soundOn?'0':'1'}
  const countdown=!active&&phase==='ready'&&autoTimer>0?countdownNotice():null;
  const towerWarn=towerWarnActive(),buildNudge=buildNudgeT>0,towerWarnAll=towerWarn||buildNudge;
- $('notice').textContent=towerWarn?TOWER_WARN_TEXT:countdown||notice;
+ {const tt=$('noticeToast');$('notice').textContent=towerWarn?TOWER_WARN_TEXT:countdown||(tt&&!tt.hidden&&phase!=='over'?defaultNoticeText():notice)}/* v56: 토스트 표시 중 하단 안내는 기본 안내로 — 중복 금지 */
  if($('notice').dataset)$('notice').dataset.warn=towerWarnAll?'1':'0';
  $('nextWave').disabled=active||phase!=='ready'||autoTimer>0;$('nextWave').textContent=active?'전투 중':autoTimer>0?`${autoCountdownSec()}초 후`:wave===0?'전투 시작':'공격 시작';$('nextWave').title=autoTimer>0?`다음 공격까지 ${autoCountdownSec()}초`:'다음 웨이브 시작';
  const mode=!canPlay()?'battle':selectedCastle?'castle':selectedTower&&towers.includes(selectedTower)?'upgrade':selectedDeco&&selectedDeco.deco?'deco':selectedTile?'build':'battle';
@@ -1056,7 +1057,7 @@ const STAGE_START_GOLD_STEP=150;
 // v54: 건설 우선 목표 — 1~2단계 6기 · 3~4단계 8기 · 5단계 15기(명당 15칸 전부) · 6단계 6기 · 7단계 7기.
 //  winsim(시드 1~30·31~60, 60판)에서 5·6·7단계 승률이 건강하게 유지되는 가장 넓은 값으로 실측 선택:
 //  5단계 15기 46/60(77%) · 6단계 6기 47/60(78%) · 7단계 7기 46/60(77%) — 5단계 8기 36/60 · 6단계 7기 28/60 · 7단계 8기 33/60로 떨어진다
-const autoBuildTarget=()=>mapIndex>=6?7:mapIndex>=5?6:mapIndex>=4?15:mapIndex>=2?8:6;
+const autoBuildTarget=()=>99;/* v56: 골드 남으면 명당 빈 땅에 계속 건설(웨이브당 2기·강화 수동 유지) — sim 20시드: 오토 방치 1~4 전승·5~7 전패 유지 */
 const AUTO_INTERVAL=.3,AUTO_CYCLE=['arrow','frost','cannon','sniper'],AUTO_PRIME_COV=1,AUTO_READY_MAX=.8,
  AUTO_HERO_MIN_ENEMIES=5,AUTO_HERO_PATH_RATIO=.60,AUTO_BURST_MIN_ENEMIES=7,AUTO_BURST_PATH_RATIO=.65;
 // v54: 명당 기준은 가장 긴 사거리(저격탑 112px) — 궁수 사거리(102px) 밖이라 놀던 길 주변 땅까지 채운다
@@ -1242,7 +1243,7 @@ tickEnemyPowers(dt);tickDisaster(dt,rdt);tickDisasterVfx(dt,rdt);
 if(santaEvent)advanceSanta(dt/speed);if(rudolphEvent)advanceRudolph(dt/speed);if(dragonEvent)advanceDragon(dt/speed);if(sellConfirm>0)sellConfirm=Math.max(0,sellConfirm-dt/Math.max(1,speed));
 for(let t of towers){if((t.disableTimer||0)>0){t.disableTimer=Math.max(0,t.disableTimer-dt);continue}if(t.stunTimer>0){t.stunTimer=Math.max(0,t.stunTimer-dt);continue}if(t.slowTimer>0){t.slowTimer=Math.max(0,t.slowTimer-dt);t.cooldown=Math.max(0,t.cooldown-dt*.5)}else t.cooldown=Math.max(0,t.cooldown-dt);if(t.cooldown>0)continue;const target=findTarget(t);if(target){shoot(t,target);t.cooldown=towerReloadMax(t);}}
 enemies=enemies.filter(e=>e.alive);for(const s of shots){if((s.type==='frost'||s.type==='arrow')&&s.target.alive&&s.max-s.t<(s.type==='frost'?.24:.19)){s.tx=s.target.x;s.ty=s.target.y-targetHeight(s.target);s.gy=s.target.y}}shots=shots.filter(s=>(s.t-=dt/speed)>0);fx=fx.filter(f=>(f.t-=dt/speed)>0);
-if(hp<=0){finish(false);return}if(active&&spawnQueue.length===0&&enemies.length===0){active=false;completed=wave;const clearGold=Math.round((22+wave*5+WAVE_GOLD_EXTRA*wave+stageWaveGoldExtra())*clearGoldMultFor());gold+=clearGold;waveBonus=clearGold;const waveGems=stage5Unlocked()?(wave%5===0?WAVE_GEM_MULT5:WAVE_GEM):0;if(waveGems)addGems(waveGems);const perfect=!waveHit,waveBase=WAVE_CLEAR_SCORE*wave;score+=waveBase+(perfect?PERFECT_WAVE_SCORE:0);waveHit=false;if(perfect)unlockAchievement('perfect');if(wave>=waveMax()&&!endless){if(mapIndex>=DUAL_GATE_FROM)unlockAchievement('dual');finish(true);return}phase='ready';autoTimer=3;say(`웨이브 ${wave} 방어 성공 · 점수 +${fmt(waveBase)}${perfect?' · 퍼펙트 +500':''} · 골드 +${waveBonus}${waveGems?` · 💎 +${waveGems}`:''} · 자동 진행`,9,false,null,true);saveRun();sync()}}
+if(hp<=0){finish(false);return}if(active&&spawnQueue.length===0&&enemies.length===0){active=false;completed=wave;let clearGold=Math.round((22+wave*5+WAVE_GOLD_EXTRA*wave+stageWaveGoldExtra())*clearGoldMultFor());if(mapIndex>=DUAL_GATE_FROM&&wave>=waveMax()&&!endless)clearGold=Math.min(clearGold,150);/* v56 j안: 5~7단계 웨이브 보너스 -25% · 최종 웨이브 보너스 상한 150G */gold+=clearGold;waveBonus=clearGold;const waveGems=stage5Unlocked()?(wave%5===0?WAVE_GEM_MULT5:WAVE_GEM):0;if(waveGems)addGems(waveGems);const perfect=!waveHit,waveBase=WAVE_CLEAR_SCORE*wave;score+=waveBase+(perfect?PERFECT_WAVE_SCORE:0);waveHit=false;if(perfect)unlockAchievement('perfect');if(wave>=waveMax()&&!endless){if(mapIndex>=DUAL_GATE_FROM)unlockAchievement('dual');finish(true);return}phase='ready';autoTimer=3;say(`웨이브 ${wave} 방어 성공 · 점수 +${fmt(waveBase)}${perfect?' · 퍼펙트 +500':''} · 골드 +${waveBonus}${waveGems?` · 💎 +${waveGems}`:''} · 자동 진행`,9,false,null,true);saveRun();sync()}}
 function bestMvpTower(){let best=null;for(const t of towers){if(!t.kills)continue;if(!best||t.kills>best.kills)best=t}return best}
 function recordBest(){let rec=false;if(score>(bestByMap[mapIndex]||0)){bestByMap[mapIndex]=score;saveBestByMap();rec=true}if(score>best){best=score;try{localStorage.setItem('rune-bastion-best',String(best))}catch{}}return rec}
 function finish(win){if(phase==='over')return;active=false;if(win)score+=hp*STAGE_HP_SCORE;clearRun();const prevMapBest=bestByMap[mapIndex]||0;const record=dailyDate?recordDailyBest(dailyDate,score):recordBest();lastTotalGain=dailyDate?0:Math.max(0,(bestByMap[mapIndex]||0)-prevMapBest);addHistoryEntry(win,record);if(win&&mapIndex===MAPS.length-1&&!endless)startCelebration();showResult(win?'win':'loss',record)}
@@ -1616,7 +1617,7 @@ function drawTower(t){
   const sq=towerFiringPulse(t),face=towerFace(t),recoil=(t.type==='cannon'?10.5:5.5)*sq;
   ellipse(x,baseY-1,w*.42,5.5,'#0d1a2066');
   ctx.save();ctx.translate(x-Math.cos(t.aim||0)*recoil,baseY-Math.sin(t.aim||0)*recoil);ctx.scale(face*(1+.09*sq),1-.12*sq);ctx.drawImage(im,-w/2,-sh,w,sh);ctx.restore();
-  if(t.type==='arrow'){drawArcherAimBow(t,m);/* v55: 청록 활 배지 오버레이 제거 */}
+  /* v56: 발리스타 스프라이트 위 활/화살 오버레이 완전 제거 */
  }else if(t.type==='arrow'){
   const top=stoneBody(x,y,12,h-9,STONE.warm);
   // Timber upper story, open firing platform and proper crossbow.
