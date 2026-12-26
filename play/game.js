@@ -163,6 +163,7 @@ function renderAchievements(){const list=$('achList');if(!list)return;achievemen
 function renderAch(){renderAchievements()}
 // ── v46: 📜 업데이트 내역 모달(최신순) + 기록/업데이트 내역 스크롤 잠금 ──
 const CHANGELOG=[
+ {v:57,title:'QA 버그 7건 수정',desc:'• 이어하기 버튼 거대 타원 수정 · 영웅 쿨타임 표기 30/45초 정정<br>• 웨이브 예고 배너·콤보 칩 겹침 분리 · 산타 크기 1.5칸으로 축소<br>• 오토는 웨이브2부터 골드 450G↑ 3기·800G↑ 5기까지 건설(놀지 않음)'},
  {v:56,title:'골드 조정 · 오토 계속 건설 · HUD 정리',desc:'• 5~7단계 웨이브 보너스 -25% · 최종 웨이브 보너스 상한 150G<br>• 오토는 골드 남으면 빈 명당에 계속 건설(웨이브당 2기·강화 수동 유지)<br>• 콤보 칩 HUD 아래 분리 · 토스트 중복 제거 · 발리스타 활 오버레이 제거'},
  {v:55,title:'수정 발리스타 · 오토 약화 · 수동 결과 전환',desc:'• 수정 발리스타 스프라이트 교체 · 성채 레벨 다음 단계 계승<br>• 오토 웨이브당 최대 2기 건설 · 강화는 수동 전용 · 결과 화면 수동 클릭 전환<br>• 단계 전환 초기화·골드 안내 · 일일 챌린지 표기 동기화 · UI 정렬 폴리시'},
  {v:54,title:'7단계 가운데 열 S자 두 갈래 · 오토 건설 우선',desc:'• 7단계 쌍관문 — 가운데 열(성채 열 col 3~4) 금지 해제: 전장을 가로지르는 랜덤 S자 두 갈래(center 우선 샘플링)<br>• 오토 건설 우선(단계별 목표 6·8·15·6·7기 채운 뒤 업그레이드) · 명당 최대 사거리 확대 · 상자 자동 열기 유지<br>• 캐시 v=54'},
@@ -222,7 +223,7 @@ function renderHeroUpgrade(){const list=$('heroList');if(!list)return;const hg=$
  if(!stage5Unlocked()){list.innerHTML=`<div class="hero-lock" id="heroLock" data-lock="stage"><b>🔒 5단계(쌍관문) 클리어 시 해금됩니다</b><small>💎 보석과 영웅 강화는 5단계부터 열립니다. 지금까지 모은 💎 ${fmt(gems)}개는 그대로 보관됩니다.</small></div>`;return}
  const allowed=heroUpgradeAllowed();
  const waitBanner=allowed?'':`<div class="hero-lock hero-wait" id="heroWait" data-lock="combat"><b>⏳ 스테이지 종료 후 강화할 수 있어요</b><small>결과 화면 또는 웨이브 시작 전(웨이브 0)에 강화할 수 있습니다.</small></div>`;
- list.innerHTML=waitBanner+HERO_KEYS.map(k=>{const lv=heroLv[k]||1,cost=heroUpgradeCost(k),max=lv>=HERO_MAX_LV;const pips=Array.from({length:HERO_MAX_LV},(_,i)=>`<i data-on="${i<lv?1:0}"></i>`).join('');const bonus=Math.round(HERO_LV_DMG*(lv-1)*100);const off=max||gems<cost||!allowed;return `<div class="hero-row" data-hero="${k}"><div class="hero-info"><b><i class="hero-ico" aria-hidden="true">${HERO_ICONS[k]}</i>${HERO_NAMES[k]}<em>Lv.${lv}</em><span class="hero-pips" aria-hidden="true">${pips}</span></b><span class="hero-sub">공격력 +${bonus}% · 이펙트 ×${heroFxScale(k).toFixed(2)} · 쿨타임 ${HERO_COOLDOWN[k]}초 고정</span><span class="hero-sub">${max?'최대 레벨 달성':'다음 레벨: 공격력 +'+Math.round(HERO_LV_DMG*lv*100)+'%'}</span></div><button class="hero-up" data-hero-btn="${k}" ${max?'data-max="1"':''} ${!allowed?'data-wait="1"':''} ${off?'disabled':''}>${max?'MAX Lv.5':`강화 ${cost}💎`}</button></div>`}).join('')}
+ list.innerHTML=waitBanner+HERO_KEYS.map(k=>{const lv=heroLv[k]||1,cost=heroUpgradeCost(k),max=lv>=HERO_MAX_LV;const pips=Array.from({length:HERO_MAX_LV},(_,i)=>`<i data-on="${i<lv?1:0}"></i>`).join('');const bonus=Math.round(HERO_LV_DMG*(lv-1)*100);const off=max||gems<cost||!allowed;return `<div class="hero-row" data-hero="${k}"><div class="hero-info"><b><i class="hero-ico" aria-hidden="true">${HERO_ICONS[k]}</i>${HERO_NAMES[k]}<em>Lv.${lv}</em><span class="hero-pips" aria-hidden="true">${pips}</span></b><span class="hero-sub">공격력 +${bonus}% · 이펙트 ×${heroFxScale(k).toFixed(2)} · 쿨타임 ${HERO_COOLDOWN[k]}초</span><span class="hero-sub">${max?'최대 레벨 달성':'다음 레벨: 공격력 +'+Math.round(HERO_LV_DMG*lv*100)+'%'}</span></div><button class="hero-up" data-hero-btn="${k}" ${max?'data-max="1"':''} ${!allowed?'data-wait="1"':''} ${off?'disabled':''}>${max?'MAX Lv.5':`강화 ${cost}💎`}</button></div>`}).join('')}
 // v47: 영웅 강화는 스테이지 종료(결과 화면) 또는 초기 대기(웨이브 0 ready)에서만 — 전투 중에는 안내만
 const HERO_UPGRADE_LOCKED_TEXT='스테이지 종료 후 강화할 수 있어요',HERO_GEM_LOCK_TEXT='5단계 진입 시 해금됩니다!';
 function heroUpgradeAllowed(){return phase==='over'||(phase==='ready'&&wave===0&&!active)}
@@ -302,7 +303,7 @@ const fmt=n=>Math.floor(n).toLocaleString('ko-KR');
 // JAEYEONG84 (boss) keeps its boss.png ↔ boss-b.png 2-frame pair.
 // Browser-only preloading; every renderer keeps its canvas art as an automatic fallback
 // when an image is missing, still loading, offline or running under Node (test.cjs).
-const SPRITE_VERSION=56,SPRITE_QUERY='?v='+SPRITE_VERSION;
+const SPRITE_VERSION=57,SPRITE_QUERY='?v='+SPRITE_VERSION;
 const SPRITE_PATHS={grunt:'./sprites/grunt.png',runner:'./sprites/runner.png',tank:'./sprites/tank.png',boss:'./sprites/boss.png','boss-golem':'./sprites/boss-golem.png','boss-lich':'./sprites/boss-lich.png',castle:'./sprites/castle.png',dragon:'./sprites/dragon.png','dragon-fire':'./sprites/dragon-fire.png','dragon-lightning':'./sprites/dragon-lightning.png',breath:'./sprites/breath.png',santa:'./sprites/santa.png',rudolph:'./sprites/rudolph.png','tower-arrow':'./sprites/tower-ballista-v55.png','tower-cannon':'./sprites/tower-cannon.png','tower-frost':'./sprites/tower-frost.png','tower-sniper':'./sprites/tower-sniper.png',trees:'./sprites/trees.png',rock:'./sprites/rock.png',gate:'./sprites/gate.png','grunt-b':'./sprites/grunt-b.png','runner-b':'./sprites/runner-b.png','tank-b':'./sprites/tank-b.png','boss-b':'./sprites/boss-b.png','boss-golem-b':'./sprites/boss-golem-b.png','boss-lich-b':'./sprites/boss-lich-b.png','rudolph-b':'./sprites/rudolph-b.png','grunt-f0':'./sprites/grunt-f0.png','grunt-f1':'./sprites/grunt-f1.png','grunt-f2':'./sprites/grunt-f2.png','grunt-f3':'./sprites/grunt-f3.png','runner-f0':'./sprites/runner-f0.png','runner-f1':'./sprites/runner-f1.png','runner-f2':'./sprites/runner-f2.png','runner-f3':'./sprites/runner-f3.png','tank-f0':'./sprites/tank-f0.png','tank-f1':'./sprites/tank-f1.png','tank-f2':'./sprites/tank-f2.png','tank-f3':'./sprites/tank-f3.png','boss-golem-f0':'./sprites/boss-golem-f0.png','boss-golem-f1':'./sprites/boss-golem-f1.png','boss-golem-f2':'./sprites/boss-golem-f2.png','boss-golem-f3':'./sprites/boss-golem-f3.png','boss-lich-f0':'./sprites/boss-lich-f0.png','boss-lich-f1':'./sprites/boss-lich-f1.png','boss-lich-f2':'./sprites/boss-lich-f2.png','boss-lich-f3':'./sprites/boss-lich-f3.png','rudolph-f0':'./sprites/rudolph-f0.png','rudolph-f1':'./sprites/rudolph-f1.png','rudolph-f2':'./sprites/rudolph-f2.png','rudolph-f3':'./sprites/rudolph-f3.png',slash:'./sprites/slash.png',shield:'./sprites/enemy-shield.png',healer:'./sprites/enemy-healer.png',knight:'./sprites/enemy-knight.png',"icon-dragon":'./sprites/icon-dragon.png','icon-dragon-fire':'./sprites/icon-dragon-fire.png','icon-dragon-lightning':'./sprites/icon-dragon-lightning.png','boss-abyss':'./sprites/boss-abyss.png',chest:'./sprites/chest.png',tomb:'./sprites/tomb.png',goblin:'./sprites/goblin.png',totem:'./sprites/totem.png'};
 const SPRITES={},SPRITE_TINTS={};
 const SPRITE_ENEMY_H={grunt:68,runner:58,tank:96,shield:80,healer:76,knight:104,boss:128,'boss-golem':138,'boss-lich':140,'boss-abyss':160,goblin:60} /* v53 #11: 적 본체 +21~25% 확대 */;
@@ -1051,7 +1052,8 @@ function enemyPathRatio(e){if(e.flyFree)return Math.min(1,Math.max(0,e.flyT||0))
 // v37: 0.3초마다 autoPlayTick이 스킬 즉시 판단 → 빈 명당 즉시 건설 → 강화(성채·저레벨 주력) → 웨이브 0 자동 시작 순으로 적극 가동한다.
 // 기존 build() / upgradeTower() / upgradeCastle(true) / useSkill() / startWave()를 그대로 재사용하므로 수동 클릭과 충돌하지 않는다.
 let autoBuild=false,autoSkill=false,autoTick=0,autoIdle=0,autoReadyT=0,autoStartBlocked=true,autoBuiltThisWave=0,autoWaveKey=-1;
-const AUTO_BUILD_PER_WAVE=2; // v55 B3: 준비 단계 포함 웨이브당 최대 2기 // v48: 새 단계 wave 0에서는 오토가 첫 웨이브를 자동 시작하지 않는다(전투 시작을 누르면 해제)
+const AUTO_BUILD_PER_WAVE=2; // v55 B3: 준비 단계 포함 웨이브당 최대 2기
+const autoBuildCap=()=>wave>=2?(gold>=800?5:gold>=450?3:AUTO_BUILD_PER_WAVE):AUTO_BUILD_PER_WAVE; // v57: 웨이브2부터 골드 많이 남으면 한도 상향(450G↑ 3기·800G↑ 5기) — sim 20시드: 오토 방치 5~7 전패 유지, 패배 잔여 골드 중앙값 1030/1431/1531→750/772/658G, 타워 5/6/6→10/19/17기, 정직 오토+수동 강화 시드 9·17 전 단계 승리 // v48: 새 단계 wave 0에서는 오토가 첫 웨이브를 자동 시작하지 않는다(전투 시작을 누르면 해제)
 // v38: harder stages open with more gold
 const STAGE_START_GOLD_STEP=150;
 // v54: 건설 우선 목표 — 1~2단계 6기 · 3~4단계 8기 · 5단계 15기(명당 15칸 전부) · 6단계 6기 · 7단계 7기.
@@ -1085,7 +1087,7 @@ function autoEconomyTick(){
  // v55 B3/B4: 오토는 건설만, 준비 단계 포함 웨이브당 최대 2기. 강화(타워·성채·일괄)는 수동 전용.
  const wk=phase==='ready'&&wave===0?0:wave;
  if(autoWaveKey!==wk){autoWaveKey=wk;autoBuiltThisWave=0}
- if(autoBuiltThisWave>=AUTO_BUILD_PER_WAVE)return false;
+ if(autoBuiltThisWave>=autoBuildCap())return false;
  const prime=autoPrimeSpots();
  const allMax=towers.length>0&&towers.every(t=>t.level>=maxLevelFor());
  const target=autoBuildTarget();
@@ -2070,7 +2072,7 @@ function drawShot(s){
 // Original Christmas support animation. Real-time pacing keeps attacks visible at 3x.
 // Santa raid (independent): sky sleigh, golden/snow trail, gift + shooting-star bombardment only.
 // Santa's sleigh flies large across the middle band of the battlefield, left to right.
-const SANTA_SCALE_PORTRAIT=1.27,SANTA_SCALE_LANDSCAPE=1.09 /* v53 #10: 1.45/1.25 → 1.27/1.09 (-12%) · 약 1.5칸 폭 */;
+const SANTA_SCALE_PORTRAIT=1.02,SANTA_SCALE_LANDSCAPE=.88 /* v57: 1.27/1.09 → 1.02/.88 · 렌더 폭 96×1.02≈98px ≈1.5칸(타일 ~65px) */;
 // v34: Santa gift-bomb explosion 1.6x — bigger blast radius + shockwave ring, white core flash, gold/orange firework shards + ribbon flames
 const SANTA_BOMB_SCALE=1.25,SANTA_BOMB_R=78,SANTA_BOMB_RADIUS=Math.round(78*1.25) /* v53 #20: 폭발 반경 125 → 98 (면적 -39%) */;
 // v39: Santa flies a random route each raid — 좌→우 / 우→좌 / 대각선 (height follows the enemy cluster) — and the sleigh always faces its travel direction (flipped when flying right→left).
@@ -3045,7 +3047,7 @@ function drawCastleDmg(f,a){ctx.save();ctx.globalAlpha=Math.min(1,(1-a)*2.1);con
 function drawGateCountdown(sec,t){
  const vw=viewWidth(),a=artScale(),txt=`웨이브 ${wave+1} · ${sec}초 후`;
  // v40: boxless — top 1-line centre (same line as #region & 🔊), thick-outline red text only, no dark box
- const cx=vw/2,cy=landscapeView?18:17,pulse=1+.06*Math.sin(t*8);
+ const cx=vw/2,cy=landscapeView?54:58/* v57: 콤보 칩 줄(HUD 아래)보다 아래로 내려 겹침 방지 */,pulse=1+.06*Math.sin(t*8);
  ctx.save();ctx.translate(cx,cy);ctx.scale(a*pulse,a*pulse);
  ctx.globalAlpha=.94;
  ctx.font='900 17px system-ui,-apple-system,"Segoe UI",sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.lineJoin='round';
