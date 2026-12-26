@@ -7,13 +7,121 @@
 ## 1. 저장소 · 배포 · 구조
 - **GitHub Repo**: `Tomi-Peter/ladder-game`
 - **배포 브랜치**: `gh-pages`
-- **게임 경로**: `play/` (`index.html`, `game.js`, `test.cjs`, `sprites/`, `README.md`, `og-preview.png`)
+- **게임 경로**: `play/` (`index.html`, `game.js`, `test.cjs`, `sprites/`, `audio/`, `README.md`, `ROADMAP.md`, `og-preview.png`, `HANDOFF-MUSE.md`) — 파일·에셋 전체 위치와 URL은 아래 **1-1** 참조
 - **라이브 URL**: `https://tomi-peter.github.io/ladder-game/play/`
 - **로컬 워크스페이스 기준**: `ladder-game-pages/play/`
 - **현재 배포/진행 상태 (2026-12-26 14:30 KST 기준)**:
   - **라이브 배포 완료**: **`v=54`** (커밋 `33df233`, Pages `built`, `node test.cjs` 225 PASS × 2) — 7단계(`8×11`) `enumWideLanes()` 가운데 열(`col 3~4`) 개방(랜덤 `center 50 / other 72`, 40시드 29~33회 통과·26~34종·직선≤2·`hexDist≥2`), `autoPrimeSpots()` 최대 사거리(`AUTO_PRIME_RANGE=112`) 확대, `autoBonusChestTick` 자동 열기 유지(일반 상자는 탭 전용) + 단계별 건설 우선 목표 `[6, 6, 8, 8, 15, 6, 7]` (60시드 승률 5단계 `77%` · 6단계 `78%` · 7단계 `77%`).
   - **이전 라이브 기준**: `v=53` (커밋 `67c230c`, 223 PASS × 2)
   - **준비된 신규 에셋**: `play/sprites/tower-ballista-v55.png` (깃헙 `gh-pages`에 업로드 완료 · 기존 `화염 포탑 · 룬 저격탑`과 동일 3D 페인터리 화풍의 **수정 발리스타 타워**, `742×993` 투명 RGBA — **사용자 승인 완료**, `v=55`에서 교체 예정!)
+
+## 1-1. GitHub `Tomi-Peter/ladder-game` (`gh-pages`) 오브젝트 위치 전체 목록 (2026-12-26 기준 · 실제 `ls` 결과)
+
+- **저장소 경로 접두어**: `play/` (아래 표의 모든 경로는 `Tomi-Peter/ladder-game` 레포 `gh-pages` 브랜치 루트 기준)
+- **GitHub blob URL 베이스**: `https://github.com/Tomi-Peter/ladder-game/blob/gh-pages/` + 저장소 경로
+  - 예: `play/game.js` → https://github.com/Tomi-Peter/ladder-game/blob/gh-pages/play/game.js
+- **GitHub raw URL 베이스**: `https://raw.githubusercontent.com/Tomi-Peter/ladder-game/gh-pages/` + 저장소 경로
+  - 예: `play/sprites/tower-ballista-v55.png` → https://raw.githubusercontent.com/Tomi-Peter/ladder-game/gh-pages/play/sprites/tower-ballista-v55.png
+- **GitHub Pages 라이브 URL 베이스**: `https://tomi-peter.github.io/ladder-game/` + 저장소 경로 (게임 진입점 `play/index.html` → https://tomi-peter.github.io/ladder-game/play/)
+  - 예: `play/sprites/tower-ballista-v55.png` → https://tomi-peter.github.io/ladder-game/play/sprites/tower-ballista-v55.png
+- **로컬 워크스페이스 대응 경로**: `ladder-game-pages/` = 레포 루트, `ladder-game-pages/play/` = `play/`
+
+### `play/` 루트 (핵심 파일 7개 + 폴더 2개: `sprites/`·`audio/`)
+
+| 파일 (저장소 경로) | 크기 | GitHub blob URL |
+|---|---|---|
+| `play/index.html` | 107,826 B | https://github.com/Tomi-Peter/ladder-game/blob/gh-pages/play/index.html |
+| `play/game.js` | 412,672 B | https://github.com/Tomi-Peter/ladder-game/blob/gh-pages/play/game.js |
+| `play/test.cjs` | 704,925 B | https://github.com/Tomi-Peter/ladder-game/blob/gh-pages/play/test.cjs |
+| `play/README.md` | 70,743 B | https://github.com/Tomi-Peter/ladder-game/blob/gh-pages/play/README.md |
+| `play/ROADMAP.md` | 1,940 B | https://github.com/Tomi-Peter/ladder-game/blob/gh-pages/play/ROADMAP.md |
+| `play/og-preview.png` | 361,879 B | https://github.com/Tomi-Peter/ladder-game/blob/gh-pages/play/og-preview.png |
+| `play/HANDOFF-MUSE.md` | (이 문서) | https://github.com/Tomi-Peter/ladder-game/blob/gh-pages/play/HANDOFF-MUSE.md |
+
+### `play/audio/` (효과음·BGM 5개)
+
+| 파일 (저장소 경로) | 크기 | GitHub blob URL |
+|---|---|---|
+| `play/audio/arrow.mp3` | 4,076 B | https://github.com/Tomi-Peter/ladder-game/blob/gh-pages/play/audio/arrow.mp3 |
+| `play/audio/bgm.mp3` | 236,713 B | https://github.com/Tomi-Peter/ladder-game/blob/gh-pages/play/audio/bgm.mp3 |
+| `play/audio/blast.mp3` | 9,836 B | https://github.com/Tomi-Peter/ladder-game/blob/gh-pages/play/audio/blast.mp3 |
+| `play/audio/build.mp3` | 4,940 B | https://github.com/Tomi-Peter/ladder-game/blob/gh-pages/play/audio/build.mp3 |
+| `play/audio/reward.mp3` | 10,412 B | https://github.com/Tomi-Peter/ladder-game/blob/gh-pages/play/audio/reward.mp3 |
+
+### `play/sprites/` (전체 64개 PNG — 2026-12-26 `ls` 기준 전수)
+
+| 파일 (저장소 경로) | 크기 | GitHub blob URL |
+|---|---|---|
+| `play/sprites/boss-abyss.png` | 148,247 B | https://github.com/Tomi-Peter/ladder-game/blob/gh-pages/play/sprites/boss-abyss.png |
+| `play/sprites/boss-b.png` | 66,759 B | https://github.com/Tomi-Peter/ladder-game/blob/gh-pages/play/sprites/boss-b.png |
+| `play/sprites/boss-golem-b.png` | 187,459 B | https://github.com/Tomi-Peter/ladder-game/blob/gh-pages/play/sprites/boss-golem-b.png |
+| `play/sprites/boss-golem-f0.png` | 128,988 B | https://github.com/Tomi-Peter/ladder-game/blob/gh-pages/play/sprites/boss-golem-f0.png |
+| `play/sprites/boss-golem-f1.png` | 126,367 B | https://github.com/Tomi-Peter/ladder-game/blob/gh-pages/play/sprites/boss-golem-f1.png |
+| `play/sprites/boss-golem-f2.png` | 129,042 B | https://github.com/Tomi-Peter/ladder-game/blob/gh-pages/play/sprites/boss-golem-f2.png |
+| `play/sprites/boss-golem-f3.png` | 126,456 B | https://github.com/Tomi-Peter/ladder-game/blob/gh-pages/play/sprites/boss-golem-f3.png |
+| `play/sprites/boss-golem.png` | 187,087 B | https://github.com/Tomi-Peter/ladder-game/blob/gh-pages/play/sprites/boss-golem.png |
+| `play/sprites/boss-lich-b.png` | 129,140 B | https://github.com/Tomi-Peter/ladder-game/blob/gh-pages/play/sprites/boss-lich-b.png |
+| `play/sprites/boss-lich-f0.png` | 97,644 B | https://github.com/Tomi-Peter/ladder-game/blob/gh-pages/play/sprites/boss-lich-f0.png |
+| `play/sprites/boss-lich-f1.png` | 95,955 B | https://github.com/Tomi-Peter/ladder-game/blob/gh-pages/play/sprites/boss-lich-f1.png |
+| `play/sprites/boss-lich-f2.png` | 96,351 B | https://github.com/Tomi-Peter/ladder-game/blob/gh-pages/play/sprites/boss-lich-f2.png |
+| `play/sprites/boss-lich-f3.png` | 94,878 B | https://github.com/Tomi-Peter/ladder-game/blob/gh-pages/play/sprites/boss-lich-f3.png |
+| `play/sprites/boss-lich.png` | 127,649 B | https://github.com/Tomi-Peter/ladder-game/blob/gh-pages/play/sprites/boss-lich.png |
+| `play/sprites/boss.png` | 65,813 B | https://github.com/Tomi-Peter/ladder-game/blob/gh-pages/play/sprites/boss.png |
+| `play/sprites/breath.png` | 255,761 B | https://github.com/Tomi-Peter/ladder-game/blob/gh-pages/play/sprites/breath.png |
+| `play/sprites/castle.png` | 141,758 B | https://github.com/Tomi-Peter/ladder-game/blob/gh-pages/play/sprites/castle.png |
+| `play/sprites/chest.png` | 91,270 B | https://github.com/Tomi-Peter/ladder-game/blob/gh-pages/play/sprites/chest.png |
+| `play/sprites/dragon-fire.png` | 127,475 B | https://github.com/Tomi-Peter/ladder-game/blob/gh-pages/play/sprites/dragon-fire.png |
+| `play/sprites/dragon-lightning.png` | 130,248 B | https://github.com/Tomi-Peter/ladder-game/blob/gh-pages/play/sprites/dragon-lightning.png |
+| `play/sprites/dragon.png` | 121,317 B | https://github.com/Tomi-Peter/ladder-game/blob/gh-pages/play/sprites/dragon.png |
+| `play/sprites/enemy-healer.png` | 73,615 B | https://github.com/Tomi-Peter/ladder-game/blob/gh-pages/play/sprites/enemy-healer.png |
+| `play/sprites/enemy-knight.png` | 91,982 B | https://github.com/Tomi-Peter/ladder-game/blob/gh-pages/play/sprites/enemy-knight.png |
+| `play/sprites/enemy-shield.png` | 81,651 B | https://github.com/Tomi-Peter/ladder-game/blob/gh-pages/play/sprites/enemy-shield.png |
+| `play/sprites/gate.png` | 121,598 B | https://github.com/Tomi-Peter/ladder-game/blob/gh-pages/play/sprites/gate.png |
+| `play/sprites/goblin.png` | 110,969 B | https://github.com/Tomi-Peter/ladder-game/blob/gh-pages/play/sprites/goblin.png |
+| `play/sprites/grunt-b.png` | 77,152 B | https://github.com/Tomi-Peter/ladder-game/blob/gh-pages/play/sprites/grunt-b.png |
+| `play/sprites/grunt-f0.png` | 65,630 B | https://github.com/Tomi-Peter/ladder-game/blob/gh-pages/play/sprites/grunt-f0.png |
+| `play/sprites/grunt-f1.png` | 61,563 B | https://github.com/Tomi-Peter/ladder-game/blob/gh-pages/play/sprites/grunt-f1.png |
+| `play/sprites/grunt-f2.png` | 65,867 B | https://github.com/Tomi-Peter/ladder-game/blob/gh-pages/play/sprites/grunt-f2.png |
+| `play/sprites/grunt-f3.png` | 62,377 B | https://github.com/Tomi-Peter/ladder-game/blob/gh-pages/play/sprites/grunt-f3.png |
+| `play/sprites/grunt.png` | 78,425 B | https://github.com/Tomi-Peter/ladder-game/blob/gh-pages/play/sprites/grunt.png |
+| `play/sprites/icon-dragon-fire.png` | 61,012 B | https://github.com/Tomi-Peter/ladder-game/blob/gh-pages/play/sprites/icon-dragon-fire.png |
+| `play/sprites/icon-dragon-lightning.png` | 57,102 B | https://github.com/Tomi-Peter/ladder-game/blob/gh-pages/play/sprites/icon-dragon-lightning.png |
+| `play/sprites/icon-dragon.png` | 46,491 B | https://github.com/Tomi-Peter/ladder-game/blob/gh-pages/play/sprites/icon-dragon.png |
+| `play/sprites/rock.png` | 68,748 B | https://github.com/Tomi-Peter/ladder-game/blob/gh-pages/play/sprites/rock.png |
+| `play/sprites/rudolph-b.png` | 72,244 B | https://github.com/Tomi-Peter/ladder-game/blob/gh-pages/play/sprites/rudolph-b.png |
+| `play/sprites/rudolph-f0.png` | 62,574 B | https://github.com/Tomi-Peter/ladder-game/blob/gh-pages/play/sprites/rudolph-f0.png |
+| `play/sprites/rudolph-f1.png` | 58,577 B | https://github.com/Tomi-Peter/ladder-game/blob/gh-pages/play/sprites/rudolph-f1.png |
+| `play/sprites/rudolph-f2.png` | 63,299 B | https://github.com/Tomi-Peter/ladder-game/blob/gh-pages/play/sprites/rudolph-f2.png |
+| `play/sprites/rudolph-f3.png` | 57,528 B | https://github.com/Tomi-Peter/ladder-game/blob/gh-pages/play/sprites/rudolph-f3.png |
+| `play/sprites/rudolph.png` | 69,915 B | https://github.com/Tomi-Peter/ladder-game/blob/gh-pages/play/sprites/rudolph.png |
+| `play/sprites/runner-b.png` | 82,015 B | https://github.com/Tomi-Peter/ladder-game/blob/gh-pages/play/sprites/runner-b.png |
+| `play/sprites/runner-f0.png` | 74,196 B | https://github.com/Tomi-Peter/ladder-game/blob/gh-pages/play/sprites/runner-f0.png |
+| `play/sprites/runner-f1.png` | 71,352 B | https://github.com/Tomi-Peter/ladder-game/blob/gh-pages/play/sprites/runner-f1.png |
+| `play/sprites/runner-f2.png` | 74,216 B | https://github.com/Tomi-Peter/ladder-game/blob/gh-pages/play/sprites/runner-f2.png |
+| `play/sprites/runner-f3.png` | 71,443 B | https://github.com/Tomi-Peter/ladder-game/blob/gh-pages/play/sprites/runner-f3.png |
+| `play/sprites/runner.png` | 81,856 B | https://github.com/Tomi-Peter/ladder-game/blob/gh-pages/play/sprites/runner.png |
+| `play/sprites/santa.png` | 125,484 B | https://github.com/Tomi-Peter/ladder-game/blob/gh-pages/play/sprites/santa.png |
+| `play/sprites/slash.png` | 162,708 B | https://github.com/Tomi-Peter/ladder-game/blob/gh-pages/play/sprites/slash.png |
+| `play/sprites/tank-b.png` | 110,456 B | https://github.com/Tomi-Peter/ladder-game/blob/gh-pages/play/sprites/tank-b.png |
+| `play/sprites/tank-f0.png` | 88,508 B | https://github.com/Tomi-Peter/ladder-game/blob/gh-pages/play/sprites/tank-f0.png |
+| `play/sprites/tank-f1.png` | 88,237 B | https://github.com/Tomi-Peter/ladder-game/blob/gh-pages/play/sprites/tank-f1.png |
+| `play/sprites/tank-f2.png` | 87,708 B | https://github.com/Tomi-Peter/ladder-game/blob/gh-pages/play/sprites/tank-f2.png |
+| `play/sprites/tank-f3.png` | 87,276 B | https://github.com/Tomi-Peter/ladder-game/blob/gh-pages/play/sprites/tank-f3.png |
+| `play/sprites/tank.png` | 112,954 B | https://github.com/Tomi-Peter/ladder-game/blob/gh-pages/play/sprites/tank.png |
+| `play/sprites/tomb.png` | 85,499 B | https://github.com/Tomi-Peter/ladder-game/blob/gh-pages/play/sprites/tomb.png |
+| `play/sprites/totem.png` | 57,208 B | https://github.com/Tomi-Peter/ladder-game/blob/gh-pages/play/sprites/totem.png |
+| `play/sprites/tower-archer.png` | 74,820 B | https://github.com/Tomi-Peter/ladder-game/blob/gh-pages/play/sprites/tower-archer.png |
+| `play/sprites/tower-ballista-v55.png` | 1,023,090 B | https://github.com/Tomi-Peter/ladder-game/blob/gh-pages/play/sprites/tower-ballista-v55.png |
+| `play/sprites/tower-cannon.png` | 107,349 B | https://github.com/Tomi-Peter/ladder-game/blob/gh-pages/play/sprites/tower-cannon.png |
+| `play/sprites/tower-frost.png` | 82,266 B | https://github.com/Tomi-Peter/ladder-game/blob/gh-pages/play/sprites/tower-frost.png |
+| `play/sprites/tower-sniper.png` | 60,567 B | https://github.com/Tomi-Peter/ladder-game/blob/gh-pages/play/sprites/tower-sniper.png |
+| `play/sprites/trees.png` | 63,070 B | https://github.com/Tomi-Peter/ladder-game/blob/gh-pages/play/sprites/trees.png |
+
+- **`v=55` 신규 승인 타워 에셋 (현재는 파일만 업로드, 게임 코드 미연결)**: `play/sprites/tower-ballista-v55.png` — https://github.com/Tomi-Peter/ladder-game/blob/gh-pages/play/sprites/tower-ballista-v55.png · 라이브 https://tomi-peter.github.io/ladder-game/play/sprites/tower-ballista-v55.png · raw https://raw.githubusercontent.com/Tomi-Peter/ladder-game/gh-pages/play/sprites/tower-ballista-v55.png
+- **현재 `v=54` 라이브에서 쓰는 타워 4종 스프라이트**: `tower-archer.png`(수정 궁수 · `v=55`에서 `tower-ballista-v55.png`로 교체 예정), `tower-frost.png`(서리 첨탑), `tower-cannon.png`(화염 포탑), `tower-sniper.png`(룬 저격탑)
+- **주요 오브젝트·보스·영웅 스프라이트(모두 위 표와 동일 디렉터리)**: `castle.png`, `gate.png`, `chest.png`, `tomb.png`, `totem.png`, `goblin.png`, `rock.png`, `trees.png`, `boss.png`, `boss-b.png`, `boss-abyss.png`, `boss-golem.png`/`boss-golem-b.png`/`boss-golem-f0~f3.png`, `boss-lich.png`/`boss-lich-b.png`/`boss-lich-f0~f3.png`, `dragon.png`, `dragon-fire.png`, `dragon-lightning.png`, `breath.png`, `santa.png`, `rudolph.png`/`rudolph-b.png`/`rudolph-f0~f3.png`, `grunt.png`/`-b`/`-f0~f3`, `runner.png`/`-b`/`-f0~f3`, `tank.png`/`-b`/`-f0~f3`, `enemy-knight.png`, `enemy-shield.png`, `enemy-healer.png`, `slash.png`, `icon-dragon.png`, `icon-dragon-fire.png`, `icon-dragon-lightning.png`
+- **GitHub 오브젝트 존재 검증 명령**: `curl -sI https://raw.githubusercontent.com/Tomi-Peter/ladder-game/gh-pages/play/sprites/tower-ballista-v55.png` → `HTTP/2 200`, `curl -sI https://tomi-peter.github.io/ladder-game/play/HANDOFF-MUSE.md` → `HTTP/2 200`
+
 
 ## 2. 게임 핵심 스펙 (현재 기준)
 - **스테이지 & 그리드**: 7단계 점진 확장
