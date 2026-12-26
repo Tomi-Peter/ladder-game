@@ -3,19 +3,19 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover"><meta name="theme-color" content="#102e38"><title>룬의 성채 | Rune Bastion</title>
 <meta name="description" content="화염·얼음·번개 3속성 드래곤 순환 · 7개 전장(최대 8×11) · 3~10웨이브 · 🔮 저주 토템 · 쌍관문 곡선 차선(5·6단계 Y 합류 · 7단계 두 갈래) · 🕳️ 싱크홀 재해! 타워와 스킬, 💎 보석 영웅 강화로 룬의 성채를 지켜라!">
-<link rel="preload" as="image" href="sprites/icon-dragon.png?v=50">
-<link rel="preload" as="image" href="sprites/icon-dragon-fire.png?v=50">
-<link rel="preload" as="image" href="sprites/icon-dragon-lightning.png?v=50">
+<link rel="preload" as="image" href="sprites/icon-dragon.png?v=51">
+<link rel="preload" as="image" href="sprites/icon-dragon-fire.png?v=51">
+<link rel="preload" as="image" href="sprites/icon-dragon-lightning.png?v=51">
 <meta property="og:type" content="website">
 <meta property="og:title" content="룬의 성채">
 <meta property="og:description" content="화염·얼음·번개 3속성 드래곤 순환 · 7개 전장(최대 8×11) · 3~10웨이브 · 🔮 저주 토템 · 쌍관문 곡선 차선(5·6단계 Y 합류 · 7단계 두 갈래) · 🕳️ 싱크홀 재해! 타워와 스킬, 💎 보석 영웅 강화로 룬의 성채를 지켜라! 내 점수 기록에 도전해 보세요.">
 <meta property="og:url" content="https://tomi-peter.github.io/ladder-game/play/">
-<meta property="og:image" content="https://tomi-peter.github.io/ladder-game/play/og-preview.png?v=50">
+<meta property="og:image" content="https://tomi-peter.github.io/ladder-game/play/og-preview.png?v=51">
 <meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="룬의 성채">
 <meta name="twitter:description" content="화염·얼음·번개 3속성 드래곤 순환 · 7개 전장(최대 8×11) · 3~10웨이브 · 🔮 저주 토템 · 쌍관문 곡선 차선(5·6단계 Y 합류 · 7단계 두 갈래) · 🕳️ 싱크홀 재해! 타워와 스킬, 💎 보석 영웅 강화로 룬의 성채를 지켜라! 내 점수 기록에 도전해 보세요.">
-<meta name="twitter:image" content="https://tomi-peter.github.io/ladder-game/play/og-preview.png?v=50">
+<meta name="twitter:image" content="https://tomi-peter.github.io/ladder-game/play/og-preview.png?v=51">
 <style>
 *{box-sizing:border-box}
 @property --fill{syntax:'<number>';inherits:true;initial-value:0}
@@ -54,7 +54,7 @@ button:focus-visible{outline:3px solid #ffcf71;outline-offset:2px}
 .castle-cell{cursor:pointer;font:inherit;touch-action:manipulation}
 .castle-cell[aria-pressed=true]{background:#ffdf9114;box-shadow:inset 0 -2px 0 #ffe2a0,inset 0 0 0 1px #ffe2a080}
 .hud-cell.score-cell{position:relative;padding:0 2px;justify-content:center}
-.score-cell .hud-label{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap;border:0}
+.score-cell .hud-label{display:inline;flex:0 0 auto;font-size:clamp(8px,2.25vw,9px);color:#ffe6a0;letter-spacing:-.2px}
 .hud-group .hud-cell.score-cell .hud-val b{font-size:clamp(21px,6.2vw,26px);font-weight:950;color:#ffe083;letter-spacing:-1px;line-height:1;text-shadow:0 1px 0 #6b4a22}
 .gold-cell[data-combo="1"] .gold{color:#fff0a8;text-shadow:0 0 8px #ffd24dcc,0 1px 0 #6b4a22}
 .hud-group .hud-cell.score-cell[data-combo="1"] .hud-val b#score{font-size:clamp(14px,4vw,16px);letter-spacing:-.6px;color:#fff0b4;text-shadow:0 0 8px #ffd24daa,0 1px 0 #6b4a22}
@@ -93,7 +93,7 @@ button:focus-visible{outline:3px solid #ffcf71;outline-offset:2px}
 .continue-banner{position:absolute;left:50%;top:38px;transform:translateX(-50%);z-index:7;padding:8px 14px;border-radius:999px;background:linear-gradient(#2a5a4e,#173c3a);border:1.5px solid #ffe08acc;color:#fff1c2;font-size:13px;font-weight:900;white-space:nowrap;box-shadow:0 4px 14px #00000066,0 0 12px #ffd97a44;-webkit-tap-highlight-color:transparent}
 .continue-banner[hidden]{display:none!important}
 /* v42: toasts moved to the bottom-centre of #gameStage (bottom:6px, right above the status line), between the 배속 / 스킬 오토 circles — never over the top 1-line */
-.ach-toast{position:absolute;left:50%;bottom:6px;top:auto;transform:translateX(-50%);z-index:70;max-width:calc(100% - 116px);padding:6px 12px;border-radius:999px;background:linear-gradient(#4a3a12ee,#2a1e08ee);border:1.5px solid #ffd97a;color:#ffecb0;font-size:12.5px;font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:center;pointer-events:none;box-shadow:0 0 16px #ffd97a66}
+.ach-toast{position:absolute;left:50%;bottom:6px;top:auto;transform:translateX(-50%);z-index:70;width:max-content;max-width:calc(100% - 20px);padding:6px 12px;border-radius:16px;background:linear-gradient(#4a3a12ee,#2a1e08ee);border:1.5px solid #ffd97a;color:#ffecb0;font-size:12.5px;font-weight:900;white-space:normal;word-break:keep-all;overflow:visible;text-overflow:clip;text-align:center;pointer-events:none;box-shadow:0 0 16px #ffd97a66;line-height:1.3}
 .ach-toast[hidden]{display:none!important}
 .ach-section{margin:0 0 10px;padding:8px 10px;border-radius:10px;background:#0f2630;border:1px solid #f4d28566}
 .ach-section h2{margin:0 0 6px;font-size:13px;font-weight:900;color:#ffe6a0;display:flex;justify-content:space-between;align-items:center}
@@ -736,6 +736,40 @@ button:focus-visible{outline:3px solid #ffcf71;outline-offset:2px}
 .map-float.map-batch:disabled b{color:#e8f5f0;text-shadow:0 1px 2px #02141f}
 .map-float.map-batch:disabled i.batch-arrow{color:#ffd36a;text-shadow:0 1px 2px #02141f}
 .map-float.map-batch:disabled small{color:#d3e5df}
+/* v51: 단계 선택 카드 3줄 분리(제목/배지/최고점) · 07 카드 2줄 · 잘림/테두리 탈출 0 */
+#stagePicker .stage-tile{display:grid;grid-template-columns:minmax(0,1fr);grid-template-areas:"head" "meta" "best";align-items:center;row-gap:4px;padding:7px 8px 7px;min-height:54px}
+#stagePicker .stage-tile-head{grid-area:head;min-width:0}
+#stagePicker .stage-tile-meta{grid-area:meta;display:flex;flex-wrap:wrap;align-items:center;gap:3px 4px;min-width:0}
+#stagePicker .stage-tile b{flex:1 1 auto;min-width:0;font-size:12px;letter-spacing:-.4px;white-space:nowrap;overflow:visible;text-overflow:clip}
+#stagePicker .stage-badge{font-size:9px;padding:1px 5px;letter-spacing:-.2px}
+#stagePicker .stage-tile .stage-best{grid-area:best;margin:0;min-width:0;max-width:100%;font-size:10px;line-height:1.25;white-space:nowrap;overflow:visible;text-overflow:clip}
+#stagePicker .stage-tile[data-wide="1"]{grid-column:1 / -1;display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"head best" "meta meta";align-items:center;column-gap:8px;row-gap:5px;min-height:38px;padding:7px 10px}
+#stagePicker .stage-tile[data-wide="1"] .stage-tile-head{flex:1 1 auto;min-width:0}
+#stagePicker .stage-tile[data-wide="1"] .stage-tile-meta{flex:0 0 auto;flex-wrap:wrap;justify-content:flex-start}
+#stagePicker .stage-tile[data-wide="1"] .stage-best{text-align:right}
+/* v51: HUD 점수 라벨 상시 표시(전투 중에도 골드·점수 라벨 유지) — 라벨과 숫자를 한 줄에 나란히 */
+.hud-group .hud-cell.score-cell{flex-direction:row;align-items:center;justify-content:center;gap:3px}
+.hud-group .hud-cell.score-cell .hud-val{gap:3px}
+.hud-group .hud-cell.score-cell .hud-label{display:inline;flex:0 0 auto;font-size:clamp(8px,2.25vw,9px);color:#ffe6a0;letter-spacing:-.2px}
+.hud-group .hud-cell.score-cell[data-combo="1"] .hud-label{font-size:clamp(7px,1.9vw,8px);letter-spacing:-.3px}
+/* v51: ▶/재개 일시정지 버튼 — 아이콘·라벨 겹침/잘림 0 */
+.map-float.map-pause{gap:2px;padding-top:1px;justify-content:center}
+.map-float.map-pause b{display:block;font-size:13px;line-height:1;height:14px;font-variant-emoji:text}
+.map-float.map-pause[data-paused="1"] b{font-size:12px;height:13px}
+.map-float.map-pause small{display:block;font-size:8px;line-height:1.05;letter-spacing:-.35px;white-space:nowrap;position:relative;z-index:1}
+/* v51: 건설 바 서브 힌트(같은 타워 반복 +10% · 5단계+ ×1.2) */
+.tower-hint{font-size:9px;font-weight:800;color:#ffe6a0;letter-spacing:-.3px;white-space:nowrap;line-height:1;flex:0 0 auto}
+.tower-hint[hidden]{display:none!important}
+/* v51: 영웅 강화 잠금/대기 안내 카드 */
+.hero-lock{margin:0 0 2px;padding:13px 12px;border-radius:12px;background:linear-gradient(180deg,#2b2a48,#15263a);border:1px solid rgba(255,214,122,.55);text-align:center}
+.hero-lock b{display:block;font-size:14px;font-weight:900;color:#ffe08a;line-height:1.35}
+.hero-lock small{display:block;margin-top:6px;font-size:11px;color:#c3d8e0;line-height:1.4}
+/* v51: 결과 화면 최대 누수 원인 1줄 요약 */
+.result-leak{margin:0 0 9px;padding:7px 10px;border-radius:10px;background:rgba(80,22,20,.55);border:1px solid rgba(255,140,122,.6);color:#ffd9d1;font-size:11.5px;font-weight:900;line-height:1.3;letter-spacing:-.2px;text-align:center;white-space:nowrap;overflow:visible}
+.result-leak[hidden]{display:none!important}
+/* v51: 오토 정산·업적 토스트 — 잘림 없이 전체 문구 표시(최대 2줄, 좌우 10px 여백) */
+.ach-toast.catchup-toast{font-size:12px;letter-spacing:-.2px;padding:6px 11px}
+.ach-toast{max-width:calc(100% - 20px);white-space:normal;word-break:keep-all;text-overflow:clip;overflow:visible}
 </style></head><body>
 <main class="app" id="app">
 <header class="hud">
@@ -746,7 +780,7 @@ button:focus-visible{outline:3px solid #ffcf71;outline-offset:2px}
 <div class="hud-group hud-right" id="hudRight" data-gems="0" role="group" aria-label="골드 보석 점수">
 <div class="hud-cell gold-cell" id="goldBox"><span class="hud-val gold-val"><span class="hud-label gold-lbl">골드</span><b class="gold" id="gold">180</b></span><em class="mult-chip gold-chip" id="goldChip" hidden></em></div>
 <div class="hud-cell gem-cell" id="gemBox" aria-label="보석"><span class="hud-label gem-lbl" aria-hidden="true">보석</span><span class="hud-val gem-chip" id="gemChip"><em aria-hidden="true">💎</em><b id="gems">0</b></span></div>
-<div class="hud-cell score-cell" id="scoreBox" aria-label="점수"><span class="hud-label" aria-hidden="true">점수</span><span class="hud-val"><b id="score">0</b><em class="mult-chip score-chip" id="scoreChip" hidden></em></span><div class="combo-badge" id="comboBadge" hidden aria-hidden="true"><b id="comboCount">🔥 3연속</b><i class="combo-bar"><em id="comboFill"></em></i></div></div>
+<div class="hud-cell score-cell" id="scoreBox" aria-label="점수"><span class="hud-label">점수</span><span class="hud-val"><b id="score">0</b><em class="mult-chip score-chip" id="scoreChip" hidden></em></span><div class="combo-badge" id="comboBadge" hidden aria-hidden="true"><b id="comboCount">🔥 3연속</b><i class="combo-bar"><em id="comboFill"></em></i></div></div>
 <span class="combo-banner" id="comboBanner" hidden aria-hidden="true">COMBO!</span>
 </div>
 <button class="menu-btn" id="menuToggle" aria-label="설정" aria-expanded="false"><svg class="menu-gear" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58a.5.5 0 0 0 .12-.64l-1.92-3.32a.5.5 0 0 0-.6-.22l-2.39.96a7.03 7.03 0 0 0-1.63-.94l-.36-2.54a.5.5 0 0 0-.5-.42h-3.84a.5.5 0 0 0-.5.42l-.36 2.54c-.59.24-1.13.56-1.63.94l-2.39-.96a.5.5 0 0 0-.6.22L2.74 8.84a.5.5 0 0 0 .12.64l2.03 1.58c-.05.3-.07.62-.07.94s.02.64.07.94l-2.03 1.58a.5.5 0 0 0-.12.64l1.92 3.32c.13.22.39.3.6.22l2.39-.96c.5.38 1.04.7 1.63.94l.36 2.54a.5.5 0 0 0 .5.42h3.84a.5.5 0 0 0 .5-.42l.36-2.54c.59-.24 1.13-.56 1.63-.94l2.39.96c.22.08.47 0 .6-.22l1.92-3.32a.5.5 0 0 0-.12-.64l-2.03-1.58zM12 15.5A3.5 3.5 0 1 1 12 8.5a3.5 3.5 0 0 1 0 7z"/></svg></button>
@@ -756,7 +790,7 @@ button:focus-visible{outline:3px solid #ffcf71;outline-offset:2px}
 <div class="statusline"><div class="challenge" id="challengeTag" hidden></div><div class="notice" id="notice" role="status">빈 타일을 눌러 타워를 건설하세요</div></div>
 <section class="controls" id="controls" data-mode="battle">
 <div class="towerbar" id="buildPanel" aria-label="타워 건설">
-<div class="towerbar-head"><b id="buildHeading">타워</b><span class="tower-count">설치 <b id="towerCount">0기</b></span></div>
+<div class="towerbar-head"><b id="buildHeading">타워</b><span class="tower-count">설치 <b id="towerCount">0기</b></span><span class="tower-hint" id="towerHint" hidden></span></div>
 <div class="shop"><button class="towerbtn" data-tower="arrow"><span class="glyph" style="color:#f2ce80"><canvas class="weapon-preview" id="preview-arrow" width="180" height="180" aria-hidden="true"></canvas></span><span class="tower-name"><b>수정 궁수</b></span><small class="tower-price">45 G</small></button><button class="towerbtn" data-tower="cannon"><span class="glyph" style="color:#ffab75"><canvas class="weapon-preview" id="preview-cannon" width="180" height="180" aria-hidden="true"></canvas></span><span class="tower-name"><b>화염 포탑</b></span><small class="tower-price">75 G</small></button><button class="towerbtn" data-tower="frost"><span class="glyph" style="color:#94ddf7"><canvas class="weapon-preview" id="preview-frost" width="180" height="180" aria-hidden="true"></canvas></span><span class="tower-name"><b>서리 첨탑</b></span><small class="tower-price">65 G</small></button><button class="towerbtn" data-tower="sniper"><span class="glyph" style="color:#d7a8ff"><canvas class="weapon-preview" id="preview-sniper" width="180" height="180" aria-hidden="true"></canvas></span><span class="tower-name"><b>룬 저격탑</b></span><small class="tower-price">100 G</small></button></div>
 </div>
 <section class="upgrade" id="upgrade"><div class="desc" id="towerDetail"></div><div class="target-modes" id="targetModes" hidden role="group" aria-label="타겟 우선순위"><button class="tmode tmode-cycle" id="targetCycle" data-mode="first" data-cycle="1" data-active="true" aria-pressed="true" aria-label="타겟 우선순위 전환 (선두 → 강적 → 근접)" title="탭할 때마다 선두 → 강적 → 근접 순환">🎯 선두</button></div><button class="mini repair" id="repairBtn" style="display:none">수리 25G</button><button class="mini repair" id="reinforceBtn" style="display:none">🛠️ 보강 50G</button><button class="mini sell" id="sellTower" style="display:none">판매</button><button class="mini up" id="upgradeBtn">강화</button><button class="mini" id="closeUpgrade" aria-label="선택 해제">×</button></section>
@@ -770,31 +804,32 @@ button:focus-visible{outline:3px solid #ffcf71;outline-offset:2px}
 <button class="skill" id="freeze" aria-label="빙결"><i class="skill-symbol" aria-hidden="true">❄</i><em class="skill-label"><span class="long">빙결</span><span class="short">빙결</span></em><span class="skill-price" id="price-freeze">30G</span><span class="skill-count" hidden></span></button>
 <button class="skill rudolph-skill" id="rudolph" hidden aria-label="루돌프 출격: 두 발로 달려가 쌍검과 검기 난무"><i class="skill-symbol" aria-hidden="true">🦌</i><em class="skill-label">루돌프</em><span class="skill-price" id="price-rudolph">40G</span><span class="skill-count" hidden></span></button>
 <button class="skill santa-skill" id="santa" hidden aria-label="산타 공격: 썰매와 선물·별똥별 폭격"><i class="skill-symbol" aria-hidden="true">🎅</i><em class="skill-label">산타</em><span class="skill-price" id="price-santa">70G</span><span class="skill-count" hidden></span></button>
-<button class="skill dragon-skill" id="dragon" data-element="fire" aria-label="화염 드래곤 소환: 비행하며 화염 브레스 광역 공격"><i class="skill-symbol skill-icon" aria-hidden="true"><img class="skill-img" src="sprites/icon-dragon-fire.png?v=50" alt="" width="26" height="26" draggable="false"></i><em class="skill-label"><span class="long">화염 드래곤</span><span class="short">화염</span></em><span class="skill-price" id="price-dragon">100G</span><span class="skill-count" hidden></span></button>
+<button class="skill dragon-skill" id="dragon" data-element="fire" aria-label="화염 드래곤 소환: 비행하며 화염 브레스 광역 공격"><i class="skill-symbol skill-icon" aria-hidden="true"><img class="skill-img" src="sprites/icon-dragon-fire.png?v=51" alt="" width="26" height="26" draggable="false"></i><em class="skill-label"><span class="long">화염 드래곤</span><span class="short">화염</span></em><span class="skill-price" id="price-dragon">100G</span><span class="skill-count" hidden></span></button>
 </div>
 </section>
 <div class="overlay" id="result" role="dialog" aria-modal="true" aria-labelledby="resultTitle"><div class="modal result-card" id="resultCard">
 <div class="result-stage" id="resultStage">1단계 · 녹빛 협곡</div>
 <div class="result-emblem" id="resultEmblem" aria-hidden="true">★★★</div><h1 id="resultTitle">단계 방어 성공!</h1><div class="score-label" id="resultRunLabel">이번 판 점수</div><div class="score" id="finalScore">0</div>
 <div class="best-summary"><span class="best-pill" id="resultMapBest">맵 최고점 0점</span><span class="record" id="record" hidden>✦ 신기록!</span><span class="best-pill total" id="resultTotalBest" hidden>🏆 7단계 합산 총점 0점</span><span class="best-pill delta" id="resultTotalDelta" hidden></span></div>
-<div class="modalstats"><div><span>방어한 웨이브</span><b id="finalWaves">0/10</b></div><div><span>처치한 적</span><b id="finalKills">0마리</b></div><div><span>남은 내구도</span><b id="finalHP">0/20</b></div></div>
+<div class="modalstats"><div><span id="finalWavesLabel">방어한 웨이브</span><b id="finalWaves">0/10</b></div><div><span>처치한 적</span><b id="finalKills">0마리</b></div><div><span>남은 내구도</span><b id="finalHP">0/20</b></div></div>
+<div class="result-leak" id="resultLeak" hidden></div>
 <div class="result-summary" id="resultSummary"><div><span>MVP 타워 1위</span><b id="resultMvp">—</b></div><div><span>콤보 보너스 골드</span><b id="resultComboGold">+0 G</b></div><div><span>남은 골드</span><b id="rewardAmount">0 G</b></div></div>
 <button id="resultHeroUpgrade" class="modalbtn hero-up-result" data-ready="0">⭐ 영웅 강화 (💎 0)</button>
 <button id="resultPrimary" class="modalbtn result-primary">다음 단계</button><div class="next-countdown" id="nextCountdown" hidden aria-live="polite"></div>
-<div class="result-actions"><button id="retry" class="modalbtn secondary">다시 하기</button><button id="endlessBtn" class="modalbtn secondary">무한 방어</button><button id="stagePickerBtn" class="modalbtn secondary">단계 고르기</button></div>
+<div class="result-actions"><button id="retry" class="modalbtn secondary">다시 하기</button><button id="endlessBtn" class="modalbtn secondary">무한 방어</button><button id="stagePickerBtn" class="modalbtn secondary">단계 선택</button></div>
 <button id="share" class="modalbtn result-share">기록 공유</button><p class="smallnote" id="shareStatus"></p></div></div>
 <div class="overlay stage-overlay" id="stagePicker" role="dialog" aria-modal="true" aria-labelledby="stageTitle"><div class="modal stage-card"><button class="modal-x stage-x" id="closeStagePicker" aria-label="닫고 둘러보기">×</button><div class="stage-head"><h1 id="stageTitle">룬의 성채 · 단계 선택</h1><div class="stage-total" id="stageTotalBest">🏆 7단계 합산 총점 0점</div></div><button class="stage-choice stage-daily" id="stageDaily"><span class="stage-daily-label">📅 오늘의 챌린지</span><em class="stage-best" id="stageDailyBest">기록 없음</em></button><div class="stage-list">
-<button class="stage-choice stage-tile" id="stage0" data-waves="3" data-dual="0"><span class="stage-tile-head"><span class="stage-swatch valley"></span><b>01 · 녹빛 협곡</b></span><span class="stage-tile-meta"><span class="stage-badge">3W</span><em class="stage-best" id="stageBest0">기록 없음</em></span></button>
-<button class="stage-choice stage-tile" id="stage1" data-waves="4" data-dual="0"><span class="stage-tile-head"><span class="stage-swatch ice"></span><b>02 · 서리 고원</b></span><span class="stage-tile-meta"><span class="stage-badge">4W</span><em class="stage-best" id="stageBest1">기록 없음</em></span></button>
-<button class="stage-choice stage-tile" id="stage2" data-waves="5" data-dual="0"><span class="stage-tile-head"><span class="stage-swatch forest"></span><b>03 · 황혼 숲</b></span><span class="stage-tile-meta"><span class="stage-badge">5W</span><em class="stage-best" id="stageBest2">기록 없음</em></span></button>
-<button class="stage-choice stage-tile" id="stage3" data-waves="6" data-dual="0"><span class="stage-tile-head"><span class="stage-swatch lava"></span><b>04 · 불꽃 균열</b></span><span class="stage-tile-meta"><span class="stage-badge">6W</span><em class="stage-best" id="stageBest3">기록 없음</em></span></button>
-<button class="stage-choice stage-tile" id="stage4" data-waves="7" data-dual="1"><span class="stage-tile-head"><span class="stage-swatch desert"></span><b>05 · 태양의 유적</b></span><span class="stage-tile-meta"><span class="stage-badge">7W</span><span class="stage-badge">쌍관문</span><span class="stage-badge">Y 합류</span><em class="stage-best" id="stageBest4">기록 없음</em></span></button>
-<button class="stage-choice stage-tile" id="stage5" data-waves="8" data-dual="1" data-mid="1"><span class="stage-tile-head"><span class="stage-swatch abyss"></span><b>06 · 심연의 왕좌</b></span><span class="stage-tile-meta"><span class="stage-badge">7×10</span><span class="stage-badge">8W</span><span class="stage-badge">쌍관문</span><span class="stage-badge">Y 합류</span><em class="stage-best" id="stageBest5">기록 없음</em></span></button>
-<button class="stage-choice stage-tile" id="stage6" data-waves="10" data-dual="1" data-gates="2" data-wide="1"><span class="stage-tile-head"><span class="stage-swatch void"></span><b>07 · 공허의 대지</b></span><span class="stage-tile-meta"><span class="stage-badge">넓은 8×11</span><span class="stage-badge">10W</span><span class="stage-badge">쌍관문</span><span class="stage-badge">곡선 2차선</span><em class="stage-best" id="stageBest6">기록 없음</em></span></button></div></div></div>
-<div class="overlay" id="helpOverlay"><div class="modal"><h1>성채를 지켜라</h1><p>7개 전장 · 3~10웨이브 · 화염·얼음·번개 3속성 드래곤과 🕳️ 싱크홀 재해, 🔮 저주 토템을 막아 성채를 지켜라!</p><ol class="help-list"><li><b>건설·강화</b> — 빈 타일에 타워를 세우고 강화(1~4단계 Lv.3 MAX, 5~7단계 Lv.5 해금 · 5~7단계 비용 +20%).</li><li><b>스킬·오토</b> — 충격파·빙결·루돌프·산타·3속성 드래곤은 골드를 쓰고, 건설 오토·스킬 오토로 자동 방어!</li><li><b>보물상자·해골 무덤</b> — 상자는 무료(50~100G·10% 대박 150G, 5단계부터 30% 💎 보너스)! 해골 무덤은 5단계부터 등장(6초마다 꼬마 해골 2~3마리, 70G로 봉인)! 💎 보석·⭐ 영웅 강화는 5단계부터!</li><li><b>콤보·🕳️ 싱크홀 재해</b> — 연속 처치 콤보로 점수·골드 보너스! 5단계부터 싱크홀이 예고 후 강타 — 3초 안에 50G 보강!</li><li><b>쌍관문 곡선 두 갈래</b> — 5~7단계는 두 관문: 5·6단계는 곡선으로 내려와 중간에 Y자로 합류, 7단계는 성채까지 분리된 ( ) 곡선 두 차선! 6단계 7×10 · 7단계 8×11 · Lv.5 해금, 보스는 타워를 강등·파괴, 🔮 저주 토템은 75G로 파괴(💎 +1)! <b>황금 고블린</b>은 잡으면 +220G(5단계부터 +2💎)!</li></ol><button id="closeHelp" class="modalbtn">전투로 돌아가기</button><button id="restart" class="modalbtn secondary">현재 전장 다시 시작</button></div></div></div>
+<button class="stage-choice stage-tile" id="stage0" data-waves="3" data-dual="0"><span class="stage-tile-head"><span class="stage-swatch valley"></span><b>01 · 녹빛 협곡</b></span><span class="stage-tile-meta"><span class="stage-badge">3W</span></span><em class="stage-best" id="stageBest0">기록 없음</em></button>
+<button class="stage-choice stage-tile" id="stage1" data-waves="4" data-dual="0"><span class="stage-tile-head"><span class="stage-swatch ice"></span><b>02 · 서리 고원</b></span><span class="stage-tile-meta"><span class="stage-badge">4W</span></span><em class="stage-best" id="stageBest1">기록 없음</em></button>
+<button class="stage-choice stage-tile" id="stage2" data-waves="5" data-dual="0"><span class="stage-tile-head"><span class="stage-swatch forest"></span><b>03 · 황혼 숲</b></span><span class="stage-tile-meta"><span class="stage-badge">5W</span></span><em class="stage-best" id="stageBest2">기록 없음</em></button>
+<button class="stage-choice stage-tile" id="stage3" data-waves="6" data-dual="0"><span class="stage-tile-head"><span class="stage-swatch lava"></span><b>04 · 불꽃 균열</b></span><span class="stage-tile-meta"><span class="stage-badge">6W</span></span><em class="stage-best" id="stageBest3">기록 없음</em></button>
+<button class="stage-choice stage-tile" id="stage4" data-waves="7" data-dual="1"><span class="stage-tile-head"><span class="stage-swatch desert"></span><b>05 · 태양의 유적</b></span><span class="stage-tile-meta"><span class="stage-badge">7W</span><span class="stage-badge">쌍관문</span><span class="stage-badge">Y 합류</span></span><em class="stage-best" id="stageBest4">기록 없음</em></button>
+<button class="stage-choice stage-tile" id="stage5" data-waves="8" data-dual="1" data-mid="1"><span class="stage-tile-head"><span class="stage-swatch abyss"></span><b>06 · 심연의 왕좌</b></span><span class="stage-tile-meta"><span class="stage-badge">7×10</span><span class="stage-badge">8W</span><span class="stage-badge">쌍관문</span><span class="stage-badge">Y 합류</span></span><em class="stage-best" id="stageBest5">기록 없음</em></button>
+<button class="stage-choice stage-tile" id="stage6" data-waves="10" data-dual="1" data-gates="2" data-wide="1"><span class="stage-tile-head"><span class="stage-swatch void"></span><b>07 · 공허의 대지</b></span><span class="stage-tile-meta"><span class="stage-badge">넓은 8×11</span><span class="stage-badge">10W</span><span class="stage-badge">쌍관문</span><span class="stage-badge">곡선 2차선</span></span><em class="stage-best" id="stageBest6">기록 없음</em></button></div></div></div>
+<div class="overlay" id="helpOverlay"><div class="modal"><h1>성채를 지켜라</h1><p>7개 전장 · 3~10웨이브 · 화염·얼음·번개 3속성 드래곤과 🕳️ 싱크홀 재해, 🔮 저주 토템을 막아 성채를 지켜라!</p><ol class="help-list"><li><b>건설·강화</b> — 빈 타일에 타워를 세우고 강화(1~4단계 Lv.3 MAX, 5~7단계 Lv.5 해금 · 5~7단계 비용 ×1.2). 같은 타워를 반복 건설하면 1기마다 <b>+10%씩 할증</b>(최대 +40% · 5G 단위 반올림 · 판매하면 가격이 내려갑니다)! 성채 강화는 <b>최대 HP +8 · 즉시 회복 +8</b>(4단계부터 최대 HP +12)!</li><li><b>스킬·오토</b> — 충격파·빙결·루돌프·산타·3속성 드래곤은 골드를 쓰고, 건설 오토·스킬 오토로 자동 방어!</li><li><b>보물상자·해골 무덤</b> — 상자는 무료(50~100G·10% 대박 150G, 5단계부터 30% 💎 보너스)! 해골 무덤은 5단계부터 등장(6초마다 꼬마 해골 2~3마리, 70G로 봉인)! 💎 보석·⭐ 영웅 강화는 5단계부터!</li><li><b>콤보·🕳️ 싱크홀 재해</b> — 연속 처치 콤보로 점수·골드 보너스! 5단계부터 싱크홀이 예고 후 강타 — 3초 안에 50G 보강!</li><li><b>쌍관문 곡선 두 갈래</b> — 5~7단계는 두 관문: 5·6단계는 곡선으로 내려와 중간에 Y자로 합류, 7단계는 성채까지 분리된 ( ) 곡선 두 차선! 6단계 7×10 · 7단계 8×11 · Lv.5 해금, 보스는 타워를 강등·파괴, 🔮 저주 토템은 75G로 파괴(💎 +1)! <b>황금 고블린</b>은 잡으면 +220G(5단계부터 +2💎)!</li></ol><button id="closeHelp" class="modalbtn">전투로 돌아가기</button><button id="restart" class="modalbtn secondary">현재 전장 다시 시작</button></div></div></div>
 </main>
 <div class="overlay" id="historyOverlay" role="dialog" aria-modal="true" aria-labelledby="historyTitle"><div class="modal history-card"><button class="modal-x" id="closeHistoryX" aria-label="기록 닫기">×</button><h1 id="historyTitle">🏆 내 기록</h1><p>최근 30판 · 날짜 · 맵 · 도달 웨이브 · 점수</p><div class="ach-section"><h2>🏆 업적 <span class="ach-count" id="achCount">0/6</span></h2><div class="ach-list" id="achList"></div></div><div class="history-list" id="historyList"></div><p class="history-share-status" id="historyStatus" aria-live="polite"></p><button id="closeHistory" class="modalbtn secondary">닫기</button></div></div>
 <div class="overlay" id="heroOverlay" role="dialog" aria-modal="true" aria-labelledby="heroTitle"><div class="modal hero-card"><button class="modal-x" id="closeHeroX" aria-label="영웅 강화 닫기">×</button><h1 id="heroTitle">⭐ 영웅 강화</h1><p>💎 보석 전용 · 레벨당 공격력 +35% · 쿨타임 30/45/60초 고정 <b class="hero-gems" id="heroGems">보유 💎 0</b></p><div class="hero-list" id="heroList"></div><div class="hero-toast" id="heroToast" hidden aria-live="polite"></div><button id="closeHero" class="modalbtn secondary">닫기</button></div></div>
 <div class="overlay" id="changelogOverlay" role="dialog" aria-modal="true" aria-labelledby="changelogTitle"><div class="modal history-card changelog-card"><button class="modal-x" id="closeChangelogX" aria-label="업데이트 내역 닫기">×</button><h1 id="changelogTitle">📜 업데이트 내역</h1><p>최신 버전부터 · 주요 패치노트</p><div class="changelog-list" id="changelogList"></div><button id="closeChangelog" class="modalbtn secondary">닫기</button></div></div>
 <canvas id="fxOverlay" aria-hidden="true"></canvas>
-<audio id="bgmAudio" src="audio/bgm.mp3" preload="none" loop></audio><script src="game.js?v=50"></script></body></html>
+<audio id="bgmAudio" src="audio/bgm.mp3" preload="none" loop></audio><script src="game.js?v=51"></script></body></html>
