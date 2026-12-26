@@ -163,6 +163,7 @@ function renderAchievements(){const list=$('achList');if(!list)return;achievemen
 function renderAch(){renderAchievements()}
 // ── v46: 📜 업데이트 내역 모달(최신순) + 기록/업데이트 내역 스크롤 잠금 ──
 const CHANGELOG=[
+ {v:54,title:'7단계 가운데 열 S자 두 갈래 · 오토 건설 우선',desc:'• 7단계 쌍관문 — 가운데 열(성채 열 col 3~4) 금지 해제: 전장을 가로지르는 랜덤 S자 두 갈래(center 우선 샘플링)<br>• 오토 건설 우선(단계별 목표 6·8·15·6·7기 채운 뒤 업그레이드) · 명당 최대 사거리 확대 · 상자 자동 열기 유지<br>• 캐시 v=54'},
  {v:53,title:'대규모 밸런스·가독성·이펙트 완성',desc:'• 1~4단계 골드 -30% · 스킬 비용 단계 비례 · 쿨타임 45초 · 영웅 강화 💎 30/60/120/200<br>• 드래곤 -27%·체공 8.4초 · 산타 -12% · 적 +22%·얇은 체력바 · 궁수 활 실루엣 · 대비 강화<br>• 팝업 합산·상한 12·2×/3× 생략 · 보스/성채 피해 경고 분리 · 일시정지 건설 · 보스 자동 1배속'},
  {v:52,title:'5차 QA 마무리 · 대박 보물상자 · 심연의 마왕',desc:'• 업적 설명 전체 표시 · 타워 카드 먼저 탭 → 빈 타일 즉시 건설 · 골드 부족 스킬 비활성<br>• 🎁 대박 보물상자(황금 고블린 교체 · +220G · 💎 +2 · 오토 수확) · 심연의 마왕 후광<br>• 오토 아이콘/라벨 분리 · 스킬 이름 · 룬 저격탑 잘림 · 새 판 1× · 영웅 강화 줄바꿈·아이콘'},
  {v:51,title:'P0 재시작 잔존 버그 · 무한 방어 결과 · 누수 로그',desc:'• 패배 자동 재도전·무한 방어 100% 클린 초기화 · 무한 방어 패배 결과 모달(∞ N웨이브·점수·신기록)<br>• 💥 누수 로그(돌격병 통과! -4 HP)·최대 피해 요약 · 설치 N기 (마비 N) · 저주 토템 궁수 1기 4초 마비<br>• 단계 카드 잘림 0 · HUD 점수 라벨 상시 · ▶/재개·토스트 잘림 수정 · 영웅 강화 잠금 안내 · 타일 양끝 0px'},
@@ -298,7 +299,7 @@ const fmt=n=>Math.floor(n).toLocaleString('ko-KR');
 // JAEYEONG84 (boss) keeps its boss.png ↔ boss-b.png 2-frame pair.
 // Browser-only preloading; every renderer keeps its canvas art as an automatic fallback
 // when an image is missing, still loading, offline or running under Node (test.cjs).
-const SPRITE_VERSION=53,SPRITE_QUERY='?v='+SPRITE_VERSION;
+const SPRITE_VERSION=54,SPRITE_QUERY='?v='+SPRITE_VERSION;
 const SPRITE_PATHS={grunt:'./sprites/grunt.png',runner:'./sprites/runner.png',tank:'./sprites/tank.png',boss:'./sprites/boss.png','boss-golem':'./sprites/boss-golem.png','boss-lich':'./sprites/boss-lich.png',castle:'./sprites/castle.png',dragon:'./sprites/dragon.png','dragon-fire':'./sprites/dragon-fire.png','dragon-lightning':'./sprites/dragon-lightning.png',breath:'./sprites/breath.png',santa:'./sprites/santa.png',rudolph:'./sprites/rudolph.png','tower-arrow':'./sprites/tower-archer.png','tower-cannon':'./sprites/tower-cannon.png','tower-frost':'./sprites/tower-frost.png','tower-sniper':'./sprites/tower-sniper.png',trees:'./sprites/trees.png',rock:'./sprites/rock.png',gate:'./sprites/gate.png','grunt-b':'./sprites/grunt-b.png','runner-b':'./sprites/runner-b.png','tank-b':'./sprites/tank-b.png','boss-b':'./sprites/boss-b.png','boss-golem-b':'./sprites/boss-golem-b.png','boss-lich-b':'./sprites/boss-lich-b.png','rudolph-b':'./sprites/rudolph-b.png','grunt-f0':'./sprites/grunt-f0.png','grunt-f1':'./sprites/grunt-f1.png','grunt-f2':'./sprites/grunt-f2.png','grunt-f3':'./sprites/grunt-f3.png','runner-f0':'./sprites/runner-f0.png','runner-f1':'./sprites/runner-f1.png','runner-f2':'./sprites/runner-f2.png','runner-f3':'./sprites/runner-f3.png','tank-f0':'./sprites/tank-f0.png','tank-f1':'./sprites/tank-f1.png','tank-f2':'./sprites/tank-f2.png','tank-f3':'./sprites/tank-f3.png','boss-golem-f0':'./sprites/boss-golem-f0.png','boss-golem-f1':'./sprites/boss-golem-f1.png','boss-golem-f2':'./sprites/boss-golem-f2.png','boss-golem-f3':'./sprites/boss-golem-f3.png','boss-lich-f0':'./sprites/boss-lich-f0.png','boss-lich-f1':'./sprites/boss-lich-f1.png','boss-lich-f2':'./sprites/boss-lich-f2.png','boss-lich-f3':'./sprites/boss-lich-f3.png','rudolph-f0':'./sprites/rudolph-f0.png','rudolph-f1':'./sprites/rudolph-f1.png','rudolph-f2':'./sprites/rudolph-f2.png','rudolph-f3':'./sprites/rudolph-f3.png',slash:'./sprites/slash.png',shield:'./sprites/enemy-shield.png',healer:'./sprites/enemy-healer.png',knight:'./sprites/enemy-knight.png',"icon-dragon":'./sprites/icon-dragon.png','icon-dragon-fire':'./sprites/icon-dragon-fire.png','icon-dragon-lightning':'./sprites/icon-dragon-lightning.png','boss-abyss':'./sprites/boss-abyss.png',chest:'./sprites/chest.png',tomb:'./sprites/tomb.png',goblin:'./sprites/goblin.png',totem:'./sprites/totem.png'};
 const SPRITES={},SPRITE_TINTS={};
 const SPRITE_ENEMY_H={grunt:68,runner:58,tank:96,shield:80,healer:76,knight:104,boss:128,'boss-golem':138,'boss-lich':140,'boss-abyss':160,goblin:60} /* v53 #11: 적 본체 +21~25% 확대 */;
@@ -596,58 +597,73 @@ function enumYMergePlans(holes){
  }
  return plans;
 }
-// 7단계 완전 분리 S자 두 차선 후보: [{cc, L:[...], R:[...]}] (차선 사이 hexDist≥2 자동 — 왼쪽 ≤cc-1 · 오른쪽 ≥cc+1)
+// ── v54: 7단계 완전 분리 S자 두 차선 — 성채 열(가운데 col 3~4) 금지 해제.
+//  · 각 관문에서 출발하는 경로를 열 제한 없이 전장 전체에서 열거하고, 두 차선 본문(성채 제외) 사이 hexDist≥2 를 직접 쌍 검증(맞닿음·겹침 0 → 성채 타일에서만 만남 · 서로 다른 방향 진입).
+//  · 차선 형태: 꺾임 4회↑ · 좌우 이동 각 2회↑ · 서로 다른 열 3개↑ · 열 폭 2↑(S자) · 3칸 일직선 금지 · induced.  쌍: 두 차선 합쳐 ≥6개 열(전장 전체 활용).
+//  · 가운데 열(col===cc)을 실제로 밟는 'center' 쌍과 그 외 'other' 쌍으로 나눠 캐시 → 매 판 무작위(center 75% 우선 샘플링) + 직전 판 연속 중복 회피.
 function enumWideLanes(holes){
- const {pass,steps,induced}=dualGraph(holes),bottom=ROWS-1,byCc=new Map();
+ const {pass,steps,induced}=dualGraph(holes),bottom=ROWS-1,center=[],other=[];
  for(const cc of castleColumnCands(pass)){
-  const castle=[cc,bottom],sides={};
-  for(const side of [-1,1]){
-   const lo=side<0?0:cc+1,hi=side<0?cc-1:COLS-1,out=[],edge=side<0?0:COLS-1,deep=side<0?cc-1:cc+1;
-   const ends=[];for(const nb of hexNeighbors(cc,bottom)){if(nb[0]<lo||nb[0]>hi||!pass(nb[0],nb[1]))continue;const d=spanDelta(nb,castle);if(!((d[0]===0&&d[1]===1)||(d[0]===1&&d[1]===0)||(d[0]===-1&&d[1]===1)))continue;ends.push(nb)}
-   const gates=[];for(let c=lo;c<=hi;c++)if(pass(c,0))gates.push([c,0]);
-   const isEnd=(c,r)=>ends.some(e=>e[0]===c&&e[1]===r);
-   const okShape=route=>{
-    const body=route.slice(0,-1),colSet=new Set();let bends=0,L=0,R=0,prev=0;
-    for(let i=1;i<route.length;i++){const dc=route[i][0]-route[i-1][0],sg=Math.sign(dc);if(i>1&&sg!==prev)bends++;prev=sg;if(dc<0)L++;else if(dc>0)R++}
-    for(const p of body)colSet.add(p[0]);
-    const edgeN=body.filter(p=>p[0]===edge).length;
-    return bends>=4&&L>=2&&R>=2&&colSet.size>=3&&edgeN>0&&body.some(p=>p[0]===deep)&&edgeN/body.length<=.4;
-   };
-   const go=(path,used,prevSet)=>{
-    const cur=path[path.length-1];
-    if(isEnd(cur[0],cur[1])&&path.length>=2){
-     const prev=path[path.length-2];
-     if(!(prev&&straightTriple(prev,cur,castle))){
-      const route=path.concat([castle]);
-      if(route.length>=8&&route.length<=16&&induced(route)&&okShape(route))out.push(route);
-     }
+  const castle=[cc,bottom],ck=key(cc,bottom);
+  const ends=hexNeighbors(cc,bottom).filter(n=>pass(n[0],n[1])&&steps(n[0],n[1]).some(p=>p[0]===cc&&p[1]===bottom));
+  const isEnd=(c,r)=>ends.some(e=>e[0]===c&&e[1]===r);
+  const okShape=route=>{
+   const body=route.slice(0,-1);let bends=0,L=0,R=0,prev=0,minC=COLS,maxC=-1;const colSet=new Set();
+   for(let i=1;i<route.length;i++){const dc=route[i][0]-route[i-1][0],sg=Math.sign(dc);if(i>1&&sg!==prev)bends++;prev=sg;if(dc<0)L++;else if(dc>0)R++}
+   for(const p of body){colSet.add(p[0]);if(p[0]<minC)minC=p[0];if(p[0]>maxC)maxC=p[0]}
+   return bends>=4&&L>=2&&R>=2&&colSet.size>=3&&maxC-minC>=2;
+  };
+  const gates=[];for(let c=0;c<COLS;c++)if(pass(c,0)&&c!==cc)gates.push([c,0]);
+  const lanes=[];
+  const go=(gate,path,used,prevSet)=>{
+   const cur=path[path.length-1];
+   if(isEnd(cur[0],cur[1])&&path.length>=2){
+    const prev=path[path.length-2];
+    if(!(prev&&straightTriple(prev,cur,castle))){
+     const route=path.concat([castle]);
+     if(route.length>=8&&route.length<=16&&induced(route)&&okShape(route)){const body=route.slice(0,-1);lanes.push({gate:gate[0],route,body,cols:new Set(body.map(p=>p[0]))})}
     }
-    if(path.length>=15)return;
-    for(const nb of steps(cur[0],cur[1])){
-     if(nb[0]<lo||nb[0]>hi)continue;
-     const kk=key(nb[0],nb[1]);if(used.has(kk))continue;
-     if(path.length>=2&&straightTriple(path[path.length-2],cur,nb))continue;
-     let bad=false;for(const n2 of hexNeighbors(nb[0],nb[1]))if(prevSet.has(key(n2[0],n2[1]))){bad=true;break}
-     if(bad)continue;
-     used.add(kk);path.push(nb);const ps=new Set(prevSet);ps.add(key(cur[0],cur[1]));go(path,used,ps);path.pop();used.delete(kk);
-    }
-   };
-   for(const g of gates)go([g],new Set([key(g[0],g[1])]),new Set());
-   sides[side]=out;
+    return;
+   }
+   if(path.length>=15)return;
+   for(const nb of steps(cur[0],cur[1])){
+    const kk=key(nb[0],nb[1]);if(kk===ck||used.has(kk))continue;
+    if(nb[1]===bottom&&!isEnd(nb[0],nb[1]))continue; // 맨 아래 줄은 성채 인접 끝 타일로만 들어간다
+    if(path.length>=2&&straightTriple(path[path.length-2],cur,nb))continue;
+    let bad=false;for(const n2 of hexNeighbors(nb[0],nb[1]))if(prevSet.has(key(n2[0],n2[1]))){bad=true;break}
+    if(bad)continue;
+    used.add(kk);path.push(nb);const ps=new Set(prevSet);ps.add(key(cur[0],cur[1]));go(gate,path,used,ps);path.pop();used.delete(kk);
+   }
+  };
+  for(const g of gates)go(g,[g],new Set([key(g[0],g[1])]),new Set());
+  const left=lanes.filter(l=>l.gate<cc),right=lanes.filter(l=>l.gate>cc);
+  for(const a of left)for(const b of right){
+   if(a.cols.size+b.cols.size<6)continue;
+   let sepOk=true; // 두 차선 본문 완전 분리 — hexDist≥2 미달 시 즉시 탈출(성채 타일에서만 만난다)
+   for(const p of a.body){for(const q of b.body){if(hexDist(p,q)<2){sepOk=false;break}}if(!sepOk)break}
+   if(!sepOk)continue;
+   const colHit=new Set(a.cols);for(const c of b.cols)colHit.add(c);
+   if(colHit.size<6)continue; // 전장 전체 활용: 두 차선 합쳐 최소 6개 열
+   const onCenter=a.cols.has(cc)||b.cols.has(cc);
+   const id=a.route.map(p=>p.join(',')).join('_')+'|'+b.route.map(p=>p.join(',')).join('_');
+   (onCenter?center:other).push({id,L:a.route,R:b.route});
   }
-  if(sides[-1]&&sides[-1].length&&sides[1]&&sides[1].length)byCc.set(cc,{cc,L:sides[-1],R:sides[1]});
  }
- return [...byCc.values()];
+ return {center,other};
 }
-let lastDualPick=-1;
+let lastDualPick=-1,lastWidePick='';
 function generateDualRoutes(holes,rand){
  const cacheKey=COLS+'x'+ROWS+'|'+[...holes].sort().join(';');
  let cache=DUAL_CACHE.get(cacheKey);
- if(!cache){cache=COLS>=8?{wide:true,groups:enumWideLanes(holes)}:{wide:false,plans:enumYMergePlans(holes)};DUAL_CACHE.set(cacheKey,cache)}
- if(cache.wide&&cache.groups.length){
-  const g=cache.groups[Math.floor(rand()*cache.groups.length)];
-  const A=g.L[Math.floor(rand()*g.L.length)],B=g.R[Math.floor(rand()*g.R.length)];
-  return [A.map(p=>p.slice()),B.map(p=>p.slice())];
+ if(!cache){cache=COLS>=8?{wide:true,...enumWideLanes(holes)}:{wide:false,plans:enumYMergePlans(holes)};DUAL_CACHE.set(cacheKey,cache)}
+ if(cache.wide&&(cache.center.length||cache.other.length)){
+  // v54: 가운데 열(cc)을 밟는 center 쌍을 75% 우선 샘플링(나머지 other) — 매 판 무작위 · 직전 판과 같은 조합은 연속으로 나오지 않게
+  const pool=cache.center.length&&(rand()<.75||!cache.other.length)?cache.center:cache.other;
+  let i=Math.floor(rand()*pool.length);
+  if(challengeSeed===null&&pool.length>1&&pool[i].id===lastWidePick)i=(i+1)%pool.length;
+  lastWidePick=pool[i].id;
+  const P=pool[i];
+  return [P.L.map(p=>p.slice()),P.R.map(p=>p.slice())];
  }
  if(!cache.wide&&cache.plans.length){
   const n=cache.plans.length;let i=Math.floor(rand()*n);
@@ -1032,11 +1048,16 @@ function enemyPathRatio(e){if(e.flyFree)return Math.min(1,Math.max(0,e.flyT||0))
 // v37: 0.3초마다 autoPlayTick이 스킬 즉시 판단 → 빈 명당 즉시 건설 → 강화(성채·저레벨 주력) → 웨이브 0 자동 시작 순으로 적극 가동한다.
 // 기존 build() / upgradeTower() / upgradeCastle(true) / useSkill() / startWave()를 그대로 재사용하므로 수동 클릭과 충돌하지 않는다.
 let autoBuild=false,autoSkill=false,autoTick=0,autoIdle=0,autoReadyT=0,autoStartBlocked=true; // v48: 새 단계 wave 0에서는 오토가 첫 웨이브를 자동 시작하지 않는다(전투 시작을 누르면 해제)
-// v38: harder stages open with more gold and the auto AI builds up to 6 towers before focusing upgrades
+// v38: harder stages open with more gold
 const STAGE_START_GOLD_STEP=150;
-const autoBuildTarget=()=>mapIndex>=2?6:AUTO_UPGRADE_FROM;
-const AUTO_INTERVAL=.3,AUTO_CYCLE=['arrow','frost','cannon','sniper'],AUTO_UPGRADE_FROM=4,AUTO_PRIME_COV=1,AUTO_READY_MAX=.8,
+// v54: 건설 우선 목표 — 1~2단계 6기 · 3~4단계 8기 · 5단계 15기(명당 15칸 전부) · 6단계 6기 · 7단계 7기.
+//  winsim(시드 1~30·31~60, 60판)에서 5·6·7단계 승률이 건강하게 유지되는 가장 넓은 값으로 실측 선택:
+//  5단계 15기 46/60(77%) · 6단계 6기 47/60(78%) · 7단계 7기 46/60(77%) — 5단계 8기 36/60 · 6단계 7기 28/60 · 7단계 8기 33/60로 떨어진다
+const autoBuildTarget=()=>mapIndex>=6?7:mapIndex>=5?6:mapIndex>=4?15:mapIndex>=2?8:6;
+const AUTO_INTERVAL=.3,AUTO_CYCLE=['arrow','frost','cannon','sniper'],AUTO_PRIME_COV=1,AUTO_READY_MAX=.8,
  AUTO_HERO_MIN_ENEMIES=5,AUTO_HERO_PATH_RATIO=.60,AUTO_BURST_MIN_ENEMIES=7,AUTO_BURST_PATH_RATIO=.65;
+// v54: 명당 기준은 가장 긴 사거리(저격탑 112px) — 궁수 사거리(102px) 밖이라 놀던 길 주변 땅까지 채운다
+const AUTO_PRIME_RANGE=Math.max(...Object.values(TYPES).map(t=>t.range));
 // v40: 건설 오토 스마트 타겟팅 — 룬 저격탑→강적(strong), 화염 포탑·서리 첨탑·수정 궁수→선두(first), 적이 위험할 때는 근접(near)
 const AUTO_DANGER_RATIO=.7;
 function autoApplyTargeting(){let danger=false;for(const e of enemies){if(e.alive&&enemyPathRatio(e)>=AUTO_DANGER_RATIO){danger=true;break}}for(const t of towers){t.mode=t.type==='sniper'?'strong':danger?'near':'first'}return danger}
@@ -1051,22 +1072,24 @@ function autoBuildTiles(){const blocked=gateBlockedTileSet();return emptyBuildTi
 function autoNextType(){const counts={arrow:0,frost:0,cannon:0,sniper:0};for(const t of towers)counts[t.type]=(counts[t.type]||0)+1;let best=null;for(const type of AUTO_CYCLE){if(gold<towerBuildCost(type))continue;if(!best||counts[type]<counts[best])best=type}return best}
 function bestAutoTile(type){let best=null,bestCov=0;for(const tile of autoBuildTiles()){const cov=roadCoverage(tile,type);if(cov>bestCov){bestCov=cov;best=tile}}return best}
 function anyAutoTile(type){return bestAutoTile(type)||autoBuildTiles().slice().sort((a,b)=>roadCoverage(b,type)-roadCoverage(a,type))[0]||null}
-// v37 명당 = 사거리 안에 길 타일이 1칸 이상(roadCoverage ≥ 1) 들어오는 빈 건설 타일
-function autoPrimeSpots(){return autoBuildTiles().filter(t=>roadCoverage(t,'arrow')>=AUTO_PRIME_COV).length}
+function bestPrimeTile(){let best=null,bc=0;for(const tile of autoBuildTiles()){const cov=roadCoverage(tile,AUTO_PRIME_RANGE);if(cov>bc){bc=cov;best=tile}}return best}
+// v54 명당 = 최대 사거리(AUTO_PRIME_RANGE) 안에 길 타일이 1칸 이상(roadCoverage ≥ 1) 들어오는 빈 건설 타일
+function autoPrimeSpots(){return autoBuildTiles().filter(t=>roadCoverage(t,AUTO_PRIME_RANGE)>=AUTO_PRIME_COV).length}
 function autoUpgradeTarget(){const cap=maxLevelFor();let best=null;for(const t of towers){if(t.level>=cap)continue;if(!best||t.level<best.level||(t.level===best.level&&towerDamage(t)>towerDamage(best)))best=t}return best}
 function autoSkillReady(k){if(!skills[k]||heroCd[k]>0)return false;if((k==='santa'||k==='rudolph')&&!christmasEnabled)return false;return gold>=skillCost(k)}
 function autoEconomyTick(){
  const prime=autoPrimeSpots();
  const allMax=towers.length>0&&towers.every(t=>t.level>=maxLevelFor());
- // v37 건설: 빈 명당(roadCoverage ≥ 1)이 있고, 타워 4기 미만이거나(명당이 충분) 모두 Lv.3이면 → 지을 수 있는 타워를 즉시 건설
- // v38: 최고 레벨이면 골드가 남을 때 명당이 아니어도 타워를 계속 추가한다 (5~6단계 Lv.5·쌍관문 대비)
- const buildMode=(prime>0&&(towers.length<autoBuildTarget()||allMax))||(allMax&&autoBuildTiles().length>0&&gold>=towerBuildCost('arrow'));
+ const target=autoBuildTarget();
+ // v54 1순위 — 건설: 빈 명당이 있고 아직 단계별 건설 목표(autoBuildTarget) 전이거나 모두 만렙이면 → 지을 수 있는 타워를 즉시 건설(업그레이드보다 우선).
+ //  골드가 부족해 비싼 타워를 못 지으면 autoNextType()이 지금 지을 수 있는 싼 타워를 고르고, 그 타워 사거리 밖 명당이면 최대 사거리 기준 명당(bestPrimeTile)에 짓는다.
+ const buildMode=(prime>0&&(towers.length<target||allMax))||(allMax&&autoBuildTiles().length>0&&gold>=towerBuildCost('arrow'));
  let acted=false;
- if(buildMode){const nextType=autoNextType();if(nextType){const spot=bestAutoTile(nextType)||(allMax?anyAutoTile(nextType):null);if(spot&&build(spot,nextType))acted=true}}
- // v37 강화: 타워 4기 이상·빈 명당 없음·건설할 타워 없음 → 성채(HP 60%↓·웨이브 4+) → 저레벨 주력 타워 즉시 강화
+ if(buildMode){const nextType=autoNextType();if(nextType){const spot=bestAutoTile(nextType)||(prime>0?bestPrimeTile():null);if(spot&&build(spot,nextType))acted=true}}
+ // v54 2순위 — 업그레이드: 건설 목표를 채웠거나(또는 지을 타워가 없거나) 빈 명당이 없을 때 → 성채(HP 60%↓·웨이브 4+) → 저레벨 주력 타워 즉시 강화
  if(!acted&&towers.length>0&&!allMax){
   if(castleLevel<maxLevelFor()&&gold>=castleUpgradeCost()&&(hp<=castleMaxHP()*.6||wave>=4)){if(upgradeCastle(true))acted=true}
-  if(!acted){const target=autoUpgradeTarget();if(target&&gold>=costToUpgrade(target))acted=upgradeTower(target)}
+  if(!acted){const up=autoUpgradeTarget();if(up&&gold>=costToUpgrade(up))acted=upgradeTower(up)}
  }
  return acted;
 }
@@ -1097,7 +1120,7 @@ function autoPlayTick(){
  let acted=skilled||econ||bonusAct;
  // v37: 웨이브 0 준비 중에는 건설 후 0.8초 안에 바로 첫 웨이브를 시작한다.
  if(autoBuild&&!active&&phase==='ready'&&wave===0&&!autoStartBlocked){ // v48: 새 단계 진입 직후에는 수동 '전투 시작'을 기다린다
-  const buildable=autoPrimeSpots()>0&&autoNextType()!==null&&(towers.length<autoBuildTarget()||towers.every(t=>t.level>=maxLevelFor()));
+  const buildable=autoPrimeSpots()>0&&autoNextType()!==null&&(towers.length<autoBuildTarget()||towers.every(t=>t.level>=maxLevelFor())); // v54: 명당이 남고 건설 목표 전이거나 모두 만렙이면 계속 건설(최대 AUTO_READY_MAX 만큼 준비 후 시작)
   if(!buildable||autoReadyT>=AUTO_READY_MAX-AUTO_INTERVAL){startWave();acted=true}
   autoReadyT+=AUTO_INTERVAL;
  }else autoReadyT=0;
