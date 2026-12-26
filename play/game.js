@@ -21,16 +21,16 @@ const SIDE_PAD=0,V_PAD=4,G_BOTTOM_PAD=28; // v51: 좌우 여백 0px — 1~7단�
 function applyGrid(i=mapIndex){const g=gridConfigFor(i);COLS=g.cols;ROWS=g.rows;
  if(!viewFit){RX=g.rx;RY=g.ry;DX=g.dx;DY=g.dy;TILE_SCALE=g.scale;TOP_PAD=g.topPad;DY_PITCH=g.pitch;GRID_OX=g.ox;GRID_OY=g.oy;return g}
  let availW,availH;if(landscapeView){availW=(LAND_H-LAND_PAD-2)/LAND_Y;availH=LAND_W/LAND_X}else{availW=W;availH=H}
- const gPad=Math.max(g.topPad,(GATE_SPRITE_H-GATE_BASE_DY)*g.scale+4); // 관문 아치 꼭대기까지 잘리지 않게
- const xSpan=(g.cols-1)*g.dx+2*g.rx,ySpan=(g.rows-1)*g.pitch+g.pitch*.5+2*g.ry+gPad+G_BOTTOM_PAD;
- const sW=(availW-2*SIDE_PAD)/xSpan;let s=sW,pitchMul=1;
- // v59: 모든 단계·모든 화면에서 타일이 좌우 꽉 차게 — 세로가 짧으면 행 간격을 압축해서라도 가로 여백 0을 유지한다
- {const fixed=(gPad+2*g.ry+G_BOTTOM_PAD)*sW,rowsPart=(g.rows-1)+.5,allowPitch=(availH-2*V_PAD-fixed)/rowsPart;
-  pitchMul=Math.max(.55,Math.min(1,allowPitch/(g.pitch*sW)))}
- RX=g.rx*s;RY=g.ry*s;DX=g.dx*s;DY=g.dy*s;TILE_SCALE=g.scale*s;TOP_PAD=gPad*s;DY_PITCH=g.pitch*s*pitchMul;
- let contentH=TOP_PAD+((g.rows-1)+.5)*DY_PITCH+2*RY+G_BOTTOM_PAD*s;
- if(contentH>availH-2*V_PAD){const vf=(availH-2*V_PAD)/contentH;RY*=vf;TOP_PAD*=vf;DY_PITCH*=vf;contentH=availH-2*V_PAD}
- GRID_OX=SIDE_PAD+(availW-2*SIDE_PAD-xSpan*s)/2+RX;
+ const xSpan=(g.cols-1)*g.dx+2*g.rx;
+ const sW=(availW-2*SIDE_PAD)/xSpan,s=sW;
+ // v60: 타일 겹침 금지 + 좌우 꽉 채움 — 육각 타일링 조건 DX=1.5·RX, 행 간격=2·RY를 항상 지킨다.
+ // 세로가 짧으면 행 간격만 압축하지 않고 타일 높이 RY를 함께 줄여 윗면끼리 겹치지 않게 한다.
+ RX=(availW-2*SIDE_PAD)/(1.5*g.cols+.5);DX=1.5*RX;TILE_SCALE=g.scale*s;
+ TOP_PAD=44*s;const bottomPad=28*s;
+ const ryDesired=g.ry*(RX/g.rx),ryFit=(availH-2*V_PAD-TOP_PAD-bottomPad)/(2*g.rows+1);
+ RY=Math.max(8,Math.min(ryDesired,ryFit));DY_PITCH=2*RY;DY=DY_PITCH;
+ let contentH=TOP_PAD+((g.rows-1)+.5)*DY_PITCH+2*RY+bottomPad;
+ GRID_OX=SIDE_PAD+RX;
  GRID_OY=V_PAD+TOP_PAD+RY+Math.max(0,(availH-2*V_PAD-contentH)/2);
  return g}
 function waveMax(){return STAGE_WAVES[Math.min(STAGE_WAVES.length-1,mapIndex)]??MAX_WAVES}
@@ -164,6 +164,7 @@ function renderAchievements(){const list=$('achList');if(!list)return;achievemen
 function renderAch(){renderAchievements()}
 // ── v46: 📜 업데이트 내역 모달(최신순) + 기록/업데이트 내역 스크롤 잠금 ──
 const CHANGELOG=[
+ {v:60,title:'이어하기 이동 · 타일 겹침 수정',desc:'• 이어하기 버튼을 전투 시작 옆 같은 줄로 이동 · 반투명 배경(72%)<br>• 전 단계 타일 겹침 제거 — 높이·행 간격을 함께 조정해 좌우 꽉 채움 유지 · 캐시 v=60'},
  {v:59,title:'오토 건설·강화·성채 · 콤보 칩 붙임 · 상태창 한 줄',desc:'• 오토 건설 한도 해제 — 골드 남으면 계속 건설, 골드 350G↑ 타워·성채 강화 우선(웨이브당 강화 2회)<br>• 보석 남으면 웨이브 시작 전 영웅 강화도 오토 · 콤보 점수 칩과 연속 배지 붙임<br>• 상태창 한 줄 고정 · 적군 붉은색/아군 금색 구분 · 전 단계 타일 좌우 꽉 채움'},
  {v:58,title:'텍스트 정리 · HUD 칸 비율 · 오토 골드 사용',desc:'• 강화 토스트 제거·배너 한 번에 하나만·안내는 하단 상태창 한 곳에만 표시<br>• 성채·웨이브 칸 축소, 골드·보석·점수 칸 확대 · 점수 폰트 크기 고정(콤보 시 축소 없음)<br>• 오토는 골드 350G↑ 5기·600G↑ 8기·1000G↑ 12기까지 건설, 명당 없으면 빈 타일에도 건설'},
  {v:57,title:'QA 버그 7건 수정',desc:'• 이어하기 버튼 거대 타원 수정 · 영웅 쿨타임 표기 30/45초 정정<br>• 웨이브 예고 배너·콤보 칩 겹침 분리 · 산타 크기 1.5칸으로 축소<br>• 오토는 웨이브2부터 골드 450G↑ 3기·800G↑ 5기까지 건설(놀지 않음)'},
@@ -306,7 +307,7 @@ const fmt=n=>Math.floor(n).toLocaleString('ko-KR');
 // JAEYEONG84 (boss) keeps its boss.png ↔ boss-b.png 2-frame pair.
 // Browser-only preloading; every renderer keeps its canvas art as an automatic fallback
 // when an image is missing, still loading, offline or running under Node (test.cjs).
-const SPRITE_VERSION=59,SPRITE_QUERY='?v='+SPRITE_VERSION;
+const SPRITE_VERSION=60,SPRITE_QUERY='?v='+SPRITE_VERSION;
 const SPRITE_PATHS={grunt:'./sprites/grunt.png',runner:'./sprites/runner.png',tank:'./sprites/tank.png',boss:'./sprites/boss.png','boss-golem':'./sprites/boss-golem.png','boss-lich':'./sprites/boss-lich.png',castle:'./sprites/castle.png',dragon:'./sprites/dragon.png','dragon-fire':'./sprites/dragon-fire.png','dragon-lightning':'./sprites/dragon-lightning.png',breath:'./sprites/breath.png',santa:'./sprites/santa.png',rudolph:'./sprites/rudolph.png','tower-arrow':'./sprites/tower-ballista-v55.png','tower-cannon':'./sprites/tower-cannon.png','tower-frost':'./sprites/tower-frost.png','tower-sniper':'./sprites/tower-sniper.png',trees:'./sprites/trees.png',rock:'./sprites/rock.png',gate:'./sprites/gate.png','grunt-b':'./sprites/grunt-b.png','runner-b':'./sprites/runner-b.png','tank-b':'./sprites/tank-b.png','boss-b':'./sprites/boss-b.png','boss-golem-b':'./sprites/boss-golem-b.png','boss-lich-b':'./sprites/boss-lich-b.png','rudolph-b':'./sprites/rudolph-b.png','grunt-f0':'./sprites/grunt-f0.png','grunt-f1':'./sprites/grunt-f1.png','grunt-f2':'./sprites/grunt-f2.png','grunt-f3':'./sprites/grunt-f3.png','runner-f0':'./sprites/runner-f0.png','runner-f1':'./sprites/runner-f1.png','runner-f2':'./sprites/runner-f2.png','runner-f3':'./sprites/runner-f3.png','tank-f0':'./sprites/tank-f0.png','tank-f1':'./sprites/tank-f1.png','tank-f2':'./sprites/tank-f2.png','tank-f3':'./sprites/tank-f3.png','boss-golem-f0':'./sprites/boss-golem-f0.png','boss-golem-f1':'./sprites/boss-golem-f1.png','boss-golem-f2':'./sprites/boss-golem-f2.png','boss-golem-f3':'./sprites/boss-golem-f3.png','boss-lich-f0':'./sprites/boss-lich-f0.png','boss-lich-f1':'./sprites/boss-lich-f1.png','boss-lich-f2':'./sprites/boss-lich-f2.png','boss-lich-f3':'./sprites/boss-lich-f3.png','rudolph-f0':'./sprites/rudolph-f0.png','rudolph-f1':'./sprites/rudolph-f1.png','rudolph-f2':'./sprites/rudolph-f2.png','rudolph-f3':'./sprites/rudolph-f3.png',slash:'./sprites/slash.png',shield:'./sprites/enemy-shield.png',healer:'./sprites/enemy-healer.png',knight:'./sprites/enemy-knight.png',"icon-dragon":'./sprites/icon-dragon.png','icon-dragon-fire':'./sprites/icon-dragon-fire.png','icon-dragon-lightning':'./sprites/icon-dragon-lightning.png','boss-abyss':'./sprites/boss-abyss.png',chest:'./sprites/chest.png',tomb:'./sprites/tomb.png',goblin:'./sprites/goblin.png',totem:'./sprites/totem.png'};
 const SPRITES={},SPRITE_TINTS={};
 const SPRITE_ENEMY_H={grunt:68,runner:58,tank:96,shield:80,healer:76,knight:104,boss:128,'boss-golem':138,'boss-lich':140,'boss-abyss':160,goblin:60} /* v53 #11: 적 본체 +21~25% 확대 */;
@@ -1385,7 +1386,7 @@ function labelOutline(s,x,y,size=12,color='#fff',stroke='#0b1c26e6'){ctx.font=`8
 const MAP_FLOAT_PX=37,BTN_LEFT_EDGE=10+MAP_FLOAT_PX,BTN_RIGHT_EDGE=8+MAP_FLOAT_PX;
 function castleDrawPos(t){if(landscapeView)return {x:t.x,y:t.y};const vw=viewWidth(),half=CASTLE_SPRITE_H*.847/2;const lo=BTN_LEFT_EDGE+half+3,hi=Math.max(lo,vw-BTN_RIGHT_EDGE-half-3);return {x:Math.min(hi,Math.max(lo,t.x)),y:t.y}}
 function castleLabelLayout(c,a,ts){const vw=viewWidth(),vh=viewHeight(),lx=Math.min(Math.max(c.x,94),Math.max(94,vw-92)),hpShown=castleHpVisible(),barH=11*a,barGap=2*a,blockH=17+(hpShown?barH+barGap:0),blockTop=Math.max(2,Math.min(c.y+34*ts,vh-6-blockH)),ly=blockTop+(hpShown?barH+barGap:0);return {lx,ly,barY:ly-barGap,hpShown,blockTop,blockBottom:blockTop+blockH}}
-function drawTile(t){let m=MAPS[mapIndex],{x,y}=t,p=hexPts(x,y),depth=landscapeView?9:13,source=t.original||t;let side=t.road?m.pathSide:m.side;poly([p[0],p[5],[p[5][0],p[5][1]+depth],[p[0][0],p[0][1]+depth]],side);poly([p[5],p[4],[p[4][0],p[4][1]+depth],[p[5][0],p[5][1]+depth]],side);poly([p[4],p[3],[p[3][0],p[3][1]+depth],[p[4][0],p[4][1]+depth]],m.edge);let fill=t.road?m.path:m.land[t.variant];poly(p,fill,t.road?'#3f2e20d9':m.edge+'99',t.road?2.2:1.6);line(p[1][0],p[1][1]+1,p[2][0],p[2][1]+1,t.road?'#fff8e0b0':'#ffffff55',1.6);poly(hexPts(x,y,.88),null,t.road?'#fff3cf4a':'#deefd226',1.4);if(t.road&&!t.entry&&!t.castle){for(let i=0;i<3;i++){let a=seeded(t.c+i,t.r+1);ellipse(x-15+a*30,y-12+i*9,2.8,1.5,'#7a684b33')}}else if(!t.deco&&!t.castle){let ns=seeded(t.c+1,t.r);line(x-17,y+ns*20-10,x-13,y+ns*20-12,'#52765b48',1.5);line(x+15,y-7,x+18,y-10,'#d7e2ad5c',1.5)}
+function drawTile(t){let m=MAPS[mapIndex],{x,y}=t,p=hexPts(x,y),depth=landscapeView?Math.min(9,RY*.4):Math.min(10,RY*.42),source=t.original||t;let side=t.road?m.pathSide:m.side;poly([p[0],p[5],[p[5][0],p[5][1]+depth],[p[0][0],p[0][1]+depth]],side);poly([p[5],p[4],[p[4][0],p[4][1]+depth],[p[5][0],p[5][1]+depth]],side);poly([p[4],p[3],[p[3][0],p[3][1]+depth],[p[4][0],p[4][1]+depth]],m.edge);let fill=t.road?m.path:m.land[t.variant];poly(p,fill,t.road?'#3f2e20d9':m.edge+'99',t.road?2.2:1.6);line(p[1][0],p[1][1]+1,p[2][0],p[2][1]+1,t.road?'#fff8e0b0':'#ffffff55',1.6);poly(hexPts(x,y,.88),null,t.road?'#fff3cf4a':'#deefd226',1.4);if(t.road&&!t.entry&&!t.castle){for(let i=0;i<3;i++){let a=seeded(t.c+i,t.r+1);ellipse(x-15+a*30,y-12+i*9,2.8,1.5,'#7a684b33')}}else if(!t.deco&&!t.castle){let ns=seeded(t.c+1,t.r);line(x-17,y+ns*20-10,x-13,y+ns*20-12,'#52765b48',1.5);line(x+15,y-7,x+18,y-10,'#d7e2ad5c',1.5)}
 if(source===selectedTile){const pul=.5+.5*Math.sin(elapsed*7);poly(hexPts(x,y,.92),null,'#295a4e',5);poly(hexPts(x,y,.84),'#f8d9828c','#fff0ae',4.2);ctx.save();ctx.globalCompositeOperation='lighter';ctx.globalAlpha=.5+pul*.4;ctx.strokeStyle='#ffe36a';ctx.lineWidth=3;ctx.beginPath();const selh=hexPts(x,y,1.06+.03*pul);ctx.moveTo(selh[0][0],selh[0][1]);for(let i=1;i<selh.length;i++)ctx.lineTo(selh[i][0],selh[i][1]);ctx.closePath();ctx.stroke();ctx.restore();ellipse(x,y,12,12,'#244739');label('+',x,y,20,'#fff0bc')}else if(source===selectedDeco){poly(hexPts(x,y,.9),null,'#2c574a',5);poly(hexPts(x,y,.82),'#ffcf7a33','#ffe2a0',3.6)}else if(!t.road&&!t.deco&&!towers.some(a=>a.tile===source)&&phase==='ready'&&towers.length===0&&t.c>0&&t.c<COLS-1&&t.r>=1&&t.r<=ROWS-2&&path.some(p=>Math.hypot(p.x-source.x,p.y-source.y)<90)){poly(hexPts(x,y,.67),null,'#f6e4b2'+(Math.sin(elapsed*3)>0?'b0':'50'),2)}
  if(source.collapsedHole||t.collapsedHole){ctx.save();ellipse(x,y+2,RX*.62,RY*.5,'#120d16');ctx.strokeStyle='#ff6a4a';ctx.lineWidth=2.6;ctx.setLineDash?.([5,4]);ctx.beginPath();ctx.ellipse(x,y+2,RX*.66,RY*.54,0,0,Math.PI*2);ctx.stroke();ctx.setLineDash?.([]);ctx.globalAlpha=.75;for(let i=0;i<6;i++){const an=i*1.047+.3;line(x+Math.cos(an)*RX*.22,y+2+Math.sin(an)*RY*.18,x+Math.cos(an)*RX*.54,y+2+Math.sin(an)*RY*.44,'#7a2a24',1.6)}label('🕳️',x,y-2,Math.round(RX*.78),'#ffb08a');ctx.restore()}}
 function drawPine(x,y,s=1,color='#2c7869'){ellipse(x+5*s,y+2*s,13*s,6*s,'#193d3c47');poly([[x-2*s,y],[x+3*s,y],[x+3*s,y-11*s],[x-2*s,y-11*s]],'#725943');for(let k=0;k<3;k++){let h=(k===0?25:22)*s,r=(13-k*2)*s,base=y-5*s-k*9*s;poly([[x,base-h],[x-r,base],[x,base+3*s]],color);poly([[x,base-h],[x+r,base],[x,base+3*s]],k===0?'#22594f':'#397f70');}}
