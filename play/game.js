@@ -155,17 +155,19 @@ function renderAchievements(){const list=$('achList');if(!list)return;achievemen
 function renderAch(){renderAchievements()}
 // ── v46: 📜 업데이트 내역 모달(최신순) + 기록/업데이트 내역 스크롤 잠금 ──
 const CHANGELOG=[
- {v:49,title:'HUD·결과 화면 정리 · 3배속 배너 정속',desc:'① 업데이트 내역 — 빈 괄호 제거·제목 칩 한 줄 고정 ② 결과 화면 중복 제거 — 이번 판 점수 1곳만 · 처치한 적 N마리 1곳 · 맵 최고점 + 신기록! 배지(신기록일 때만) ③ 합산 총점 조건부 — 1개만 클리어 시 숨김 · 2~6개 누적 합산 총점 (N/7) · 7/7 7단계 합산 총점 ④ 결과 카드 컴팩트 — 390×844에서 기록 공유까지 한 화면에 ⑤ HUD — 골드 1,230 한 덩어리 · 💎 380 별도 칸(5단계+) · 콤보 배율에 골드+15% / 점수×1.3 라벨 ⑥ 성채 Lv.1 라벨을 성채 그림·일시정지 버튼과 분리, 강화↑ 버튼 왼쪽 여백 ⑦ 상태줄 말줄임(…) 제거 — 긴 안내는 2줄까지 끝까지 표시 ⑧ 3배속에서도 BOSS INCOMING·싱크홀 예고·황금 고블린·영웅 컷인·중요 안내 실제 시간 정속 유지 ⑨ 드래곤 스킬 후 다음 속성 안내(다음 드래곤: 번개 ⚡) ⑩ 무한 방어 진입 시 맵 칩 ∞ · 무한 방어 ⑪ 모든 타워·성채 최대 레벨이면 강화↑ 버튼에 MAX 선명 표시 · 캐시 v=49'},
- {v:48,title:'쌍관문 곡선 차선 · 5단계 해금 · 곡선 두 갈래',desc:'① 쌍관문 곡선 차선 — 5·6단계는 두 관문에서 가장자리로 휘어 내려온 팔이 맵 중간 합류 타일에서 Y자(깔때기)로 만나 성채까지 한 줄기, 7단계만 성채 타일에서 만나는 완전 분리 두 차선(곡선 괄호·항아리·모래시계 모양, 사이 1칸 버퍼 hexDist≥2) ② 5단계부터 후반 기믹 일괄 해금 — Lv.5·쌍관문 · 💎 보석/⭐ 영웅 강화(HUD 보석 숨김·결과/메뉴 🔒 · 보석 보상 0, 1~4단계) · 🕳️ 싱크홀 재해 하나만(낙뢰·유성·돌풍 3종 제거 · 1~4단계 0회 · 5~6단계 최대 2회 · 7단계 최대 3회 · 웨이브당 1회·2웨이브 쿨타임) · 🔮 저주 토템 · 해골 무덤(1~4단계 미등장) ③ 황금 고블린 — 경로를 무시하고 맵 전체를 가로·세로 자유 지그재그로 도주(10~12초, 못 잡으면 황금 포탈로 도주·성채 피해 0), 1.2× 크기·발밑 황금 후광·금가루 별 꼬리·금색 체력바·💰 +220G 태그·등장 배너(2.4s)·처치 시 금화 분수 + 💰 +220G! 팝업 ④ 실플레이 QA — 타일 클릭 좌표 역함수(tileToScreen↔screenToTile) 정확화 + 선택 타일 펄스 하이라이트 · ⏸/▶ 일시정지 버튼(적·투사체·타이머·오토 정지, 건설·강화는 가능) · 새 단계 wave 0에서 오토가 첫 웨이브를 자동 시작하지 않음(전투 시작을 누르면 정상 가동) · 성채 카드 최대 HP 증가치 표시 · 타워 카드 누적 건설비·5단계+ ×1.2 표시 · 5단계 첫 진입 해금 안내 1회 · 1~7단계 자동 fit으로 맵 좌우 꽉 채움(SIDE_PAD 2px) ⑤ 미리보기 og-preview.png·og/twitter 문구 최신화(깨진 ◆ 제거·7단계 곡선 두 차선) · 캐시 v=48'},{v:47,title:'저주 토템 · 7단계 쌍관문 · 알림 개선',desc:'🔮 저주 토템(5~7단계): 8~10초마다 주변 타워 1~2기를 4초 저주, 75G로 파괴하면 💎 +1 + 보라 파편 VFX · 5~7단계 모두 쌍관문 — 7단계 삼관문을 없애고 왼쪽/오른쪽 두 차선이 성채 타일에서만 만나며 서로 붙지 않음(사이 비도로 버퍼 1열) · 위로 되돌아가지 않는 단조 하강 차선으로 위쪽 넓은 길·좌우 갈팡질팡 제거 · STAGE_WAVES [3,4,5,6,7,8,10] — 모든 단계 마지막 웨이브에 보스(7단계 10웨이브 심연의 마왕) · 점진적 맵 크기(1~5단계 6×9 · 6단계 7×10 · 7단계 8×11) · 어둠의 군주 HP +40% · 해골 소환 5.2초·3~4마리 · 5~7단계 비용 할증(장애물 ×1.5: 나무 40·바위 55·무덤 70·토템 75 / 타워 ×1.2, 카드·버튼에 실제 가격 표시) · 6·7단계 골드 수급 상향(시작 +80/+150G, 처치 ×1.15/×1.30, 웨이브 +60/+100G) · 패배 자동 재도전 5초 · 싱크홀 빈도 감소(웨이브당 최대 1회 · 2웨이브 쿨타임 · 선택 가중치 절반) · 알림 개선: #notice 중요 알림 최소 3.2초 보호 + 루틴 안내 대기(수동 오류는 즉시), 영웅 컷인 1.45s(중앙 홀드), BOSS INCOMING 2.3s, COMBO! 1.3s, 업적·정산·천재지변·보물·토템 토스트 3.2~3.4s · 천재지변 4종 전용 상단 중앙 예고 배너(2.6s)+화면 VFX(싱크홀 붉은 비네팅·먼지/자갈, 낙뢰 먹구름+화이트 플래시, 유성 대각선 화염 꼬리+열기 비네팅, 돌풍 굵은 흰/청록 바람 줄기+잎·먼지) · 하단 강화 박스 2줄 슬림(건설 바 높이 일치)·루틴 안내 글로우 제거 · 영웅 강화는 결과 화면 ⭐ 영웅 강화 버튼에서만(전투 중 안내만, 왼쪽 영웅↑ 제거) · 일괄 강화 버튼 강화↑/NG · totem.png(총 63종) · 캐시 v=47'},
- {v:46,title:'3속성 드래곤 · 💎 보석 · 천재지변',desc:'화염→얼음→번개 순환 드래곤(화상·빙결·기절), 웨이브·보스·고블린·업적·상자에서 모으는 💎 보석과 왼쪽 영웅↑ 강화, 웨이브당 최대 3회 천재지변 4종(싱크홀·낙뢰 폭풍·유성 낙하·돌풍), 3단계+ 보스 타워 강등·5단계+ Lv.1 파괴, 6·7단계 보스 HP ×1.5, 해골 무덤 6초마다 꼬마 해골 2~3마리, 5~7단계 앞쪽 나무·바위·무덤, 7단계 삼관문, 바이옴 배경 풍경, 슬림 모바일 레이아웃, 📜 업데이트 내역'},
- {v:45,title:'난이도 상향 + 7단계 공허의 대지 (8×11)',desc:'HP_MULT [1,1.3,1.7,2.2,2.8,3.2,3.3], 7단계 넓은 8×11 맵(88타일)과 쌍관문·최종 보스 심연의 마왕, 동적 타일 그리드.'},
- {v:44,title:'컴팩트 단계 선택 + MVP 타워 왕관',desc:'반투명 2×3 단계 선택 카드, 7단계 전폭 슬림 카드, 이번 판 누적 피해 1위 MVP 타워에만 작은 왕관·Lv.N 배지.'},
- {v:43,title:'무료 보물상자 · 패배 3초 자동 재도전',desc:'보물상자 0G 즉시 열기(50~100G·10% 대박 150G), 패배 화면 3초 자동 다시 도전, 결과 팝업 7단계 합산 총점 배지.'},
- {v:42,title:'일일 챌린지 · 오토 정산 · 영웅 컷인',desc:'날짜 시드 일일 챌린지와 ?daily= 공유, 비운 시간 오토 정산, 영웅 첫 출격 컷인 배너, 보물상자 4웨이브마다 리스폰.'},
- {v:41,title:'🔇 음소거 버튼 위치 수정',desc:'맵 우측 상단 전체 음소거 버튼을 지역 칩과 겹치지 않는 자리로 복원.'},
- {v:40,title:'영웅 Lv.5 강화 · 보스 BGM · 자동 저장',desc:'영웅 스킬 강화(공격력 +35%/Lv), 보물상자·해골 무덤, 자동 저장·⏩ 이어하기, 보스 전용 BGM, 6단계 최종 클리어 폭죽, 화면 켜짐 유지.'},
- {v:39,title:'심연의 마왕 · 타워 고장/수리 · CRIT',desc:'최종 보스 심연의 마왕, 6초 고장 + 수리 25G, 황금 고블린, CRIT! ×2.0, 업적 6종, 자동 저장·이어하기.'},
- {v:38,title:'Web Audio 효과음 · 6단계 확장',desc:'합성 효과음, 일괄 강화, 6단계 심연의 왕좌(쌍관문), 방패병·치유사·암흑 기사, Lv.5 해금, 단계별 웨이브 수.'}
+ {v:50,title:'구불구불한 적 길 · 라벨 겹침/잘림 수정',desc:'• 전 단계 적 길 3칸 이상 일직선 금지(최대 2칸 연속) — 구불구불 S자 곡선 · 7단계 두 갈래 S차선<br>• 7단계 관문·성채 Lv 라벨 겹침/잘림 수정 · 강화↑ 시인성 · 타겟 🎯 순환 버튼 · × 우측 통일<br>• 업데이트 내역 핵심 요약 · 캐시 v=50'},
+ {v:49,title:'HUD · 결과 화면 정리 · 3배속 정속',desc:'• HUD 골드 한 덩어리·💎 별도 칸 · 결과 화면 중복 제거·기록 공유 한 화면<br>• 성채 Lv 라벨 분리·강화↑ MAX · 상태줄 2줄 말줄임 제거<br>• 3배속에서도 배너·예고·컷인 실제 시간 정속 · 드래곤 다음 속성 안내'},
+ {v:48,title:'쌍관문 곡선 두 갈래 · 5단계 해금',desc:'• 쌍관문 곡선 차선 — 5·6단계 Y자 합류 · 7단계 분리 두 차선(hexDist≥2)<br>• 5단계부터 보석·영웅 강화·싱크홀·저주 토템·해골 무덤 해금<br>• 황금 고블린 자유 도주 · 타일 클릭 정확화 · ⏸ 일시정지 · 자동 fit'},
+ {v:47,title:'저주 토템 · 7단계 쌍관문 · 알림 개선',desc:'• 🔮 저주 토템(5~7단계) · 5~7단계 쌍관문 두 갈래<br>• 스테이지별 웨이브 [3,4,5,6,7,8,10] · 점진적 맵 크기(6×9·7×10·8×11)<br>• 천재지변 예고 배너·VFX · 알림 가독성 개선'},
+ {v:46,title:'3속성 드래곤 · 보석 · 천재지변',desc:'• 드래곤 3속성 순환(화염→얼음→번개) · 💎 보석·영웅 강화<br>• 천재지변 4종 · 황금 고블린 · 업적 · 6·7단계 보스 HP ×1.5<br>• 슬림 모바일 레이아웃 · 📜 업데이트 내역'},
+ {v:45,title:'난이도 상향 · 7단계 공허의 대지',desc:'• 7단계 8×11 넓은 맵(88타일) · 쌍관문 · 최종 보스 심연의 마왕<br>• 동적 타일 그리드 · 난이도 곡선 상향'},
+ {v:44,title:'컴팩트 단계 선택 · MVP 타워 왕관',desc:'• 반투명 단계 선택 카드 · 7단계 전폭 슬림 카드<br>• 이번 판 누적 피해 1위 타워에만 왕관·Lv.N 배지'},
+ {v:43,title:'무료 보물상자 · 패배 자동 재도전',desc:'• 보물상자 0G 즉시 열기(50~100G·10% 대박 150G)<br>• 패배 3초 자동 재도전 · 합산 총점 배지'},
+ {v:42,title:'일일 챌린지 · 오토 정산 · 영웅 컷인',desc:'• 날짜 시드 일일 챌린지(?daily=) · 비운 시간 오토 정산<br>• 영웅 첫 출격 컷인 · 보물상자 리스폰'},
+ {v:41,title:'🔇 음소거 버튼 위치 수정',desc:'• 맵 우측 상단 음소거 버튼을 지역 칩과 겹치지 않게 복원'},
+ {v:40,title:'영웅 Lv.5 강화 · 보스 BGM · 자동 저장',desc:'• 영웅 스킬 강화(Lv.5) · 자동 저장·이어하기<br>• 보스 전용 BGM · 6단계 최종 클리어 폭죽 · 화면 켜짐 유지'},
+ {v:39,title:'심연의 마왕 · 타워 수리 · CRIT',desc:'• 최종 보스 심연의 마왕 · 타워 6초 고장/수리 25G<br>• CRIT! ×2.0 · 업적 6종 · 자동 저장·이어하기'},
+ {v:38,title:'Web Audio 효과음 · 6단계 확장',desc:'• 합성 효과음 · 일괄 강화 · 6단계 쌍관문<br>• 단계별 웨이브 수 · 타겟 우선순위 · 스킬 VFX'}
 ];
 function renderChangelog(){const list=$('changelogList');if(!list)return;list.innerHTML=CHANGELOG.map((c,i)=>`<div class="changelog-item" data-version="${c.v}" ${i===0?'data-latest="1"':''}><h2>v${c.v} <em>${c.title}</em></h2><p>${c.desc}</p></div>`).join('')}
 function lockPageScroll(overlay){try{document.body.style.overflow='hidden';document.documentElement.style.overflow='hidden'}catch{}try{if(overlay&&overlay.classList&&typeof overlay.classList.add==='function')overlay.classList.add('scroll-locked')}catch{}}
@@ -278,7 +280,7 @@ const fmt=n=>Math.floor(n).toLocaleString('ko-KR');
 // JAEYEONG84 (boss) keeps its boss.png ↔ boss-b.png 2-frame pair.
 // Browser-only preloading; every renderer keeps its canvas art as an automatic fallback
 // when an image is missing, still loading, offline or running under Node (test.cjs).
-const SPRITE_VERSION=49,SPRITE_QUERY='?v='+SPRITE_VERSION;
+const SPRITE_VERSION=50,SPRITE_QUERY='?v='+SPRITE_VERSION;
 const SPRITE_PATHS={grunt:'./sprites/grunt.png',runner:'./sprites/runner.png',tank:'./sprites/tank.png',boss:'./sprites/boss.png','boss-golem':'./sprites/boss-golem.png','boss-lich':'./sprites/boss-lich.png',castle:'./sprites/castle.png',dragon:'./sprites/dragon.png','dragon-fire':'./sprites/dragon-fire.png','dragon-lightning':'./sprites/dragon-lightning.png',breath:'./sprites/breath.png',santa:'./sprites/santa.png',rudolph:'./sprites/rudolph.png','tower-arrow':'./sprites/tower-archer.png','tower-cannon':'./sprites/tower-cannon.png','tower-frost':'./sprites/tower-frost.png','tower-sniper':'./sprites/tower-sniper.png',trees:'./sprites/trees.png',rock:'./sprites/rock.png',gate:'./sprites/gate.png','grunt-b':'./sprites/grunt-b.png','runner-b':'./sprites/runner-b.png','tank-b':'./sprites/tank-b.png','boss-b':'./sprites/boss-b.png','boss-golem-b':'./sprites/boss-golem-b.png','boss-lich-b':'./sprites/boss-lich-b.png','rudolph-b':'./sprites/rudolph-b.png','grunt-f0':'./sprites/grunt-f0.png','grunt-f1':'./sprites/grunt-f1.png','grunt-f2':'./sprites/grunt-f2.png','grunt-f3':'./sprites/grunt-f3.png','runner-f0':'./sprites/runner-f0.png','runner-f1':'./sprites/runner-f1.png','runner-f2':'./sprites/runner-f2.png','runner-f3':'./sprites/runner-f3.png','tank-f0':'./sprites/tank-f0.png','tank-f1':'./sprites/tank-f1.png','tank-f2':'./sprites/tank-f2.png','tank-f3':'./sprites/tank-f3.png','boss-golem-f0':'./sprites/boss-golem-f0.png','boss-golem-f1':'./sprites/boss-golem-f1.png','boss-golem-f2':'./sprites/boss-golem-f2.png','boss-golem-f3':'./sprites/boss-golem-f3.png','boss-lich-f0':'./sprites/boss-lich-f0.png','boss-lich-f1':'./sprites/boss-lich-f1.png','boss-lich-f2':'./sprites/boss-lich-f2.png','boss-lich-f3':'./sprites/boss-lich-f3.png','rudolph-f0':'./sprites/rudolph-f0.png','rudolph-f1':'./sprites/rudolph-f1.png','rudolph-f2':'./sprites/rudolph-f2.png','rudolph-f3':'./sprites/rudolph-f3.png',slash:'./sprites/slash.png',shield:'./sprites/enemy-shield.png',healer:'./sprites/enemy-healer.png',knight:'./sprites/enemy-knight.png',"icon-dragon":'./sprites/icon-dragon.png','icon-dragon-fire':'./sprites/icon-dragon-fire.png','icon-dragon-lightning':'./sprites/icon-dragon-lightning.png','boss-abyss':'./sprites/boss-abyss.png',chest:'./sprites/chest.png',tomb:'./sprites/tomb.png',goblin:'./sprites/goblin.png',totem:'./sprites/totem.png'};
 const SPRITES={},SPRITE_TINTS={};
 const SPRITE_ENEMY_H={grunt:56,runner:48,tank:78,shield:66,healer:62,knight:86,boss:104,'boss-golem':112,'boss-lich':114,'boss-abyss':128,goblin:50};
@@ -424,206 +426,216 @@ function hexNeighbors(c,r){const dirs=c%2===0?[[0,-1],[0,1],[-1,-1],[-1,0],[1,-1
 // q = column, r = row - (column - (column&1))/2 → cube distance = (|dq|+|dr|+|dq+dr|)/2.
 function hexDist(a,b){const ac=Array.isArray(a)?a[0]:a.c,ar=Array.isArray(a)?a[1]:a.r,bc=Array.isArray(b)?b[0]:b.c,br=Array.isArray(b)?b[1]:b.r;const aq=ac,aR=ar-((ac-(ac&1))>>1),bq=bc,bR=br-((bc-(bc&1))>>1),dq=bq-aq,dr=bR-aR;return (Math.abs(dq)+Math.abs(dr)+Math.abs(dq+dr))/2}
 function hexAdjacent(a,b){return hexDist(a,b)===1}
+// v50: 3칸 이상 일직선 금지 — 인접 두 걸음의 축 방향이 같으면 세 타일이 수직/대각선 한 직선 위에 놓인다.
+// axialQR: odd-q 오프셋 → axial (q, R). spanDelta: 두 타일 사이 axial 델타. straightTriple(a,b,c): a→b와 b→c가 같은 방향이면 true.
+function axialQR(p){const c=Array.isArray(p)?p[0]:p.c,r=Array.isArray(p)?p[1]:p.r;return [c,r-((c-(c&1))>>1)]}
+function spanDelta(a,b){const A=axialQR(a),B=axialQR(b);return [B[0]-A[0],B[1]-A[1]]}
+function straightTriple(a,b,c){const d1=spanDelta(a,b),d2=spanDelta(b,c);return d1[0]===d2[0]&&d1[1]===d2[1]}
+function routeMaxStraight(path){let best=path.length?1:0,run=1,prev=null;for(let i=1;i<path.length;i++){const d=spanDelta(path[i-1],path[i]);if(prev&&d[0]===prev[0]&&d[1]===prev[1])run++;else run=2;prev=d;if(run>best)best=run}return best}
 // Randomised DFS for an induced self-avoiding route: no tile repeats and no path tile touches a non-consecutive path tile
 // (so the road never crosses itself or clumps into a 2-cell blob). Bottom row is only entered as the final castle tile.
-function generateRoute(holes,rand,minLen=14,maxLen=21,endKey=null){
+// v50: 3칸 이상 일직선 금지 — 두 걸음 연속 같은 방향(수직·대각선)으로 내려가지 않는다(최대 2칸 연속).
+function generateRoute(holes,rand,minLen=14,maxLen=21,endKey=null,forceBand=0){
  const pass=(c,r)=>c>=0&&c<COLS&&r>=0&&r<ROWS&&!holes.has(key(c,r));
  const adj=new Map();for(let r=0;r<ROWS;r++)for(let c=0;c<COLS;c++){if(pass(c,r))adj.set(key(c,r),hexNeighbors(c,r).filter(p=>pass(p[0],p[1])))}
  const starts=[];for(let c=0;c<COLS;c++)if(pass(c,0)&&!(endKey&&key(c,0)===endKey))starts.push([c,0]);
  for(let i=starts.length-1;i>0;i--){const j=Math.floor(rand()*(i+1));[starts[i],starts[j]]=[starts[j],starts[i]]}
- let best=null,visits=0;const VISIT_CAP=30000;
- function dfs(path,used,prevSet){
-  if(best||visits++>VISIT_CAP)return;
-  const cur=path[path.length-1],prev=path[path.length-2]||[cur[0]+(cur[0]<COLS/2?0:0),cur[1]-1];
-  const dx=cur[0]-prev[0],dy=cur[1]-prev[1],cands=[];
-  for(const nb of adj.get(key(...cur))||[]){
-   const kk=key(...nb);if(used.has(kk))continue;
-   let touch=false;for(const n2 of adj.get(kk)){if(prevSet.has(key(...n2))){touch=true;break}}
-   if(touch)continue;
-   const hitEnd=!!endKey&&key(...nb)===endKey,fin=!endKey&&nb[1]===ROWS-1;
-   if(hitEnd||fin){if(path.length+1>=minLen&&path.length+1<=maxLen)cands.push({nb,fin:true,w:(path.length+1>=minLen+2?2.4:1.1)*rand()});continue}
-   if(nb[1]===ROWS-1)continue; // bottom row is only entered as the final tile (or the endKey junction)
-   if(path.length+1>=maxLen)continue;
-   const straight=(nb[0]-cur[0]===dx&&nb[1]-cur[1]===dy);
-   cands.push({nb,fin,w:(straight?1.45:1.7)*rand()});
-  }
-  cands.sort((a,b)=>b.w-a.w);
-  for(const c of cands){
-   if(c.fin){best=path.concat([c.nb]);return}
-   const kk=key(...c.nb);used.add(kk);path.push(c.nb);const ps=new Set(prevSet);ps.add(key(...cur));
-   dfs(path,used,ps);
-   path.pop();used.delete(kk);if(best)return;
-  }
- }
- for(const s of starts){dfs([s],new Set([key(...s)]),new Set());if(best)break}
- if(!best){ // guaranteed fallback: BFS shortest path to the bottom row (or endKey) — linear time, no exponential blow-up
-  const starts2=starts.length?starts:[[0,0]];
-  const prev=new Map(),seen=new Set(starts2.map(s=>key(...s))),q=starts2.slice();let goal=null;
-  for(let qi=0;qi<q.length&&!goal;qi++){const cur=q[qi];if(cur[1]===ROWS-1&&(!endKey||key(...cur)===endKey)){goal=cur;break}
-   for(const nb of adj.get(key(...cur))||[]){const kk=key(...nb);if(seen.has(kk))continue;if(nb[1]===ROWS-1&&endKey&&kk!==endKey)continue;seen.add(kk);prev.set(kk,cur);q.push(nb)}}
-  if(goal){const p=[goal];let cur=goal;while(prev.has(key(...cur))){cur=prev.get(key(...cur));p.unshift(cur)}best=p}
- }
- return best||[[0,0],[0,ROWS-1]];
-}
-// ── v48: 쌍관문(5·6·7단계) 곡선 차선 — v47의 가운데 일자 직선 고속도로를 없애고 가장자리로 크게 휘는 곡선으로 바꿨다.
-//  · 5·6단계(6×9 · 7×10): Y자/깔때기 — 위쪽 두 관문에서 각자 바깥 가장자리로 휘어 내려온 뒤 맵 중간의 합류 타일에서 1갈래로 합쳐져 성채까지 공유 줄기로 내려간다.
-//  · 7단계(8×11)만: 성채 타일에서만 만나는 완전 분리 두 차선 — 왼쪽 길은 왼쪽 가장자리, 오른쪽 길은 오른쪽 가장자리로 크게 휘었다가 성채로 모이는 ( )/항아리(중간에 안쪽으로 조였다가 다시 바깥으로 벌어지는 모래시계 변형 포함) 곡선. 두 차선 사이 버퍼 hexDist≥2 유지.
-//  · 공통: 행 r 단조 증가(아래로만), 자기 몸통에 붙지 않음(induced), 맨 윗줄 가로 이동 금지, 같은 줄 가로 이동은 짝수 열에서만(시각적으로 아래 대각선).
-function generateDualRoutes(holes,rand){
- const pass=(c,r)=>c>=0&&c<COLS&&r>=0&&r<ROWS&&!holes.has(key(c,r));
- const bottom=ROWS-1;
- const shuf=arr=>{for(let i=arr.length-1;i>0;i--){const j=Math.floor(rand()*(i+1));[arr[i],arr[j]]=[arr[j],arr[i]]}return arr};
-
- // 단조 하강 차선 탐색기.
- //  win[r]=[lo,hi] 행 r 허용 열 · start=[c,0] · endRow 마지막 행 · stop(c,r) 종료 타일 · stopFrom(cur,nb) 종료 타일 진입 조건
- //  blockedAdj 타일 키 집합: 종료 타일이 아닌 후보 타일은 그 타일들과 맞닿을 수 없다(합류 줄기·다른 팔과의 접촉 금지).
- function findLane(opts){
-  const {win,start,endRow,stop,blockedAdj,maxLen,stopFrom}=opts;
-  const blocked=blockedAdj||new Set();
-  const ok=(c,r)=>pass(c,r)&&(()=>{const w=win[r];return !w||(c>=w[0]&&c<=w[1])})();
-  let best=null,visits=0;const CAP=3500;
-  function dfs(path,used,prevSet){
-   if(best||visits++>CAP)return;
-   const cur=path[path.length-1];
-   if(path.length>=2&&stop(cur[0],cur[1])){best=path.slice();return}
-   if(cur[1]>=endRow||stop(cur[0],cur[1]))return; // 종료 타일은 통과하지 않는다
-   const cands=[];
-   for(const nb of hexNeighbors(cur[0],cur[1])){
-    const c2=nb[0],r2=nb[1];
-    if(r2<cur[1]||r2>endRow)continue;
-    if(r2===cur[1]&&(cur[0]%2===1||cur[1]===0))continue; // 같은 줄 이동 = 짝수 열에서의 아래 대각선만, 맨 윗줄 금지
-    if(!ok(c2,r2))continue;
-    const stop2=stop(c2,r2);
-    if(r2===endRow&&!stop2)continue;
-    if(path.length>=maxLen)continue;
-    if(stop2&&stopFrom&&!stopFrom(cur,nb))continue;
-    const kk=key(c2,r2);if(used.has(kk))continue;
-    let bad=false;
-    for(const n2 of hexNeighbors(c2,r2)){
-     const nk=key(n2[0],n2[1]);
-     if(prevSet.has(nk)){bad=true;break}
-     if(!stop2&&blocked.has(nk)){bad=true;break}
-    }
-    if(bad||(!stop2&&blocked.has(kk)))continue;
-    cands.push(nb);
+ let best=null;const VISIT_CAP=60000;
+ for(let attempt=0;attempt<8&&!best;attempt++){
+  const lowBand=forceBand?forceBand===1:rand()<.5; // v50: 판마다 길이 대역(짧게 14~16 / 길게 19~21)을 뽑아 길이가 골고루 나오게
+  const tLo=lowBand?minLen:Math.max(minLen,maxLen-2), tHi=lowBand?Math.min(maxLen,minLen+2):maxLen;
+  const target=tLo+Math.floor(rand()*(tHi-tLo+1));
+  let visits=0;
+  for(let i=starts.length-1;i>0;i--){const j=Math.floor(rand()*(i+1));[starts[i],starts[j]]=[starts[j],starts[i]]}
+  const dfs=(path,used,prevSet)=>{
+   if(best||visits++>VISIT_CAP)return;
+   const cur=path[path.length-1],prev=path[path.length-2]||null,cands=[];
+   for(const nb of adj.get(key(...cur))||[]){
+    const kk=key(...nb);if(used.has(kk))continue;
+    if(prev&&straightTriple(prev,cur,nb))continue; // v50: 3타일 일직선 금지
+    let touch=false;for(const n2 of adj.get(kk)){if(prevSet.has(key(...n2))){touch=true;break}}
+    if(touch)continue;
+    const hitEnd=!!endKey&&key(...nb)===endKey,fin=!endKey&&nb[1]===ROWS-1;
+    if(hitEnd||fin){if(path.length+1>=tLo&&path.length+1<=tHi)cands.push({nb,fin:true,w:(path.length+1===target?3:1.4)*rand()});continue}
+    if(nb[1]===ROWS-1)continue; // bottom row is only entered as the final tile (or the endKey junction)
+    if(path.length+1>=maxLen)continue;
+    const short=path.length+3<target;
+    const down=nb[1]>cur[1]?(short?0.8:1.1):nb[1]<cur[1]?(short?1.05:0.5):(short?1.1:0.9); // 목표까지 짧으면 우회·옆걸음, 채우면 아래로
+    cands.push({nb,fin:false,w:down*(0.45+rand())});
    }
-   shuf(cands);
-   for(const nb of cands){
-    const kk=key(nb[0],nb[1]),ck=key(cur[0],cur[1]);
-    used.add(kk);path.push(nb);const ps=new Set(prevSet);ps.add(ck);
+   cands.sort((a,b)=>b.w-a.w);
+   for(const c of cands){
+    if(c.fin){best=path.concat([c.nb]);return}
+    const kk=key(...c.nb);used.add(kk);path.push(c.nb);const ps=new Set(prevSet);ps.add(key(...cur));
     dfs(path,used,ps);
     path.pop();used.delete(kk);if(best)return;
    }
-  }
-  if(!ok(start[0],start[1])||blocked.has(key(start[0],start[1])))return null;
-  if(!stop(start[0],start[1]))for(const n2 of hexNeighbors(start[0],start[1]))if(blocked.has(key(n2[0],n2[1])))return null; // 시작 타일도 막힌 타일과 맞닿을 수 없다(Y자 두 팔의 관문 인접 충돌 방지)
-  dfs([start],new Set([key(start[0],start[1])]),new Set());
-  return best;
- }
-
- // 성채 열: 맵 가운데(홀수 열 맵은 정중앙 1개, 짝수 열 맵은 가운데 2개 중 무작위)
- const ccCands=[],mid=(COLS-1)/2;
- for(let c=1;c<COLS-1;c++)if(pass(c,bottom)&&Math.abs(c-mid)<=.5)ccCands.push(c);
- shuf(ccCands);
-
- // ═══ 7단계(8×11): 완전 분리 곡선 두 차선 — 성채 타일에서만 만난다 ═══
- if(COLS>=8){
-  const sideLane=(cc,side,win)=>{
-   const sLo=side<0?0:cc+1,sHi=side<0?cc-1:COLS-1;
-   const ends=new Set(hexNeighbors(cc,bottom).filter(p=>pass(p[0],p[1])&&p[0]>=sLo&&p[0]<=sHi&&p[1]<=bottom).map(p=>key(p[0],p[1])));
-   const clampWin=win.map(w=>w?[Math.max(w[0],sLo),Math.min(w[1],sHi)]:[sLo,sHi]);
-   for(const w of clampWin)if(w[0]>w[1])return null;
-   const starts=[];for(let c=sLo;c<=sHi;c++)if(pass(c,0)&&c>=clampWin[0][0]&&c<=clampWin[0][1])starts.push([c,0]);
-   shuf(starts);
-   for(const s of starts){
-    const res=findLane({win:clampWin,start:s,endRow:bottom,stop:(c,r)=>ends.has(key(c,r)),maxLen:Math.min(18,ROWS+7)});
-    if(res)return res;
-   }
-   return null;
   };
-  for(let attempt=0;attempt<120;attempt++){
-   const cc=ccCands[attempt%ccCands.length];
-   const edgeL=0,edgeR=COLS-1;
-   const family=(rand()<.3&&cc>=3&&COLS-1-cc>=3)?'hourglass':'paren';
-   const winL=new Array(ROWS).fill(null),winR=new Array(ROWS).fill(null);
-   if(family==='paren'){
-    const a=Math.floor(rand()*2.4);                 // 0..2: a+1..b 행은 바깥 가장자리 열에 붙어 내려온다
-    const bMin=Math.max(a+3,Math.ceil(ROWS*.5)),bMax=bottom-3;
-    if(bMax<bMin)continue;
-    const b=bMin+Math.floor(rand()*(bMax-bMin+1));
-    for(let r=a+1;r<=b;r++){winL[r]=[edgeL,edgeL];winR[r]=[edgeR,edgeR]}
-   }else{
-    const a=2+Math.floor(rand()*2);                 // 윗구간 바깥 꺾임(2..a 행)
-    const b=a+2+Math.floor(rand()*2);               // 가운데 안쪽 조임(a+1..b 행)
-    const c=Math.min(bottom-3,b+2+Math.floor(rand()*2)); // 아래 구간 다시 바깥 꺾임(b+1..c 행)
-    if(c<=b)continue;
-    for(let r=2;r<=a;r++){winL[r]=[edgeL,edgeL];winR[r]=[edgeR,edgeR]}
-    for(let r=a+1;r<=b;r++){winL[r]=[cc-1,cc-1];winR[r]=[cc+1,cc+1]}
-    for(let r=b+1;r<=c;r++){winL[r]=[edgeL,edgeL];winR[r]=[edgeR,edgeR]}
-   }
-   const la=sideLane(cc,-1,winL);if(!la)continue;
-   const lb=sideLane(cc,1,winR);if(!lb)continue;
-   const castle=[cc,bottom],ra=la.concat([castle]),rb=lb.concat([castle]);
-   return ra[0][0]<=rb[0][0]?[ra,rb]:[rb,ra];
-  }
-  const cc=ccCands[0];
-  const mk=s=>{const p=[];for(let r=0;r<=bottom;r++)p.push([s,r]);p.push([cc,bottom]);return p};
-  return [mk(0),mk(COLS-1)];
+  for(const s of starts){dfs([s],new Set([key(...s)]),new Set());if(best)break}
  }
-
- // ═══ 5·6단계: Y자·깔때기 — 두 팔이 가장자리로 휘어 내려온 뒤 중간 합류 타일에서 하나로 합쳐진다 ═══
- // (cc·합류행·합류열·바깥 꺾임 구간) 조합을 모두 만들어 무작위 순서로 시도 — 실패해도 반드시 하나는 성공한다
- const plans=[];const rJMin=Math.ceil(ROWS*.42),rJMax=Math.min(bottom-2,Math.floor(ROWS*.72));
- for(const cc of ccCands)for(let rJ=rJMin;rJ<=rJMax;rJ++)for(const jc of [cc,cc-1,cc+1]){
-  if(jc<1||jc>COLS-2||!pass(jc,rJ))continue;if(plans.some(q=>q.cc===cc&&q.rJ===rJ&&q.jc===jc))continue;
-  for(const a of [1,2]){const bMin=Math.max(a+2,Math.floor(ROWS*.24)),bMax=rJ-2;for(let b=bMin;b<=bMax;b++)plans.push({cc,rJ,jc,a,b})}
+ if(!best){ // guaranteed fallback: state BFS (tile + last step direction) so the rescue route also never runs 3 tiles straight
+  const starts2=starts.length?starts:[[0,0]];
+  const parent=new Map(),q=[];for(const s of starts2){const sk=key(...s)+'|-';if(!parent.has(sk)){parent.set(sk,false);q.push({p:s,k:sk})}}
+  let goal=null;
+  for(let qi=0;qi<q.length&&!goal;qi++){const cur=q[qi],last=cur.k.slice(cur.k.indexOf('|')+1),p=cur.p;
+   for(const nb of adj.get(key(...p))||[]){const d=spanDelta(p,nb),dk=d[0]+','+d[1];if(dk===last)continue;const nk=key(...nb)+'|'+dk;if(parent.has(nk))continue;
+    if(nb[1]===ROWS-1){if(!endKey||key(...nb)===endKey){parent.set(nk,cur.k);goal=nk;break}continue} // bottom row is only the final tile
+    parent.set(nk,cur.k);q.push({p:nb,k:nk})}}
+  if(goal){const out=[];let k=goal;while(k){out.unshift(k.slice(0,k.indexOf('|')).split(',').map(Number));k=parent.get(k)}best=out}
  }
- for(let sweep=0;sweep<3;sweep++){
- shuf(plans);
- for(const pl of plans){
-  const {cc,rJ,jc,a,b}=pl;
-  const trunk=findLane({win:new Array(ROWS).fill(null),start:[jc,rJ],endRow:bottom,maxLen:bottom-rJ+4,stop:(c,r)=>c===cc&&r===bottom});
-  if(!trunk||trunk.length<2)continue;
-  const j=trunk[0],jk=key(j[0],j[1]);
-  const trunkRest=trunk.slice(1);
-  const trunkRestSet=new Set(trunkRest.map(p=>key(p[0],p[1])));
-  const armWindows=side=>{
-   const edge=side<0?0:COLS-1;
-   const win=new Array(ROWS).fill(null);
-   for(let r=a+1;r<=b;r++)win[r]=[edge,edge];
-   for(let r=0;r<ROWS;r++)win[r]=side<0?(win[r]?[0,Math.min(win[r][1],jc)]:[0,jc]):(win[r]?[Math.max(win[r][0],jc),COLS-1]:[jc,COLS-1]);
-   const gLo=side<0?1:jc+1,gHi=side<0?jc-1:COLS-2;
-   let gates=[];
-   for(let c=gLo;c<=gHi;c++)if(pass(c,0))gates.push([c,0]);
-   if(!gates.length)for(let c=0;c<COLS;c++)if(pass(c,0)&&c!==jc&&(side<0?c<jc:c>jc))gates.push([c,0]);
-   shuf(gates);
-   return {win,gates};
-  };
-  const WA=armWindows(-1),WB=armWindows(1);
-  if(!WA.gates.length||!WB.gates.length)continue;
-  // 각 팔은 합류 타일을 자기 쪽(합류 열의 왼쪽/오른쪽)에서만 들어간다 — 두 팔이 부딪히지 않고 나란히 만난다
-  const stopFromL=cur=>cur[0]<jc,stopFromR=cur=>cur[0]>jc;
-  const buildArm=(W,fromL,blockedSet)=>{
-   for(const g of W.gates){
-    const res=findLane({win:W.win,start:g,endRow:rJ,stop:(c,r)=>c===j[0]&&r===j[1],stopFrom:fromL?stopFromL:stopFromR,maxLen:rJ+6,blockedAdj:blockedSet});
-    if(res)return res;
-   }
-   return null;
-  };
-  for(let attempt=0;attempt<8;attempt++){
-   const firstLeft=rand()<.5;
-   const b1=firstLeft?WA:WB,b2=firstLeft?WB:WA;
-   const a1=buildArm(b1,firstLeft,trunkRestSet);
-   if(!a1)continue;
-   const firstNoJ=a1.filter(p=>key(p[0],p[1])!==jk);
-   const blocked2=new Set([...trunkRestSet,...firstNoJ.map(p=>key(p[0],p[1]))]);
-   const a2=buildArm(b2,!firstLeft,blocked2);
-   if(!a2)continue;
-   const leftArm=firstLeft?a1:a2,rightArm=firstLeft?a2:a1;
-   const rA=leftArm.concat(trunkRest),rB=rightArm.concat(trunkRest);
-   return rA[0][0]<=rB[0][0]?[rA,rB]:[rB,rA];
+ return best||[[0,0],[0,ROWS-1]];
+}
+// v50: 단일 경로 후보 풀 — 보드마다 서로 다른 구불구불 경로 100가지를 미리 만들어 캐시하고 매 판 무작위로 고른다(매번 다른 길 · 도전 링크 고정 시드는 같은 길).
+const ROUTE_POOL_CACHE=new Map();
+function singleRoutePool(holes){
+ const pk='single|'+COLS+'x'+ROWS+'|'+[...holes].sort().join(';');
+ let pool=ROUTE_POOL_CACHE.get(pk);if(pool)return pool;
+ pool=[];const seen=new Set();let seed=(0x9e3779b9^COLS^ROWS)>>>0;
+ for(const h of [...holes].sort())for(let i=0;i<h.length;i++)seed=Math.imul(seed^h.charCodeAt(i),16777619)>>>0;
+ const rnd=mulberry32(seed);
+ // v50: 길이 대역(14~15 · 16~17 · 18~19)별로 서로 다른 경로를 고루 모아, 매 판 길이가 골고루 나오게 한다
+ for(const [lo,hi] of [[14,15],[16,17],[18,19]]){
+  let got=0;
+  for(let tries=0;tries<420&&got<26;tries++){
+   const r=generateRoute(holes,rnd,lo,hi);
+   if(!r||r.length<lo||r.length>hi)continue;
+   const k=r.map(p=>p[0]+','+p[1]).join('_');if(seen.has(k))continue;
+   seen.add(k);pool.push(r.map(p=>[p[0],p[1]]));got++;
   }
  }
+ ROUTE_POOL_CACHE.set(pk,pool);return pool;
+}
+function pickSingleRoute(holes,rand){const pool=singleRoutePool(holes);if(!pool||!pool.length)return generateRoute(holes,rand);return pool[Math.floor(rand()*pool.length)].map(p=>p.slice())}
+// ── v50: 쌍관문 두 갈래 — 모든 단계에서 적 길은 3칸 이상 일직선으로 이어지지 않는다(최대 2칸 연속).
+//  · 5·6단계(Y 합류): 두 관문에서 나온 두 팔이 맵 중간 합류 타일에서 만나 성채까지 구불구불한 공유 줄기로 내려간다(팔 사이 hexDist≥2).
+//  · 7단계(분리 두 차선): 성채 타일에서만 만나는 두 차선이 안쪽 ↔ 바깥을 오가며 구불구불한 S자로 내려온다(수평 방향 전환 4회 이상, 외곽 열 편중 금지, 사이 hexDist≥2).
+//  · 후보 목록은 보드마다 한 번만 계산해 캐시하고, 매 판 무작위로 골라 경로가 매번 달라진다.
+const DUAL_CACHE=new Map();
+function dualGraph(holes){
+ const pass=(c,r)=>c>=0&&c<COLS&&r>=0&&r<ROWS&&!holes.has(key(c,r));
+ const steps=(c,r)=>{const out=[];for(const nb of hexNeighbors(c,r)){const c2=nb[0],r2=nb[1];if(r2<r)continue;if(r2===r&&(c%2===1||r===0))continue;if(!pass(c2,r2))continue;out.push(nb)}return out};
+ const induced=q=>{for(let i=0;i<q.length;i++)for(let k=i+2;k<q.length;k++)if(hexDist(q[i],q[k])<=1)return false;return true};
+ return {pass,steps,induced};
+}
+function castleColumnCands(pass){const out=[],mid=(COLS-1)/2;for(let c=1;c<COLS-1;c++)if(pass(c,ROWS-1)&&Math.abs(c-mid)<=.5)out.push(c);return out}
+// 5·6단계 Y 합류 후보: [왼팔 경로, 오른팔 경로] 목록(각 경로는 공유 줄기·성채 포함)
+function enumYMergePlans(holes){
+ const {pass,steps,induced}=dualGraph(holes),bottom=ROWS-1,plans=[],MAX_TRUNK=9;
+ const spanOk=r=>{const cols=new Set();let hasL=false,hasR=false,bends=0,prev=0;for(let i=1;i<r.length;i++){const dc=r[i][0]-r[i-1][0],sg=Math.sign(dc);if(i>1&&sg!==prev)bends++;prev=sg;if(dc<0)hasL=true;else if(dc>0)hasR=true}for(let i=0;i<r.length-1;i++)cols.add(r[i][0]);return cols.size>=3&&bends>=2&&hasL&&hasR};
+ for(const cc of castleColumnCands(pass)){
+  const target=[cc,bottom],trunks=[];
+  const tdfs=path=>{const cur=path[path.length-1];
+   if(cur[0]===target[0]&&cur[1]===target[1]){if(path.length>=3&&path.length<=MAX_TRUNK)trunks.push(path.slice());return}
+   if(path.length>=MAX_TRUNK)return;
+   for(const nb of steps(cur[0],cur[1])){
+    if(nb[1]===bottom&&!(nb[0]===target[0]&&nb[1]===target[1]))continue;
+    if(path.length>=2&&straightTriple(path[path.length-2],cur,nb))continue;
+    if(path.some(p=>p[0]===nb[0]&&p[1]===nb[1]))continue;
+    let touch=false;for(let i=0;i<path.length-1;i++)if(hexDist(path[i],nb)<=1){touch=true;break}
+    if(touch)continue;
+    path.push(nb);tdfs(path);path.pop();
+   }};
+  for(let r=0;r<bottom;r++)for(let c=1;c<COLS-1;c++)if(pass(c,r))tdfs([[c,r]]);
+  for(const tr of trunks){
+   const j=tr[0],jc=j[0],rJ=j[1];if(jc<2||jc>COLS-3)continue; // 양쪽 팔이 각각 2열 이상 쓸 수 있게
+   const trunkRest=tr.slice(1);
+   const arms=side=>{
+    const lo=side<0?0:jc+1,hi=side<0?jc-1:COLS-1,out=[],gates=[];
+    for(let c=0;c<COLS;c++)if(pass(c,0)&&(side<0?c<jc:c>jc))gates.push([c,0]);
+    if(!gates.length)return out;
+    const go=(path,used,prevSet)=>{
+     const cur=path[path.length-1];
+     if(hexDist(cur,j)===1&&cur[0]!==jc){
+      const prev=path[path.length-2];
+      if(!(prev&&straightTriple(prev,cur,j))&&!straightTriple(cur,j,trunkRest[0])){
+       const route=path.concat([j],trunkRest);
+       if(route.length>=8&&route.length<=16&&induced(route)&&spanOk(route))out.push(route);
+      }
+     }
+     for(const nb of steps(cur[0],cur[1])){
+      if(nb[0]<lo||nb[0]>hi||nb[1]>rJ)continue;
+      const kk=key(nb[0],nb[1]);if(used.has(kk))continue;
+      if(path.length>=2&&straightTriple(path[path.length-2],cur,nb))continue;
+      if(nb[0]===j[0]&&nb[1]===j[1])continue;
+      let bad=false;for(const t of trunkRest)if(hexDist(t,nb)<=1){bad=true;break}
+      if(bad)continue;
+      for(const n2 of hexNeighbors(nb[0],nb[1]))if(prevSet.has(key(n2[0],n2[1]))){bad=true;break}
+      if(bad)continue;
+      if(path.length>=14)continue;
+      used.add(kk);path.push(nb);const ps=new Set(prevSet);ps.add(key(cur[0],cur[1]));go(path,used,ps);path.pop();used.delete(kk);
+     }
+    };
+    for(const g of gates)go([g],new Set([key(g[0],g[1])]),new Set());
+    return out;
+   };
+   const AL=arms(-1),AR=arms(1);if(!AL.length||!AR.length)continue;
+   for(const a of AL)for(const b of AR){
+    let sep=99;const aa=a.slice(0,a.length-tr.length),bb=b.slice(0,b.length-tr.length);
+    for(const p of aa)for(const q of bb)sep=Math.min(sep,hexDist(p,q));
+    if(sep>=2)plans.push([a,b]);
+   }
+  }
+ }
+ return plans;
+}
+// 7단계 완전 분리 S자 두 차선 후보: [{cc, L:[...], R:[...]}] (차선 사이 hexDist≥2 자동 — 왼쪽 ≤cc-1 · 오른쪽 ≥cc+1)
+function enumWideLanes(holes){
+ const {pass,steps,induced}=dualGraph(holes),bottom=ROWS-1,byCc=new Map();
+ for(const cc of castleColumnCands(pass)){
+  const castle=[cc,bottom],sides={};
+  for(const side of [-1,1]){
+   const lo=side<0?0:cc+1,hi=side<0?cc-1:COLS-1,out=[],edge=side<0?0:COLS-1,deep=side<0?cc-1:cc+1;
+   const ends=[];for(const nb of hexNeighbors(cc,bottom)){if(nb[0]<lo||nb[0]>hi||!pass(nb[0],nb[1]))continue;const d=spanDelta(nb,castle);if(!((d[0]===0&&d[1]===1)||(d[0]===1&&d[1]===0)||(d[0]===-1&&d[1]===1)))continue;ends.push(nb)}
+   const gates=[];for(let c=lo;c<=hi;c++)if(pass(c,0))gates.push([c,0]);
+   const isEnd=(c,r)=>ends.some(e=>e[0]===c&&e[1]===r);
+   const okShape=route=>{
+    const body=route.slice(0,-1),colSet=new Set();let bends=0,L=0,R=0,prev=0;
+    for(let i=1;i<route.length;i++){const dc=route[i][0]-route[i-1][0],sg=Math.sign(dc);if(i>1&&sg!==prev)bends++;prev=sg;if(dc<0)L++;else if(dc>0)R++}
+    for(const p of body)colSet.add(p[0]);
+    const edgeN=body.filter(p=>p[0]===edge).length;
+    return bends>=4&&L>=2&&R>=2&&colSet.size>=3&&edgeN>0&&body.some(p=>p[0]===deep)&&edgeN/body.length<=.4;
+   };
+   const go=(path,used,prevSet)=>{
+    const cur=path[path.length-1];
+    if(isEnd(cur[0],cur[1])&&path.length>=2){
+     const prev=path[path.length-2];
+     if(!(prev&&straightTriple(prev,cur,castle))){
+      const route=path.concat([castle]);
+      if(route.length>=8&&route.length<=16&&induced(route)&&okShape(route))out.push(route);
+     }
+    }
+    if(path.length>=15)return;
+    for(const nb of steps(cur[0],cur[1])){
+     if(nb[0]<lo||nb[0]>hi)continue;
+     const kk=key(nb[0],nb[1]);if(used.has(kk))continue;
+     if(path.length>=2&&straightTriple(path[path.length-2],cur,nb))continue;
+     let bad=false;for(const n2 of hexNeighbors(nb[0],nb[1]))if(prevSet.has(key(n2[0],n2[1]))){bad=true;break}
+     if(bad)continue;
+     used.add(kk);path.push(nb);const ps=new Set(prevSet);ps.add(key(cur[0],cur[1]));go(path,used,ps);path.pop();used.delete(kk);
+    }
+   };
+   for(const g of gates)go([g],new Set([key(g[0],g[1])]),new Set());
+   sides[side]=out;
+  }
+  if(sides[-1]&&sides[-1].length&&sides[1]&&sides[1].length)byCc.set(cc,{cc,L:sides[-1],R:sides[1]});
+ }
+ return [...byCc.values()];
+}
+let lastDualPick=-1;
+function generateDualRoutes(holes,rand){
+ const cacheKey=COLS+'x'+ROWS+'|'+[...holes].sort().join(';');
+ let cache=DUAL_CACHE.get(cacheKey);
+ if(!cache){cache=COLS>=8?{wide:true,groups:enumWideLanes(holes)}:{wide:false,plans:enumYMergePlans(holes)};DUAL_CACHE.set(cacheKey,cache)}
+ if(cache.wide&&cache.groups.length){
+  const g=cache.groups[Math.floor(rand()*cache.groups.length)];
+  const A=g.L[Math.floor(rand()*g.L.length)],B=g.R[Math.floor(rand()*g.R.length)];
+  return [A.map(p=>p.slice()),B.map(p=>p.slice())];
+ }
+ if(!cache.wide&&cache.plans.length){
+  const n=cache.plans.length;let i=Math.floor(rand()*n);
+  if(challengeSeed===null&&n>1&&i===lastDualPick)i=(i+1)%n; // 같은 판이 연달아 나오지 않게
+  lastDualPick=i;const [a,b]=cache.plans[i];
+  return a[0][0]<=b[0][0]?[a.map(p=>p.slice()),b.map(p=>p.slice())]:[b.map(p=>p.slice()),a.map(p=>p.slice())];
  }
  const routeA=generateRoute(holes,rand,12,17);return [routeA,routeA.map(p=>p.slice())];
 }
@@ -669,7 +681,7 @@ function setupMap(){
  applyGrid(mapIndex);
  const m=MAPS[mapIndex],rand=pathRand(),holes=new Set(m.holes.map(p=>key(...p)));
  // v38: stages 5·6 (mapIndex >= DUAL_GATE_FROM) get two gates and two routes that merge at the castle
- const dual=mapIndex>=DUAL_GATE_FROM,routes=dual?generateDualRoutes(holes,rand):[generateRoute(holes,rand)];
+ const dual=mapIndex>=DUAL_GATE_FROM,routes=dual?generateDualRoutes(holes,rand):[pickSingleRoute(holes,rand)];
  const routeSet=new Set();for(const route of routes)for(const p of route)routeSet.add(key(...p));
  const castleKey=key(...routes[0][routes[0].length-1]),entrySet=new Set(routes.map(r=>key(...r[0])));
  $('app').dataset.biome=m.biome;tiles=[];tilesByKey.clear();for(let r=0;r<ROWS;r++)for(let c=0;c<COLS;c++){
@@ -808,7 +820,7 @@ function sync(){
   const sbDeco=$('sellTower');sbDeco.style.display='none';sbDeco.classList.toggle?.('confirm',false);sbDeco.setAttribute?.('aria-pressed','false');
  }else{const sb=$('sellTower');sb.style.display='none';sb.classList.toggle?.('confirm',false);sb.setAttribute?.('aria-pressed','false');box.style.display='none';setUpgradeGauge(false,0)}
  // v39: targeting priority toggle (선두/강적/근접) + breakdown repair button (수리 25G) + continue banner
- const tm=$('targetModes');if(tm){const showTm=mode==='upgrade'&&!!selectedTower;tm.hidden=!showTm;if(showTm){const cur=selectedTower.mode||'first';const btns=tm.querySelectorAll?tm.querySelectorAll('[data-mode]'):[];if(btns&&btns.forEach)btns.forEach(b=>{const on=b.dataset.mode===cur;b.dataset.active=String(on);if(b.setAttribute)b.setAttribute('aria-pressed',String(on))})}}
+ const tm=$('targetModes');if(tm){const showTm=mode==='upgrade'&&!!selectedTower;tm.hidden=!showTm;if(showTm){const cur=selectedTower.mode||'first',cyc=$('targetCycle');if(cyc){cyc.dataset.mode=cur;cyc.dataset.active='true';const tx=`🎯 ${TARGET_MODE_NAMES[cur]||'선두'}`;if(cyc.textContent!==tx)cyc.textContent=tx;if(cyc.setAttribute)cyc.setAttribute('aria-pressed','true')}}}
  const rp=$('repairBtn');if(rp){const showRp=mode==='upgrade'&&!!selectedTower&&(selectedTower.disableTimer||0)>0;rp.style.display=showRp?'':'none';if(showRp){const tx=`수리 ${TOWER_REPAIR_COST}G`;if(rp.textContent!==tx)rp.textContent=tx;rp.disabled=gold<TOWER_REPAIR_COST;rp.dataset.affordable=String(gold>=TOWER_REPAIR_COST)}}
  // v46: 싱크홀 경고 중 그 타워를 선택하면 50G 보강 버튼
  const rfb=$('reinforceBtn');if(rfb){const showRf=mode==='upgrade'&&!!selectedTower&&!!disasterPending&&disasterPending.kind==='sinkhole'&&disasterPending.tower===selectedTower;rfb.style.display=showRf?'':'none';if(showRf){const tx=`🛠️ 보강 ${SINKHOLE_COST}G · ${Math.max(1,Math.ceil(disasterPending.warnT))}s`;if(rfb.textContent!==tx)rfb.textContent=tx;rfb.disabled=gold<SINKHOLE_COST;rfb.dataset.affordable=String(gold>=SINKHOLE_COST)}}
@@ -831,6 +843,8 @@ function upgradeTower(t){if(!t||t.level>=maxLevelFor())return false;const price=
 function repairTower(t=selectedTower){if(!t||!canPlay()||!(t.disableTimer>0))return false;if(gold<TOWER_REPAIR_COST){sayUser(`수리비가 부족합니다 (필요 ${TOWER_REPAIR_COST}G)`,1.8);sync();return false}gold-=TOWER_REPAIR_COST;t.disableTimer=0;t.hitFx=0;const x=t.tile.x,y=t.tile.y;fx.push({kind:'ring',x,y:y+2,t:.5,max:.5,color:'#ffe08a'});fx.push({kind:'flash',x,y:y-18,t:.3,max:.3,r:42,color:'#fff1c4'});for(let i=0;i<6;i++){const a=i*1.047+.3;fx.push({kind:'santaSpark',x,y:y-18,ang:a,dist:16+(i%3)*9,t:.45,max:.45,sym:i%2?'✦':'✧',color:'#ffe28a'})}sfx('build',.18);fxSound('build',.25);say(`${TYPES[t.type].name} 수리 완료 · 골드 -${TOWER_REPAIR_COST}`);saveRun();sync();return true}
 // v39: targeting mode switch (선두 / 강적 / 근접)
 function setTargetMode(mode,t=selectedTower){if(!TARGET_MODES.includes(mode))return false;if(t&&towers.includes(t)){t.mode=mode;say(`타겟 우선순위 · ${TARGET_MODE_NAMES[mode]}`,1.5);sync()}return true}
+// v50: 선두/강적/근접 3버튼 → 단일 순환 버튼(🎯 선두 → 강적 → 근접 → 선두)
+function cycleTargetMode(t=selectedTower){if(!t||!towers.includes(t))return false;const i=TARGET_MODES.indexOf(t.mode||'first');return setTargetMode(TARGET_MODES[(i+1)%TARGET_MODES.length],t)}
 // ── v38: 일괄 업그레이드(⬆ 플로팅 버튼) — 지금 골드로 강화 가능한 가장 싼 타워 1기를 한 번에 강화 ──
 function cheapestUpgradeTarget(){const cap=maxLevelFor();let best=null,price=Infinity;for(const t of towers){if(t.level>=cap)continue;const p=costToUpgrade(t);if(p<price){price=p;best=t}}return best}
 // v49: 모든 타워·성채가 최대 레벨 — 강화↑ 버튼에 선명한 MAX 표시
@@ -1264,6 +1278,11 @@ function hexPts(x,y,s=1){if(landscapeView){const h=RX*LAND_Y*s,w=RY*s;return [[x
 function ellipse(x,y,rx,ry,color){ctx.beginPath();ctx.ellipse(x,y,rx,ry,0,0,Math.PI*2);ctx.fillStyle=color;ctx.fill()}
 function line(x,y,x2,y2,color,w=1){ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x2,y2);ctx.strokeStyle=color;ctx.lineWidth=w;ctx.lineCap='round';ctx.stroke()}
 function label(s,x,y,size=12,color='#fff',align='center'){ctx.font=`800 ${size}px system-ui,sans-serif`;ctx.fillStyle=color;ctx.textAlign=align;ctx.textBaseline='middle';ctx.fillText(s,x,y)}
+// v50: 적의 관문 라벨은 포탈 바로 아래(어느 단계에서도 좌상단 지역 칩과 겹치지 않음) — 어두운 외곽선으로 도로 위에서도 또렷하게
+function gateLabelPos(tile){const e=viewObject(tile),a=artScale();return {x:e.x,y:e.y+(GATE_BASE_DY*TILE_SCALE+13)*a}}
+function labelOutline(s,x,y,size=12,color='#fff',stroke='#0b1c26e6'){ctx.font=`800 ${size}px system-ui,sans-serif`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.lineJoin='round';ctx.lineWidth=3.6;ctx.strokeStyle=stroke;ctx.strokeText(s,x,y);ctx.fillStyle=color;ctx.fillText(s,x,y)}
+// v50: 성채 Lv 라벨 + HP 바 레이아웃 — 캔버스 하단(상태줄 위 6px) 안전 영역에 고정해 어떤 화면 높이에서도 잘리지 않는다. 좌표는 좌우 플로팅 버튼(⏸·강화↑)과 겹치지 않게 클램프.
+function castleLabelLayout(c,a,ts){const vw=viewWidth(),vh=viewHeight(),lx=Math.min(Math.max(c.x,94),Math.max(94,vw-92)),hpShown=castleHpVisible(),barH=11*a,barGap=2*a,blockH=17+(hpShown?barH+barGap:0),blockTop=Math.max(2,Math.min(c.y+34*ts,vh-6-blockH)),ly=blockTop+(hpShown?barH+barGap:0);return {lx,ly,barY:ly-barGap,hpShown,blockTop,blockBottom:blockTop+blockH}}
 function drawTile(t){let m=MAPS[mapIndex],{x,y}=t,p=hexPts(x,y),depth=landscapeView?9:13,source=t.original||t;let side=t.road?m.pathSide:m.side;poly([p[0],p[5],[p[5][0],p[5][1]+depth],[p[0][0],p[0][1]+depth]],side);poly([p[5],p[4],[p[4][0],p[4][1]+depth],[p[5][0],p[5][1]+depth]],side);poly([p[4],p[3],[p[3][0],p[3][1]+depth],[p[4][0],p[4][1]+depth]],m.edge);let fill=t.road?m.path:m.land[t.variant];poly(p,fill,t.road?'#3f2e20d9':m.edge+'99',t.road?2.2:1.6);line(p[1][0],p[1][1]+1,p[2][0],p[2][1]+1,t.road?'#fff8e0b0':'#ffffff55',1.6);poly(hexPts(x,y,.88),null,t.road?'#fff3cf4a':'#deefd226',1.4);if(t.road&&!t.entry&&!t.castle){for(let i=0;i<3;i++){let a=seeded(t.c+i,t.r+1);ellipse(x-15+a*30,y-12+i*9,2.8,1.5,'#7a684b33')}}else if(!t.deco&&!t.castle){let ns=seeded(t.c+1,t.r);line(x-17,y+ns*20-10,x-13,y+ns*20-12,'#52765b48',1.5);line(x+15,y-7,x+18,y-10,'#d7e2ad5c',1.5)}
 if(source===selectedTile){const pul=.5+.5*Math.sin(elapsed*7);poly(hexPts(x,y,.92),null,'#295a4e',5);poly(hexPts(x,y,.84),'#f8d9828c','#fff0ae',4.2);ctx.save();ctx.globalCompositeOperation='lighter';ctx.globalAlpha=.5+pul*.4;ctx.strokeStyle='#ffe36a';ctx.lineWidth=3;ctx.beginPath();const selh=hexPts(x,y,1.06+.03*pul);ctx.moveTo(selh[0][0],selh[0][1]);for(let i=1;i<selh.length;i++)ctx.lineTo(selh[i][0],selh[i][1]);ctx.closePath();ctx.stroke();ctx.restore();ellipse(x,y,12,12,'#244739');label('+',x,y,20,'#fff0bc')}else if(source===selectedDeco){poly(hexPts(x,y,.9),null,'#2c574a',5);poly(hexPts(x,y,.82),'#ffcf7a33','#ffe2a0',3.6)}else if(!t.road&&!t.deco&&!towers.some(a=>a.tile===source)&&phase==='ready'&&towers.length===0&&t.c>0&&t.c<COLS-1&&t.r>=1&&t.r<=ROWS-2&&path.some(p=>Math.hypot(p.x-source.x,p.y-source.y)<90)){poly(hexPts(x,y,.67),null,'#f6e4b2'+(Math.sin(elapsed*3)>0?'b0':'50'),2)}
  if(source.collapsedHole||t.collapsedHole){ctx.save();ellipse(x,y+2,RX*.62,RY*.5,'#120d16');ctx.strokeStyle='#ff6a4a';ctx.lineWidth=2.6;ctx.setLineDash?.([5,4]);ctx.beginPath();ctx.ellipse(x,y+2,RX*.66,RY*.54,0,0,Math.PI*2);ctx.stroke();ctx.setLineDash?.([]);ctx.globalAlpha=.75;for(let i=0;i<6;i++){const an=i*1.047+.3;line(x+Math.cos(an)*RX*.22,y+2+Math.sin(an)*RY*.18,x+Math.cos(an)*RX*.54,y+2+Math.sin(an)*RY*.44,'#7a2a24',1.6)}label('🕳️',x,y-2,Math.round(RX*.78),'#ffb08a');ctx.restore()}}
@@ -3023,9 +3042,9 @@ function draw(){
  drawDisasterWarnings();
  if(bossKillFx)drawBossKo(bossKillFx,bossKillFx.t);
  if(!active&&phase==='ready'&&autoTimer>0){const sec=autoCountdownSec(),tw=towerWarnActive(),t=tw?TOWER_WARN_TEXT:countdownNotice(),el=$('notice');if(el&&el.textContent!==t)el.textContent=t;if(el&&el.dataset)el.dataset.warn=tw?'1':'0';drawGateCountdown(sec,elapsed)}
- else if(!active&&wave===0){for(const gp of (paths.length?paths:[path])){const e=viewObject(gp[0]);label('적의 관문',e.x,Math.max(8,e.y-58*artScale()),12,'#fce6b6')}}
- const c=viewObject(path.at(-1)),a=artScale(),ts=TILE_SCALE,ly=c.y+34*ts,lx=Math.min(Math.max(c.x,94),Math.max(94,viewWidth()-92));ctx.fillStyle=selectedCastle?'#ffe09a':'#193b42';ctx.fillRect(lx-33,ly,66,17);label(`성채 Lv.${castleLevel}`,lx,ly+8.5,11,selectedCastle?'#25383c':'#e8e9d5');
- if(castleHpVisible())drawCastleHpBar(c.x,Math.min(viewHeight()-2*a,ly+17+2*a+11*a),a);
+ else if(!active&&wave===0){for(const gp of (paths.length?paths:[path])){const q=gateLabelPos(gp[0]);labelOutline('적의 관문',q.x,q.y,12,'#fce6b6')}}
+ const c=viewObject(path.at(-1)),a=artScale(),ts=TILE_SCALE,cl=castleLabelLayout(c,a,ts);ctx.fillStyle=selectedCastle?'#ffe09a':'#193b42';ctx.fillRect(cl.lx-33,cl.ly,66,17);label(`성채 Lv.${castleLevel}`,cl.lx,cl.ly+8.5,11,selectedCastle?'#25383c':'#e8e9d5');
+ if(cl.hpShown)drawCastleHpBar(cl.lx,cl.barY,a);
  ctx.restore();
  drawDisasterScreen(vw,vh);
  if(enemies.some(e=>e.abyss&&e.alive)||abyssEnterT>0){const k=abyssEnterT>0?Math.min(1,(2.6-abyssEnterT)/.8):1;drawAbyssVignette(vw,vh,k)}
@@ -3122,7 +3141,7 @@ canvas.addEventListener('pointerup',e=>{
  if(paused||!canPlay())return;const rect=canvas.getBoundingClientRect();const v=clientToView(e.clientX,e.clientY,rect);
  clickViewTile(v.x,v.y)
 });
-document.querySelectorAll('[data-tower]').forEach(b=>b.onclick=()=>{if(selectedTile){build(selectedTile,b.dataset.tower);return}const type=b.dataset.tower;selectedType=type;say(`${TYPES[type].name} · 빈 타일을 눌러 건설하세요`);sync()});$('castleSelect').onclick=selectCastle;const cancelBuildBtn=$('cancelBuild');if(cancelBuildBtn)cancelBuildBtn.onclick=()=>{selectedTile=null;say('건설을 취소했습니다');sync()};$('nextWave').onclick=startWave;const pzBtn=$('pauseBtn');if(pzBtn)pzBtn.onclick=togglePause;$('autoBuild').onclick=toggleAutoBuild;$('autoSkill').onclick=toggleAutoSkill;$('batchUpgrade').onclick=batchUpgrade;const rpBtn=$('repairBtn');if(rpBtn)rpBtn.onclick=()=>repairTower();const rfbBtn=$('reinforceBtn');if(rfbBtn)rfbBtn.onclick=()=>reinforceTower();const rhBtn=$('resultHeroUpgrade');if(rhBtn)rhBtn.onclick=openHeroUpgrade;const tmWrap=$('targetModes');if(tmWrap&&tmWrap.addEventListener)tmWrap.addEventListener('click',e=>{const b=e.target?.closest?.('[data-mode]');if(b)setTargetMode(b.dataset.mode)});const contBtn=$('continueBtn');if(contBtn)contBtn.onclick=()=>continueGame();const cArrowL=$('combatArrowL'),cArrowR=$('combatArrowR'),cScroll=$('combatScroll');if(cArrowL)cArrowL.onclick=()=>{try{cScroll?.scrollBy({left:-140,behavior:'smooth'})}catch{}};if(cArrowR)cArrowR.onclick=()=>{try{cScroll?.scrollBy({left:140,behavior:'smooth'})}catch{}};const hList=$('historyList');if(hList&&hList.addEventListener)hList.addEventListener('click',e=>{const b=e.target?.closest?.('.h-share');if(b)shareHistoryEntry(Number(b.dataset.idx||0))});$('speed').onclick=()=>{speed=speed===1?2:speed===2?3:1;try{localStorage.setItem('rune-bastion-speed',String(speed))}catch{};sync()};$('upgradeBtn').onclick=()=>{if(selectedCastle){upgradeCastle();return}if(selectedDeco){removeDeco(selectedDeco);return}upgradeTower(selectedTower)};$('sellTower').onclick=requestSellTower;$('closeUpgrade').onclick=()=>{selectedTower=null;selectedCastle=false;selectedDeco=null;sellConfirm=0;say('선택을 해제했습니다');sync()};for(const k of ['burst','freeze','santa','rudolph','dragon']){const b=$(k);if(b)b.onclick=()=>useSkill(k)}$('help').onclick=()=>{closeMenu();clearNextStageCountdown();clearRetryCountdown();paused=true;$('helpOverlay').style.display='flex'};$('closeHelp').onclick=()=>{paused=false;$('helpOverlay').style.display='none'};$('historyBtn').onclick=openHistory;if($('closeHistory'))$('closeHistory').onclick=closeHistory;if($('closeHistoryX'))$('closeHistoryX').onclick=closeHistory;if($('menuChangelog'))$('menuChangelog').onclick=openChangelog;if($('closeChangelog'))$('closeChangelog').onclick=closeChangelog;if($('closeChangelogX'))$('closeChangelogX').onclick=closeChangelog;$('menuStagePicker').onclick=()=>openStagePicker(true);const startTodayDaily=()=>{closeMenu();clearNextStageCountdown();enterDaily(todayStr())};if($('menuDaily'))$('menuDaily').onclick=startTodayDaily;if($('stageDaily'))$('stageDaily').onclick=startTodayDaily;$('menuRestart').onclick=()=>{closeMenu();clearNextStageCountdown();reset()};$('heroUpgradeBtn').onclick=openHeroUpgrade;$('closeHero').onclick=closeHeroUpgrade;$('closeHeroX').onclick=closeHeroUpgrade;const heroListEl=$('heroList');if(heroListEl&&heroListEl.addEventListener)heroListEl.addEventListener('click',e=>{const b=e.target?.closest?.('[data-hero-btn]');if(b&&!b.disabled)upgradeHero(b.dataset.heroBtn)});$('restart').onclick=()=>reset();$('resultPrimary').onclick=primaryResult;$('retry').onclick=()=>reset();$('endlessBtn').onclick=beginEndless;$('stagePickerBtn').onclick=openStagePicker;$('closeStagePicker').onclick=closeStagePicker;$('stagePicker').addEventListener('click',e=>{if(e.target===$('stagePicker'))closeStagePicker()});for(let i=0;i<MAPS.length;i++)$('stage'+i).onclick=()=>reset(i);$('share').onclick=async()=>{clearNextStageCountdown();clearRetryCountdown();let text=buildShareText();try{if(navigator.share){await navigator.share({title:'룬의 성채',text});$('shareStatus').textContent=''}else if(navigator.clipboard){await navigator.clipboard.writeText(text);$('shareStatus').textContent='기록을 복사했습니다'}else{$('shareStatus').textContent=text}}catch{if(!navigator.share)$('shareStatus').textContent=text}};
+document.querySelectorAll('[data-tower]').forEach(b=>b.onclick=()=>{if(selectedTile){build(selectedTile,b.dataset.tower);return}const type=b.dataset.tower;selectedType=type;say(`${TYPES[type].name} · 빈 타일을 눌러 건설하세요`);sync()});$('castleSelect').onclick=selectCastle;const cancelBuildBtn=$('cancelBuild');if(cancelBuildBtn)cancelBuildBtn.onclick=()=>{selectedTile=null;say('건설을 취소했습니다');sync()};$('nextWave').onclick=startWave;const pzBtn=$('pauseBtn');if(pzBtn)pzBtn.onclick=togglePause;$('autoBuild').onclick=toggleAutoBuild;$('autoSkill').onclick=toggleAutoSkill;$('batchUpgrade').onclick=batchUpgrade;const rpBtn=$('repairBtn');if(rpBtn)rpBtn.onclick=()=>repairTower();const rfbBtn=$('reinforceBtn');if(rfbBtn)rfbBtn.onclick=()=>reinforceTower();const rhBtn=$('resultHeroUpgrade');if(rhBtn)rhBtn.onclick=openHeroUpgrade;const tmWrap=$('targetModes');if(tmWrap&&tmWrap.addEventListener)tmWrap.addEventListener('click',e=>{const b=e.target?.closest?.('[data-mode]');if(!b)return;if(b.id==='targetCycle'||b.dataset?.cycle!==undefined)cycleTargetMode();else setTargetMode(b.dataset.mode)});const contBtn=$('continueBtn');if(contBtn)contBtn.onclick=()=>continueGame();const cArrowL=$('combatArrowL'),cArrowR=$('combatArrowR'),cScroll=$('combatScroll');if(cArrowL)cArrowL.onclick=()=>{try{cScroll?.scrollBy({left:-140,behavior:'smooth'})}catch{}};if(cArrowR)cArrowR.onclick=()=>{try{cScroll?.scrollBy({left:140,behavior:'smooth'})}catch{}};const hList=$('historyList');if(hList&&hList.addEventListener)hList.addEventListener('click',e=>{const b=e.target?.closest?.('.h-share');if(b)shareHistoryEntry(Number(b.dataset.idx||0))});$('speed').onclick=()=>{speed=speed===1?2:speed===2?3:1;try{localStorage.setItem('rune-bastion-speed',String(speed))}catch{};sync()};$('upgradeBtn').onclick=()=>{if(selectedCastle){upgradeCastle();return}if(selectedDeco){removeDeco(selectedDeco);return}upgradeTower(selectedTower)};$('sellTower').onclick=requestSellTower;$('closeUpgrade').onclick=()=>{selectedTower=null;selectedCastle=false;selectedDeco=null;sellConfirm=0;say('선택을 해제했습니다');sync()};for(const k of ['burst','freeze','santa','rudolph','dragon']){const b=$(k);if(b)b.onclick=()=>useSkill(k)}$('help').onclick=()=>{closeMenu();clearNextStageCountdown();clearRetryCountdown();paused=true;$('helpOverlay').style.display='flex'};$('closeHelp').onclick=()=>{paused=false;$('helpOverlay').style.display='none'};$('historyBtn').onclick=openHistory;if($('closeHistory'))$('closeHistory').onclick=closeHistory;if($('closeHistoryX'))$('closeHistoryX').onclick=closeHistory;if($('menuChangelog'))$('menuChangelog').onclick=openChangelog;if($('closeChangelog'))$('closeChangelog').onclick=closeChangelog;if($('closeChangelogX'))$('closeChangelogX').onclick=closeChangelog;$('menuStagePicker').onclick=()=>openStagePicker(true);const startTodayDaily=()=>{closeMenu();clearNextStageCountdown();enterDaily(todayStr())};if($('menuDaily'))$('menuDaily').onclick=startTodayDaily;if($('stageDaily'))$('stageDaily').onclick=startTodayDaily;$('menuRestart').onclick=()=>{closeMenu();clearNextStageCountdown();reset()};$('heroUpgradeBtn').onclick=openHeroUpgrade;$('closeHero').onclick=closeHeroUpgrade;$('closeHeroX').onclick=closeHeroUpgrade;const heroListEl=$('heroList');if(heroListEl&&heroListEl.addEventListener)heroListEl.addEventListener('click',e=>{const b=e.target?.closest?.('[data-hero-btn]');if(b&&!b.disabled)upgradeHero(b.dataset.heroBtn)});$('restart').onclick=()=>reset();$('resultPrimary').onclick=primaryResult;$('retry').onclick=()=>reset();$('endlessBtn').onclick=beginEndless;$('stagePickerBtn').onclick=openStagePicker;$('closeStagePicker').onclick=closeStagePicker;$('stagePicker').addEventListener('click',e=>{if(e.target===$('stagePicker'))closeStagePicker()});for(let i=0;i<MAPS.length;i++)$('stage'+i).onclick=()=>reset(i);$('share').onclick=async()=>{clearNextStageCountdown();clearRetryCountdown();let text=buildShareText();try{if(navigator.share){await navigator.share({title:'룬의 성채',text});$('shareStatus').textContent=''}else if(navigator.clipboard){await navigator.clipboard.writeText(text);$('shareStatus').textContent='기록을 복사했습니다'}else{$('shareStatus').textContent=text}}catch{if(!navigator.share)$('shareStatus').textContent=text}};
 let uiTimer=0;function loop(time){let frame=Math.min(.05,Math.max(0,(time-(lastFrame||time))/1000));lastFrame=time;if(bossKillFx)advanceBossKill(frame);tickComboBanner(frame);tickAchToast(frame);tickNoticePunch(frame);tickHeroToast(frame);tickCatchupToast(frame);tickHeroCutin(frame);if(celebrationT>0)celebrationT=Math.max(0,celebrationT-frame);if(!paused&&!userPaused){const ts=bossKillFx?bossKillTimeScale(bossKillFx.t):speed;let dt=frame*ts;while(dt>0){let step=Math.min(dt,.033);tick(step,step/ts);dt-=step}} /* v49: step/ts = 실제 시간(unscaled) — 배너·예고·중요 안내는 3배속에서도 정속 */draw();uiTimer+=frame;if(uiTimer>.12){sync();uiTimer=0}requestAnimationFrame(loop)}
 function renderTowerPreviews(){if(typeof window==='undefined')return;const boardContext=ctx;for(const type of Object.keys(TYPES)){const preview=$('preview-'+type);if(!preview||!preview.getContext)continue;try{ctx=preview.getContext('2d');if(!ctx)continue;ctx.setTransform(2,0,0,2,0,0);ctx.clearRect(0,0,90,90);drawTower({tile:{x:45,y:75},type,level:1,aim:-.4})}catch{}finally{ctx=boardContext}}}
 const urlChallenge=parseChallenge(typeof location!=='undefined'?location.search:'');challengeScore=urlChallenge.score;challengeMap=urlChallenge.map;
